@@ -1,0 +1,69 @@
+[
+  {
+    "key": "ctrl+enter",
+    "command": "latex-workshop.build",
+    "when": "editorTextFocus && editorLangId == latex"
+  },
+  {
+    "key": "alt+enter",
+    "command": "latex-workshop.synctex",
+    "when": "editorTextFocus && editorLangId == latex"
+  },
+  {
+    "key": "ctrl+alt+v",
+    "command": "latex-workshop.view",
+    "when": "editorTextFocus && editorLangId == latex"
+  },
+  {
+    "key": "ctrl+alt+c",
+    "command": "latex-workshop.clean",
+    "when": "editorTextFocus && editorLangId == latex"
+  },
+  {
+    "key": "ctrl+e",
+    "command": "latex-workshop.wrap-env",
+    "when": "editorTextFocus && editorLangId == latex"
+  },
+  {
+    "key": "ctrl+shift+m",
+    "command": "editor.action.insertSnippet",
+    "args": {
+      "snippet": "\\$ ${1:${TM_SELECTED_TEXT}} \\$$0"
+    },
+    "when": "editorTextFocus && editorLangId == latex"
+  },
+  {
+    "key": "ctrl+alt+a",
+    "command": "editor.action.insertSnippet",
+    "args": {
+      "snippet": "\\left|${TM_SELECTED_TEXT}$0\\right|"
+    },
+    "when": "editorTextFocus && editorLangId == latex"
+  },
+  {
+    "key": "ctrl+alt+h",
+    "command": "editor.action.insertSnippet",
+    "args": {
+      "langId": "latex",
+      "name": "Homework(English)-Boxes"
+    },
+    "when": "editorTextFocus && editorLangId == latex"
+  },
+  {
+    "key": "ctrl+alt+n",
+    "command": "runCommands",
+    "args": {
+      "commands": [
+        {
+          "command": "workbench.action.files.newUntitledFile",
+          "args": {
+            "languageId": "latex"
+          }
+        },
+        {
+          "command": "workbench.action.populateFileFromSnippet"
+        }
+      ]
+    }
+  }
+]

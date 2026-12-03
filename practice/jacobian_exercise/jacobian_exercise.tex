@@ -1,0 +1,200 @@
+\documentclass[11pt,a4paper]{article}
+
+% --- Practice Exercise (built on your homework_en.tex blueprint) ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage[a4paper, margin=1in, headheight=14pt]{geometry}
+\usepackage{fancyhdr}
+% \usepackage[colorlinks=true, linkcolor=blue!60!black]{hyperref}
+
+\newcommand{\courseTitle}{Calculus 3}
+\newcommand{\hwSubtitle}{VS Code LaTeX Practice}
+\newcommand{\studentName}{Paz Diamond}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\hwSubtitle}
+\rhead{\courseTitle\ --- Practice Exercise}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newtcolorbox[auto counter]{question}[1][]{
+  colback=black!4, colframe=black!12, colbacktitle=black!9,
+  coltitle=black!85, fonttitle=\bfseries, arc=3pt, boxrule=0.5pt, titlerule=0pt,
+  top=6pt, bottom=6pt, left=10pt, right=10pt, before skip=14pt, after skip=8pt,
+  title={Exercise \thetcbcounter\if\relax\detokenize{#1}\relax\else\ --- #1\fi}
+}
+
+\newenvironment{solution}{%
+  \par\noindent\textit{Solution.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.8em}
+}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\pdv}[2]{\frac{\partial #1}{\partial #2}}
+
+% =============================================================================
+\begin{document}
+
+\begin{center}
+  {\LARGE \courseTitle\ --- \hwSubtitle}\\[0.5em]
+  {\large \studentName}\\[0.25em]
+  {\normalsize \today}
+\end{center}
+\vspace{0.5em}
+\hrule
+\vspace{1em}
+
+% -----------------------------------------------------------------------------
+% HOW TO DO THIS EXERCISE:
+%   1. Press Ctrl+Alt+V to open the live PDF preview side-by-side.
+%   2. Fill in Parts (a), (b), and (c) inside the Solution below.
+%   3. Save with Ctrl+S after each part — watch the PDF update automatically!
+%   4. Test Forward SyncTeX (Alt+Enter) and Inverse SyncTeX (Ctrl+Click in PDF).
+%   5. Compare your compiled result with the commented reference key at the bottom.
+% -----------------------------------------------------------------------------
+
+\begin{question}[Spherical Coordinates Jacobian \& Triple Integral]
+  Consider the spherical coordinate transformation $\Phi : (0,\infty) \times [0,2\pi) \times [0,\pi] \to \R^3$ defined by
+  \[
+    \Phi(r,\theta,\varphi) = (r\sin\varphi\cos\theta,\; r\sin\varphi\sin\theta,\; r\cos\varphi).
+  \]
+  \begin{enumerate}[label=(\alph*)]
+    \item Write out the $3\times 3$ Jacobian matrix $D_\Phi(r,\theta,\varphi)$ using partial derivatives and compute its entries.
+    \item Compute the Jacobian determinant $\det D_\Phi(r,\theta,\varphi)$ and show that $\abs{\det D_\Phi(r,\theta,\varphi)} = r^2 \sin\varphi$.
+    \item Use the change-of-variables formula to evaluate the triple integral
+      \[
+        I = \iiint_{B_R} (x^2 + y^2 + z^2) \dd x \dd y \dd z,
+      \]
+      where $B_R = \{(x,y,z) \in \R^3 : x^2 + y^2 + z^2 \le R^2\}$ is the closed ball of radius $R > 0$.
+  \end{enumerate}
+\end{question}
+
+\begin{solution}
+  \begin{enumerate}[label=(\alph*)]
+    \item The general form is
+      \[
+        D_\Phi(r,\theta,\varphi) = \begin{pmatrix}
+          \vert & \vert & \vert \\[2pt]
+          \pdv{\Phi}{r} & \pdv{\Phi}{\theta} & \pdv{\Phi}{\varphi} \\[2pt]
+          \vert & \vert & \vert
+        \end{pmatrix}.
+      \]
+      We compute each of the partial derivatives:
+      \[
+        \frac{\partial\Phi}{\partial r} = \begin{pmatrix}
+          \sin\varphi\cos\theta \\[2pt]
+          \sin\varphi\sin\theta \\[2pt]
+          \cos\varphi
+        \end{pmatrix}, \quad
+        \frac{\partial\Phi}{\partial\theta} = \begin{pmatrix}
+          -r\sin\varphi\sin\theta \\[2pt]
+          r\sin\varphi\cos\theta \\[2pt]
+          0
+        \end{pmatrix}, \quad
+        \frac{\partial\Phi}{\partial\varphi} = \begin{pmatrix}
+          r\cos\varphi\cos\theta \\[2pt]
+          r\cos\varphi\sin\theta \\[2pt]
+          -r\sin\varphi
+        \end{pmatrix}.
+      \]
+      Therefore, the Jacobian matrix is
+      \[
+        D_\Phi(r,\theta,\varphi) =
+        \begin{pmatrix}
+          \sin\varphi\cos\theta & -r\sin\varphi\sin\theta & r\cos\varphi\cos\theta \\
+          \sin\varphi\sin\theta &  r\sin\varphi\cos\theta & r\cos\varphi\sin\theta \\
+          \cos\varphi           &  0                      & -r\sin\varphi
+        \end{pmatrix}.
+      \]
+      \[
+        \dot{x}(t) = f(x(t))g(t) \implies \frac{\dot{x}(s)}{f(x(s))} = g(s)
+      \]
+      
+      For $T \sim \text{Exp}(\lambda)$, the MGF is $M_T(t) = \mathbb{E}[e^{tT}] = \int_{0}^{\infty} e^{tx} \lambda e^{-\lambda x} \dd x$.
+
+      \[
+        \int_{a'}^{b'} \int \frac{f \circ g}{\abs{\nabla\phi\left(G(x_1, \dots, x_{n-1}, c)\right)}} \underbrace{\frac{\abs{\nabla\phi}}{\abs{\phi_{x_n}}}}_{dS} = \int_{a'}^{b'} dc \int_{M_c} \frac{f(x_1, \dots, x_n)}{\abs{\nabla\phi}(x_1, \dots, x_n)} = \int_{a}^{b} dc \int_{M_c} \frac{f}{\abs{\nabla\phi}} dS
+      \]
+    \item % STEP 2: Practice align* (aln + Tab) + determinant (vmat + Tab) + absolute value (Ctrl+Alt+A)
+      % Expand the determinant along the bottom row (notice \pdv{z}{\theta} = 0!)
+      % Tip: Select \det D_\Phi(r,\theta,\varphi) and press Ctrl+Alt+A to wrap it in \left|...\right|!
+      \textit{[Your Jacobian determinant derivation showing $\abs{\det D_\Phi} = r^2\sin\varphi$ goes here]}
+
+    \item % STEP 3: Practice multiple integrals (\iiint, \int_0^{2\pi}) inside align* (aln + Tab)
+      % Substitute x^2 + y^2 + z^2 = r^2 and \dd x \dd y \dd z = r^2 \sin\varphi \dd r \dd\varphi \dd\theta.
+      % Target final answer: \frac{4\pi}{5} R^5
+      \textit{[Your triple integral evaluation goes here]}
+  \end{enumerate}
+\end{solution}
+
+% =============================================================================
+% BONUS CHALLENGE (optional):
+%   - Test Copilot NL -> LaTeX: write a comment like
+%       % integral from 0 to pi of sin(phi) d phi equals 2
+%     select it, press Ctrl+I, and ask:
+%       "Convert to LaTeX math only, no extra text."
+%   - Test Ctrl+Alt+C to clean up .aux/.log/.fls clutter when done!
+% =============================================================================
+
+% =============================================================================
+% REFERENCE SOLUTION (uncomment to check or compare your compiled PDF):
+% =============================================================================
+% \begin{solution}
+%   \begin{enumerate}[label=(\alph*)]
+%     \item The Jacobian matrix of $\Phi(r,\theta,\varphi) = (x,y,z)$ is:
+%       \[
+%         D_\Phi(r,\theta,\varphi)
+%         =
+%         \begin{pmatrix}
+%           \pdv{x}{r} & \pdv{x}{\theta} & \pdv{x}{\varphi} \\[6pt]
+%           \pdv{y}{r} & \pdv{y}{\theta} & \pdv{y}{\varphi} \\[6pt]
+%           \pdv{z}{r} & \pdv{z}{\theta} & \pdv{z}{\varphi}
+%         \end{pmatrix}
+%         =
+%         \begin{pmatrix}
+%           \sin\varphi\cos\theta & -r\sin\varphi\sin\theta & r\cos\varphi\cos\theta \\
+%           \sin\varphi\sin\theta &  r\sin\varphi\cos\theta & r\cos\varphi\sin\theta \\
+%           \cos\varphi           &  0                      & -r\sin\varphi
+%         \end{pmatrix}.
+%       \]
+%
+%     \item Expanding the determinant along the third row:
+%       \begin{align*}
+%         \det D_\Phi(r,\theta,\varphi)
+%           &=
+%           \begin{vmatrix}
+%             \sin\varphi\cos\theta & -r\sin\varphi\sin\theta & r\cos\varphi\cos\theta \\
+%             \sin\varphi\sin\theta &  r\sin\varphi\cos\theta & r\cos\varphi\sin\theta \\
+%             \cos\varphi           &  0                      & -r\sin\varphi
+%           \end{vmatrix} \\[6pt]
+%           &= \cos\varphi \bigl(-r^2\sin\varphi\cos\varphi\sin^2\theta - r^2\sin\varphi\cos\varphi\cos^2\theta\bigr) \\
+%           &\quad - r\sin\varphi \bigl(r\sin^2\varphi\cos^2\theta + r\sin^2\varphi\sin^2\theta\bigr) \\
+%           &= -r^2\sin\varphi\cos^2\varphi - r^2\sin^3\varphi \\
+%           &= -r^2\sin\varphi(\cos^2\varphi + \sin^2\varphi) = -r^2\sin\varphi.
+%       \end{align*}
+%       Since $r > 0$ and $\sin\varphi \ge 0$ on $[0,\pi]$, we obtain $\abs{\det D_\Phi(r,\theta,\varphi)} = r^2\sin\varphi$.
+%
+%     \item Changing variables to spherical coordinates (where $x^2 + y^2 + z^2 = r^2$):
+%       \begin{align*}
+%         I &= \iiint_{B_R} (x^2 + y^2 + z^2) \dd x \dd y \dd z \\
+%           &= \int_0^{2\pi} \int_0^\pi \int_0^R r^2 \cdot r^2\sin\varphi \dd r \dd\varphi \dd\theta \\
+%           &= \left(\int_0^{2\pi} \dd\theta\right)
+%              \left(\int_0^\pi \sin\varphi \dd\varphi\right)
+%              \left(\int_0^R r^4 \dd r\right) \\
+%           &= (2\pi)(2)\left(\frac{R^5}{5}\right)
+%            = \frac{4\pi}{5} R^5.
+%       \end{align*}
+%   \end{enumerate}
+% \end{solution}
+
+\end{document}

@@ -1,0 +1,190 @@
+%!LW recipe=xelatex (fast)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: Homework(Hebrew)-Boxes
+% Blueprint: Refined floating-tab boxes (Shiri ODE / Formula-sheet style) in RTL
+%   - Primary `question`: darker gray rounded box + floating white top-right tab
+%   - Optional `questionwhite` / `notebox`: crisp white box + floating white tab
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[a4paper, margin=1in, headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\setmainfont{David}
+\setsansfont{Arial}
+\newfontfamily\hebrewfont[Script=Hebrew,Ligatures=TeX]{David}
+\newfontfamily\hebrewfontsf[Script=Hebrew]{Arial}
+\newfontfamily\englishfont{Latin Modern Roman}
+
+% --- Hebrew Sub-item Letters (א. ב. ג. ...) ---
+\makeatletter
+\newcommand*{\hebletter}[1]{\expandafter\@hebletter\csname c@#1\endcsname}
+\newcommand*{\@hebletter}[1]{%
+  \ifcase#1\or א\or ב\or ג\or ד\or ה\or ו\or ז\or ח\or ט\or י\or כ\or ל\or מ\or נ\or ס\or ע\or פ\or צ\or ק\or ר\or ש\or ת\fi
+}
+\AddEnumerateCounter{\hebletter}{\@hebletter}{ת}
+\makeatother
+
+% --- Metadata ---
+\newcommand{\courseTitle}{הסתברות למדעים}
+\newcommand{\hwSubtitle}{תרגיל בית 1}
+\newcommand{\studentName}{פז דיאמונד}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\courseTitle}
+\lhead{\hwSubtitle}
+\cfoot{עמוד \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Refined RTL Floating-Tab Boxes (Darker Gray default + White option) ---
+\definecolor{hwGrayFill}{HTML}{DEDEDE}
+\definecolor{hwGrayBorder}{HTML}{B8B8B8}
+\definecolor{hwWhiteBorder}{HTML}{C6C6C6}
+
+\newcounter{qcnt}
+
+\makeatletter
+\newsavebox{\hw@box}
+\newcommand{\hw@title}{}
+\newcommand{\hw@bg}{hwGrayFill}
+\newcommand{\hw@bd}{hwGrayBorder}
+
+\newenvironment{hw@card}[3]{%
+  \def\hw@title{#1}%
+  \def\hw@bg{#2}%
+  \def\hw@bd{#3}%
+  \par\vspace{1.2em}\noindent
+  \begin{lrbox}{\hw@box}%
+  \begin{minipage}{\dimexpr\linewidth-22pt\relax}%
+  \begin{RTL}%
+  \vspace{4pt}%
+}{%
+  \vspace{1pt}%
+  \end{RTL}%
+  \end{minipage}%
+  \end{lrbox}%
+  \begin{LTR}%
+  \noindent\begin{tikzpicture}
+    \node[
+      draw=\hw@bd,
+      fill=\hw@bg,
+      rounded corners=3.5pt,
+      line width=0.55pt,
+      inner xsep=10.5pt,
+      inner ysep=8.5pt
+    ] (box) {\usebox{\hw@box}};
+    \node[
+      fill=white,
+      rounded corners=2pt,
+      inner xsep=5.5pt,
+      inner ysep=2.2pt,
+      anchor=east,
+      font=\bfseries,
+      text=black
+    ] at ([xshift=-8pt]box.north east) {\texthebrew{\hw@title}};
+  \end{tikzpicture}%
+  \end{LTR}%
+  \par\vspace{0.55em}%
+}
+
+% Primary Question Box (Darker Gray fill, NO outer stroke + floating white top-right tab)
+\newenvironment{question}[1][]{%
+  \refstepcounter{qcnt}%
+  \begin{hw@card}{שאלה \theqcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{hwGrayFill}{none}%
+}{\end{hw@card}}
+
+% Optional White Question Box
+\newenvironment{questionwhite}[1][]{%
+  \refstepcounter{qcnt}%
+  \begin{hw@card}{שאלה \theqcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{hwWhiteBorder}%
+}{\end{hw@card}}
+
+% Optional White Note Box (unnumbered)
+\newenvironment{notebox}[1][הערה]{%
+  \begin{hw@card}{#1}{white}{hwWhiteBorder}%
+}{\end{hw@card}}
+\makeatother
+
+% --- Solution Environment ---
+\newenvironment{solution}{%
+  \par\noindent\textbf{פתרון.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.9em}
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries \courseTitle{} --- \hwSubtitle}\par\vspace{0.45em}
+  {\large \studentName}\par\vspace{0.25em}
+  {\normalsize \today}
+\end{center}
+\vspace{0.2em}
+\noindent\rule{\linewidth}{0.5pt}
+\vspace{0.3em}
+
+\begin{question}
+  נתונים מאורעות $A, B$ המקיימים
+  \[
+    \Prob(A) = 0.6, \qquad \Prob(B) = 0.5, \qquad \Prob(A \cap B) = 0.2.
+  \]
+  חשבו את:
+  \begin{enumerate}[label=\textbf{\hebletter*.}]
+    \item $\Prob(A \cup B)$.
+    \item $\Prob\bigl((A \setminus B) \cup (B \setminus A)\bigr)$.
+  \end{enumerate}
+\end{question}
+
+\begin{solution}
+  \begin{enumerate}[label=\textbf{\hebletter*.}]
+    \item לפי נוסחת ההכלה וההדחה:
+      \[
+        \Prob(A \cup B) = \Prob(A) + \Prob(B) - \Prob(A \cap B) = 0.6 + 0.5 - 0.2 = 0.9.
+      \]
+    \item המאורעות $A \setminus B$ ו־$B \setminus A$ זרים, ולכן:
+      \begin{align*}
+        \Prob\bigl((A \setminus B) \cup (B \setminus A)\bigr) &= \Prob(A \cup B) - \Prob(A \cap B) \\
+        &= 0.9 - 0.2 = 0.7.
+      \end{align*}
+  \end{enumerate}
+\end{solution}
+
+\begin{questionwhite}[משתנה מקרי רציף]
+  למשתנה מקרי $X$ פונקציית צפיפות (\textenglish{PDF}) השווה ל־$2x$ על $(0,1)$ ואפס אחרת. נגדיר $Z = 1 + 6X^2$. חשבו את $\E[Z]$.
+\end{questionwhite}
+
+\begin{solution}
+  מלינאריות התוחלת ומנוסחת תוחלת של פונקציה (\textenglish{LOTUS}):
+  \[
+    \E[Z] = 1 + 6\E[X^2] = 1 + 6\int_0^1 x^2 \cdot 2x \dd x = 1 + 12\left[\frac{x^4}{4}\right]_0^1 = 4.
+  \]
+\end{solution}
+
+\end{document}

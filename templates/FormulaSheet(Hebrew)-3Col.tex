@@ -1,0 +1,228 @@
+%!LW recipe=xelatex (fast)
+\documentclass[8pt,a4paper,landscape]{article}
+
+% =============================================================================
+% Template: FormulaSheet(Hebrew)-3Col
+% Blueprint: #הסתברות_דפנסח_דוצ.pdf
+%   - A4 Landscape, 3 dense RTL columns with vertical dividers
+%   - Full-card rounded boxes with floating centered white header pill
+%   - Automatic checkerboard alternating Gray <-> White cards (`formulacard`)
+%     plus explicit `graycard` and `whitecard` environments
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[a4paper, landscape, margin=0.6cm]{geometry}
+\usepackage{multicol}
+
+% --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\setmainfont{David}
+\setsansfont{Arial}
+\newfontfamily\hebrewfont[Script=Hebrew,Ligatures=TeX]{David}
+\newfontfamily\hebrewfontsf[Script=Hebrew]{Arial}
+\newfontfamily\englishfont{Latin Modern Roman}
+
+\pagestyle{empty}
+\setlength{\columnsep}{11pt}
+\setlength{\columnseprule}{0.45pt}
+\renewcommand{\columnseprulecolor}{\color{black!25}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{1.5pt}
+\setlist{nosep, leftmargin=1.15em, itemsep=0.8pt}
+
+% --- Refined Checkerboard Formula Card Engine (Pure TikZ, RTL-safe) ---
+\definecolor{fsGrayFill}{HTML}{EBEBEB}
+\definecolor{fsGrayBorder}{HTML}{D4D4D4}
+\definecolor{fsWhiteBorder}{HTML}{DCDCDC}
+\definecolor{fsPillBorder}{HTML}{CCCCCC}
+
+\makeatletter
+\newsavebox{\fs@box}
+\newif\if@fsgray
+\@fsgraytrue % Start checkerboard with Gray card!
+\newcommand{\fs@title}{}
+\newcommand{\fs@bg}{fsGrayFill}
+\newcommand{\fs@bd}{fsGrayBorder}
+
+\newenvironment{fs@card}[3]{%
+  \def\fs@title{#1}%
+  \def\fs@bg{#2}%
+  \def\fs@bd{#3}%
+  \par\vspace{7pt}\noindent
+  \begin{lrbox}{\fs@box}%
+  \begin{minipage}{\dimexpr\linewidth-13pt\relax}%
+  \begin{RTL}%
+  \vspace{5pt}%
+  \fontsize{8pt}{9.6pt}\selectfont
+}{%
+  \vspace{1pt}%
+  \end{RTL}%
+  \end{minipage}%
+  \end{lrbox}%
+  \begin{LTR}%
+  \noindent\begin{tikzpicture}
+    \node[
+      draw=\fs@bd,
+      fill=\fs@bg,
+      rounded corners=3pt,
+      line width=0.45pt,
+      inner xsep=6pt,
+      inner ysep=5.5pt
+    ] (box) {\usebox{\fs@box}};
+    \node[
+      fill=white,
+      rounded corners=2.2pt,
+      inner xsep=6pt,
+      inner ysep=2pt,
+      anchor=center,
+      font=\fontsize{8.5pt}{9.8pt}\bfseries,
+      text=black!85
+    ] at (box.north) {\texthebrew{\fs@title}};
+  \end{tikzpicture}%
+  \end{LTR}%
+  \par\vspace{2pt}%
+}
+
+% Explicit Gray (no stroke) / White (with stroke) cards
+\newenvironment{graycard}[1]{\begin{fs@card}{#1}{fsGrayFill}{none}}{\end{fs@card}}
+\newenvironment{whitecard}[1]{\begin{fs@card}{#1}{white}{fsWhiteBorder}}{\end{fs@card}}
+
+% Auto-alternating checkerboard card (flips Gray -> White -> Gray -> ...)
+\newenvironment{formulacard}[1]{%
+  \if@fsgray
+    \global\@fsgrayfalse
+    \begin{fs@card}{#1}{fsGrayFill}{none}%
+  \else
+    \global\@fsgraytrue
+    \begin{fs@card}{#1}{white}{fsWhiteBorder}%
+  \fi
+}{\end{fs@card}}
+\makeatother
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\dd}{\,\mathrm{d}}
+
+\begin{document}
+\begin{multicols*}{3}
+
+% ===================== COLUMN 1 (RIGHT): GRAY -> WHITE =====================
+\begin{formulacard}{1. מרחב הסתברות ואקסיומות}
+\textbf{מרחב הסתברות:} $(\Omega, \Prob)$, כאשר $\Omega$ מרחב המדגם ו־$\Prob$ מידת ההסתברות.
+
+\textbf{אקסיומות קולמוגורוב:}
+\begin{enumerate}
+  \item אי־שליליות: $\Prob(A) \ge 0$ לכל $A \subseteq \Omega$.
+  \item נרמול: $\Prob(\Omega) = 1$.
+  \item סיגמא־אדיטיביות: לסדרת מאורעות זרים בזוגות $A_1, A_2, \dots$:
+    \[
+      \Prob\!\left(\bigcup_{i=1}^{\infty} A_i\right) = \sum_{i=1}^{\infty} \Prob(A_i).
+    \]
+\end{enumerate}
+
+\textbf{תכונות בסיסיות:}
+\begin{itemize}
+  \item קבוצה ריקה: $\Prob(\emptyset)=0$. \quad משלים: $\Prob(A^c)=1-\Prob(A)$.
+  \item הכלה והדחה: $\Prob(A\cup B)=\Prob(A)+\Prob(B)-\Prob(A\cap B)$.
+  \item הכלה והדחה ($n$ מאורעות):
+    \[
+      \Prob\!\left(\bigcup_{i=1}^n A_i\right)=\sum_{k=1}^n(-1)^{k-1}\!\sum_{|I|=k}\Prob\!\left(\bigcap_{i\in I}A_i\right).
+    \]
+  \item חסם האיחוד (בול): $\Prob(\bigcup A_i) \le \sum \Prob(A_i)$.
+  \item רציפות: $A_1\subseteq A_2\subseteq\dots \implies \Prob(\bigcup A_n)=\lim \Prob(A_n)$.
+\end{itemize}
+\end{formulacard}
+
+\begin{formulacard}{2. קומבינטוריקה}
+בחירת $k$ איברים מתוך $n$:
+\begin{itemize}
+  \item עם חזרה, עם חשיבות לסדר: $n^k$.
+  \item בלי חזרה, עם חשיבות לסדר: $\frac{n!}{(n-k)!}$.
+  \item בלי חזרה, בלי חשיבות לסדר: $\binom{n}{k}=\frac{n!}{k!(n-k)!}$.
+  \item עם חזרה, בלי חשיבות לסדר: $\binom{n+k-1}{k}$.
+\end{itemize}
+\textbf{זהויות:}
+\begin{itemize}
+  \item בינום ניוטון: $(x+y)^n = \sum_{k=0}^n \binom{n}{k}x^k y^{n-k}$.
+  \item סכום ריבועים: $\sum_{k=0}^n \binom{n}{k}^2 = \binom{2n}{n}$.
+\end{itemize}
+\end{formulacard}
+
+\columnbreak
+
+% ===================== COLUMN 2 (MIDDLE): WHITE -> GRAY (Checkerboard!) =====================
+\begin{whitecard}{3. התניה ואי־תלות}
+\textbf{הסתברות מותנית:} עבור $\Prob(B)>0$, $\Prob(A\mid B)=\frac{\Prob(A\cap B)}{\Prob(B)}$.
+
+\textbf{כלל השרשרת:} $\Prob(\bigcap_{i=1}^n A_i) = \Prob(A_1)\Prob(A_2\mid A_1)\cdots \Prob(A_n\mid \bigcap_{j<n} A_j)$.
+
+\textbf{נוסחת ההסתברות השלמה:} לחלוקה $\{E_n\}$ של $\Omega$:
+\[
+  \Prob(A) = \sum_{n=1}^{\infty} \Prob(A\mid E_n)\Prob(E_n).
+\]
+
+\textbf{חוק בייס:} $\Prob(B\mid A) = \frac{\Prob(A\mid B)\Prob(B)}{\Prob(A)}$.
+
+\textbf{אי־תלות:}
+\begin{itemize}
+  \item $A,B$ בלתי תלויים אם״ם $\Prob(A\cap B)=\Prob(A)\Prob(B)$.
+  \item אי־תלות הדדית: לכל $J\subseteq\{1,\dots,n\}$,
+    \[
+      \Prob\!\left(\bigcap_{j\in J} A_j\right) = \prod_{j\in J} \Prob(A_j).
+    \]
+  \item אי־תלות בזוגות אינה גוררת אי־תלות הדדית.
+\end{itemize}
+\end{whitecard}
+
+\begin{graycard}{4. משתנים מקריים ותוחלת}
+\textbf{פונקציית הסתברות (\textenglish{PMF}):} $\mu_X(t) = \Prob(X=t)$, סכום $1$.
+
+\textbf{פונקציית התפלגות מצטברת (\textenglish{CDF}):} $F_X(t) = \Prob(X\le t)$. מונוטונית עולה, רציפה מימין, $\lim_{-\infty} F_X=0$, $\lim_{\infty} F_X=1$.
+
+\textbf{תוחלת ושונות:}
+\begin{itemize}
+  \item $\E[X] = \sum_x x\,\Prob(X=x)$ (בדיד) או $\int_\R x f_X(x)\dd x$ (רציף).
+  \item $\Var(X) = \E[(X-\E[X])^2] = \E[X^2] - (\E[X])^2$.
+  \item $\Cov(X,Y) = \E[XY] - \E[X]\E[Y]$.
+\end{itemize}
+\end{graycard}
+
+\columnbreak
+
+% ===================== COLUMN 3 (LEFT): GRAY -> WHITE =====================
+\begin{graycard}{5. התפלגויות בדידות נפוצות}
+\begin{enumerate}
+  \item \textbf{ברנולי} $X\sim\mathrm{Ber}(p)$: $\E[X]=p$, $\Var(X)=p(1-p)$.
+  \item \textbf{בינומית} $X\sim\mathrm{Bin}(n,p)$: $\mu(k)=\binom{n}{k}p^k(1-p)^{n-k}$, $\E[X]=np$, $\Var(X)=np(1-p)$.
+  \item \textbf{גיאומטרית} $X\sim\mathrm{Geo}(p)$: $\mu(k)=p(1-p)^{k-1}$, $\E[X]=\frac{1}{p}$, $\Var(X)=\frac{1-p}{p^2}$. חסרת זיכרון.
+  \item \textbf{פואסון} $X\sim\mathrm{Poi}(\lambda)$: $\mu(k)=e^{-\lambda}\frac{\lambda^k}{k!}$, $\E[X]=\Var(X)=\lambda$.
+  \item \textbf{בינומית שלילית} $\mathrm{NB}(r,p)$: $\mu(k)=\binom{k-1}{r-1}p^r(1-p)^{k-r}$, $\E[X]=\frac{r}{p}$.
+  \item \textbf{היפר־גיאומטרית} $\mathrm{HG}(N,D,n)$: $\mu(k)=\frac{\binom{D}{k}\binom{N-D}{n-k}}{\binom{N}{n}}$, $\E[X]=n\frac{D}{N}$.
+\end{enumerate}
+\end{graycard}
+
+\begin{whitecard}{6. אי־שוויונות ומשפטי גבול}
+\begin{itemize}
+  \item \textbf{מרקוב} ($X\ge 0, t>0$): $\Prob(X\ge t)\le \frac{\E[X]}{t}$.
+  \item \textbf{צ׳בישב:} $\Prob(|X-\E[X]|\ge t)\le \frac{\Var(X)}{t^2}$.
+  \item \textbf{ינסן} ($\phi$ קמורה): $\phi(\E[X])\le \E[\phi(X)]$.
+  \item \textbf{משפט הגבול המרכזי (\textenglish{CLT}):} עבור $S_n=\sum_{i=1}^n X_i$ עם תוחלת $\mu$ ושונות $\sigma^2\in(0,\infty)$:
+    \[
+      \frac{S_n - n\mu}{\sigma\sqrt{n}} \xrightarrow{d} \mathcal{N}(0,1).
+    \]
+\end{itemize}
+\end{whitecard}
+
+\end{multicols*}
+\end{document}

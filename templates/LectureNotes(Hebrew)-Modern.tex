@@ -1,0 +1,207 @@
+%!LW recipe=latexmk (xelatex)
+\documentclass[10.5pt,a4paper]{article}
+
+% =============================================================================
+% Template: LectureNotes(Hebrew)-Modern
+% Blueprint: #Tirgul__11.pdf in Hebrew RTL
+%   - Bold modern sans-serif headings (Segoe UI) + crisp RTL layout
+%   - Clean unboxed הגדרה / טענה / משפט / הוכחה / דוגמה environments
+%   - Full TikZ + pgfplots 3D surface & 2D vector-field graphs (LTR-wrapped)
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{colormaps}
+\usepackage[a4paper, margin=1.9cm, top=2.4cm, bottom=2.3cm, headheight=26pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\setmainfont{Segoe UI}
+\setsansfont{Segoe UI}
+\newfontfamily\hebrewfont[Script=Hebrew]{Segoe UI}
+\newfontfamily\hebrewfontsf[Script=Hebrew]{Segoe UI}
+\newfontfamily\englishfont{Segoe UI}
+
+% --- Metadata ---
+\newcommand{\lectureNum}{11}
+\newcommand{\courseTitle}{משוואות דיפרנציאליות רגילות}
+\newcommand{\institution}{אוניברסיטת תל־אביב}
+\newcommand{\lectureTitle}{נקודות שיווי משקל ומסלולים סגורים}
+\newcommand{\lecturerName}{פרופ׳ שירי ארטשטיין}
+\newcommand{\authorName}{פז דיאמונד}
+
+% --- Section & Equation Numbering ---
+\setcounter{section}{\lectureNum}
+\numberwithin{equation}{section}
+
+% --- Modern Section Heading (§ כותרת) ---
+\newcommand{\topic}[1]{%
+  \par\vspace{1.05em}\noindent
+  {\Large\bfseries \S\ #1}%
+  \par\vspace{0.55em}\noindent\ignorespaces
+}
+
+% --- Running Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\footnotesize\textbf{\courseTitle}\\\color{black!65}\institution}
+\lhead{\footnotesize\textbf{\today}\\\color{black!65}הרצאה \lectureNum\ — \lectureTitle}
+\rfoot{\scriptsize\color{black!55}\textbf{מרצה:} \lecturerName\quad$\cdot$\quad\textbf{סיכום:} \authorName}
+\lfoot{\scriptsize\color{black!65}עמוד \textbf{\thepage}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\footrule}{{\color{black!20}\hrule width\headwidth height\footrulewidth \vskip-\footrulewidth}}
+
+% --- Environments ---
+\newcounter{itemcnt}[section]
+\renewcommand{\theitemcnt}{\thesection.\arabic{itemcnt}}
+
+\newenvironment{definition}[1][]{%
+  \refstepcounter{itemcnt}%
+  \par\vspace{0.6em}\noindent
+  {\bfseries הגדרה \theitemcnt\if\relax\detokenize{#1}\relax\else\ (#1)\fi.}\ \ignorespaces
+}{\par\vspace{0.45em}}
+
+\newenvironment{theorem}[1][]{%
+  \refstepcounter{itemcnt}%
+  \par\vspace{0.6em}\noindent
+  {\bfseries משפט \theitemcnt\if\relax\detokenize{#1}\relax\else\ (#1)\fi.}\ \ignorespaces
+}{\par\vspace{0.45em}}
+
+\newenvironment{claim}[1][]{%
+  \refstepcounter{itemcnt}%
+  \par\vspace{0.6em}\noindent
+  {\bfseries טענה \theitemcnt\if\relax\detokenize{#1}\relax\else\ (#1)\fi.}\ \ignorespaces
+}{\par\vspace{0.45em}}
+
+\newenvironment{problem}{%
+  \refstepcounter{itemcnt}%
+  \par\vspace{0.7em}\noindent
+  {\bfseries דוגמה \theitemcnt.}\ \ignorespaces
+}{\par\vspace{0.45em}}
+
+\newenvironment{proof}[1][הוכחה]{%
+  \par\vspace{0.35em}\noindent{\bfseries #1.}\ \ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.55em}
+}
+
+\newenvironment{solution}{%
+  \par\vspace{0.35em}\noindent{\bfseries פתרון.}\ \ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.55em}
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+
+\begin{document}
+
+% --- Heavy Modern Title Banner ---
+\noindent{\fontsize{21}{25}\selectfont\bfseries \lectureNum.\ \lectureTitle}\par
+\vspace{0.7em}
+
+לאורך הרצאה זו נחקור מערכת אוטונומית מהצורה
+\begin{equation}
+  \dot{x} = f(x), \qquad x \in U \subseteq \R^n, \qquad f \in C^1(U, \R^n),
+\end{equation}
+ונסמן ב־$\Phi^t$ את \textbf{הזרימה} של המערכת: הפתרון עם תנאי התחלה $x(0) = x_0$ הוא $x(t) = \Phi^t(x_0)$.
+
+\topic{מערכות גרדיאנט}
+
+\begin{definition}
+  מערכת מהצורה
+  \begin{equation}
+    \dot{x} = -\nabla V(x), \qquad V \in C^2(\R^n, \R),
+  \end{equation}
+  נקראת \textbf{מערכת גרדיאנט}, והפונקציה $V$ נקראת \textbf{הפוטנציאל} (או האנרגיה) של המערכת.
+\end{definition}
+
+\begin{theorem}[עקרון האינווריאנטיות של לה־סאל]
+  תהי $K \subset U$ קבוצה קומפקטית אינווריאנטית קדימה. אם $V \in C^1(U,\R)$ מקיימת $\dot{V}(x) \le 0$ לכל $x \in K$, אז לכל $x_0 \in K$ קבוצת הגבול $\omega(x_0)$ מוכלת בתת־הקבוצה האינווריאנטית הגדולה ביותר של $E = \{x \in K : \dot{V}(x) = 0\}$.
+\end{theorem}
+
+\begin{problem}
+  נתחו את מערכת הגרדיאנט של הבור הכפול עבור הפוטנציאל
+  \begin{equation}
+    V(x,y) = \tfrac{1}{4}(x^2 - 1)^2 + \tfrac{1}{2}y^2.
+  \end{equation}
+\end{problem}
+
+\begin{solution}
+  נחשב $\nabla V(x,y) = \bigl(x(x^2-1),\, y\bigr)^T$, ולכן נקודות שיווי המשקל הן $(\pm 1, 0)$ (נקודות מינימום מקומיות — בורות יציבים אסימפטוטית) והראשית $(0,0)$ (נקודת אוכף). איור~1 מציג את משטח הפוטנציאל התלת־ממדי לצד שדה הגרדיאנט הדו־ממדי $-\nabla V$.
+
+  \begin{figure}[h!]
+    \centering
+    \begin{LTR}
+    \begin{minipage}{0.48\linewidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=\linewidth, height=5.4cm,
+          view={32}{38},
+          xlabel={$x$}, ylabel={$y$}, zlabel={$V$},
+          ticks=none,
+          colormap/cool,
+          domain=-1.55:1.55, y domain=-1.2:1.2,
+          samples=26, samples y=22,
+          zmin=0, zmax=1.35
+        ]
+          \addplot3[surf, shader=interp, opacity=0.88] {0.25*(x^2 - 1)^2 + 0.5*y^2};
+          \addplot3[only marks, mark=*, mark size=2.6pt, color=green!65!black] coordinates {(-1,0,0.03) (1,0,0.03)};
+          \addplot3[only marks, mark=*, mark size=2.6pt, color=red!85!black] coordinates {(0,0,0.28)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\linewidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=\linewidth, height=5.4cm,
+          view={0}{90},
+          axis lines=middle,
+          xlabel={$x$}, ylabel={$y$},
+          xmin=-1.85, xmax=1.85, ymin=-1.35, ymax=1.35,
+          ticks=none,
+          domain=-1.6:1.6, y domain=-1.15:1.15,
+          samples=11, samples y=9
+        ]
+          \addplot3[
+            blue!55!teal,
+            quiver={
+              u={-(x*(x^2 - 1)) / sqrt((x*(x^2 - 1))^2 + y^2 + 0.08)},
+              v={-y / sqrt((x*(x^2 - 1))^2 + y^2 + 0.08)},
+              scale arrows=0.22
+            },
+            -stealth, line width=0.55pt
+          ] {0};
+          \addplot3[only marks, mark=*, mark size=2.6pt, color=green!60!black] coordinates {(-1,0,0) (1,0,0)};
+          \addplot3[only marks, mark=*, mark size=2.6pt, color=red!85!black] coordinates {(0,0,0)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{minipage}
+    \end{LTR}
+    \vspace{0.3em}
+    {\footnotesize\textbf{איור 1:} פוטנציאל הבור הכפול $V(x,y) = \tfrac{1}{4}(x^2-1)^2 + \tfrac{1}{2}y^2$. \textbf{משמאל:} המשטח התלת־ממדי עם שני בורות יציבים ב־$(\pm 1,0)$ (ירוק) ונקודת אוכף בראשית (אדום). \textbf{מימין:} שדה הגרדיאנט המנורמל $-\nabla V$.}
+  \end{figure}
+\end{solution}
+
+\end{document}

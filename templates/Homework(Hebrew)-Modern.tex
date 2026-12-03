@@ -1,0 +1,134 @@
+%!LW recipe=xelatex (fast)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: Homework(Hebrew)-Modern
+% Blueprint: #midterm_sample_A_he + #Tirgul__07.pdf
+%   Clean modern sans-serif Hebrew (Arial/Segoe UI), crisp horizontal dividers,
+%   compact top metadata header, open-ended questions & solutions.
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[a4paper, margin=2.1cm, headheight=24pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Hebrew RTL Modern Sans-Serif Setup (polyglossia/bidi MUST be loaded last) ---
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\setmainfont{Segoe UI}
+\setsansfont{Segoe UI}
+\newfontfamily\hebrewfont[Script=Hebrew,Ligatures=TeX]{Segoe UI}
+\newfontfamily\hebrewfontsf[Script=Hebrew,Ligatures=TeX]{Segoe UI}
+\newfontfamily\englishfont{Segoe UI}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{תורת החבורות}
+\newcommand{\courseTitleEn}{Group Theory}
+\newcommand{\universityName}{אוניברסיטת תל־אביב}
+\newcommand{\hwSubtitle}{תרגיל בית 7 --- פעולות של חבורות}
+\newcommand{\studentName}{פז דיאמונד}
+
+% --- Modern Running Header & Footer (Blueprint: #Tirgul__07 + #midterm_sample_A_he) ---
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small\textbf{\courseTitle}\ \textenglish{\small\color{black!65}\courseTitleEn}\\[1pt]\footnotesize\color{black!65}\universityName}
+\lhead{\small\textbf{\today}\\[1pt]\footnotesize\color{black!65}\hwSubtitle}
+\cfoot{\footnotesize\color{black!70} עמוד \thepage}
+\rfoot{\footnotesize\color{black!60} \studentName}
+\renewcommand{\headrulewidth}{0.5pt}
+
+% --- Modern Open-Question & Solution Environments (separated by crisp rules) ---
+\newcounter{question}
+\newenvironment{question}[1][]{%
+  \refstepcounter{question}%
+  \par\vspace{0.9em}%
+  \ifnum\value{question}>1
+    \noindent{\color{black!25}\rule{\linewidth}{0.5pt}}\par\vspace{0.8em}%
+  \fi
+  \noindent{\large\bfseries שאלה \thequestion%
+  \if\relax\detokenize{#1}\relax\else\ --- #1\fi}\par\vspace{0.35em}\noindent\ignorespaces
+}{%
+  \par\vspace{0.45em}
+}
+
+\newenvironment{solution}{%
+  \par\noindent\textbf{פתרון.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.6em}
+}
+
+\newtheorem{lemma}{למה}
+\newtheorem{claim}[lemma]{טענה}
+\newenvironment{proof}[1][הוכחה]{\par\noindent\textbf{#1.}\quad\ignorespaces}{\par\nopagebreak\hfill$\square$\par\vspace{0.5em}}
+
+% --- Compact List & Paragraph Styling ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\emergencystretch=1.5em
+\setlist[enumerate]{itemsep=3pt, topsep=4pt}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\DeclareMathOperator{\Stab}{Stab}
+\DeclareMathOperator{\Orb}{Orb}
+\DeclareMathOperator{\Aut}{Aut}
+
+\begin{document}
+
+{\LARGE\bfseries \hwSubtitle}\par\vspace{0.35em}
+{\normalsize\color{black!70} \textbf{קורס:} \courseTitle \qquad \textbf{מגיש:} \studentName \qquad \textbf{תאריך:} \today}\par\vspace{0.6em}
+\noindent{\color{black!70}\rule{\linewidth}{0.8pt}}
+\vspace{0.5em}
+
+\begin{question}
+  נתבונן בחבורה $O(n,\R)$ הפועלת על המרחב $\R^n$.
+  \begin{enumerate}[label=\textbf{(\arabic*)}]
+    \item מהם המסלולים של פעולה זו?
+    \item מהו המייצב של הווקטור $e_1 = (1, 0, \dots, 0)^T$?
+    \item האם הפעולה על ספרת היחידה $\mathbb{S}^{n-1}$ היא טרנזיטיבית?
+  \end{enumerate}
+\end{question}
+
+\begin{solution}
+  \begin{enumerate}[label=\textbf{(\arabic*)}]
+    \item מכיוון שמטריצות אורתוגונליות משמרות נורמה, המסלולים הם הספירות שמרכזן בראשית (כולל הראשית עצמה כמסלול יחידון).
+    \item המייצב של $e_1$ איזומורפי ל־$O(n-1,\R)$ הפועלת על המשלים האורתוגונלי $e_1^\perp$.
+    \item כן — לכל שני וקטורי יחידה $u, v \in \mathbb{S}^{n-1}$ ניתן להשלים כל אחד לבסיס אורתונורמלי של $\R^n$, ומטריצת המעבר ביניהם שייכת ל־$O(n,\R)$ ושולחת את $u$ ל־$v$.
+  \end{enumerate}
+\end{solution}
+
+\begin{question}[למת ההצמדה של מייצבים]
+  תהי $G$ חבורה הפועלת על קבוצה $X$, ויהיו $x, y \in X$ באותו מסלול (כלומר קיים $g \in G$ כך ש־$y = g \cdot x$). הוכיחו כי
+  \[
+    \Stab(y) = g\Stab(x)g^{-1}.
+  \]
+\end{question}
+
+\begin{solution}
+  לכל $h \in \Stab(x)$ מתקיים
+  \[
+    (ghg^{-1}) \cdot y = (gh) \cdot x = g \cdot x = y \implies g\Stab(x)g^{-1} \subseteq \Stab(y).
+  \]
+  בסימטריה (מהחלפת תפקידי $x$ ו־$y$ באמצעות $g^{-1}$) נקבל גם את ההכלה ההפוכה, ולכן $\Stab(y) = g\Stab(x)g^{-1}$.
+\end{solution}
+
+\end{document}

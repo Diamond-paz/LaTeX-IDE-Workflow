@@ -1,0 +1,129 @@
+\documentclass[12pt,a4paper]{article}
+
+% =============================================================================
+% Template: Exam(English)-Classic
+% Blueprint: #Example_Exam_B_Sem_A_2025-26.pdf (Classic Academic Exam)
+%   - Classic cover page: centered title, Lecturer/TA + Student ID/Booklet table,
+%     bulleted exam rules, spaced "G o o d   L u c k ! ! !", Page X of Y footer
+%   - Question pages: ID/Booklet lines at top, numbered question + horizontal rule,
+%     sub-questions with point weights + double-ruled framed answer boxes
+% Engine: pdfLaTeX (pdflatex fast default)
+% =============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[a4paper, margin=2.2cm, headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Metadata ---
+\newcommand{\examTitle}{Sample Exam B --- ``Introduction to Probability'' --- Semester B}
+\newcommand{\lecturerName}{Dr. Boaz Slomka}
+\newcommand{\taName}{Course Staff}
+\newcommand{\totalPages}{2}
+
+% --- Footer (Page X of Y) ---
+\pagestyle{fancy}
+\fancyhf{}
+\cfoot{Page \thepage{} of \totalPages}
+\renewcommand{\headrulewidth}{0pt}
+
+% --- Top-of-Question-Page ID / Booklet Header Lines ---
+\newcommand{\examidheader}{%
+  \noindent\begin{tabular}{@{}l@{\;}l@{}}
+    Student ID: & \rule{4.5cm}{0.4pt} \\[6pt]
+    Booklet No.: & \rule{4.5cm}{0.4pt}
+  \end{tabular}\par\vspace{0.8em}%
+}
+
+% --- Classic Double-Ruled Framed Answer Box (Matches #Example_Exam_B) ---
+\newcommand{\answerbox}[1][7.2cm]{%
+  \par\vspace{0.4em}\noindent
+  \begin{tikzpicture}
+    \draw[line width=0.55pt] (0,0) rectangle (\linewidth, #1);
+    \draw[line width=0.45pt] (2pt,2pt) rectangle (\dimexpr\linewidth-2pt\relax, \dimexpr#1-2pt\relax);
+  \end{tikzpicture}%
+  \par\vspace{0.7em}%
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\eps}{\varepsilon}
+
+\begin{document}
+
+% ==================== PAGE 1: CLASSIC COVER PAGE ====================
+\vspace*{0.6cm}
+\begin{center}
+  {\LARGE \examTitle\par}
+\end{center}
+\vspace{1.0em}
+
+\noindent
+\begin{minipage}[t]{0.42\linewidth}
+  Lecturer: \lecturerName\\[4pt]
+  Teaching Assistant: \taName
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.52\linewidth}
+  \centering
+  \renewcommand{\arraystretch}{1.6}
+  \begin{tabular}{|p{3.4cm}|p{3.4cm}|}
+    \hline
+    Student ID: & Booklet No.: \\
+    \hline
+    \rule{0pt}{18pt} & \\
+    \hline
+  \end{tabular}
+\end{minipage}
+
+\vspace{1.6em}
+\noindent The exam duration is three hours. You may use two double-sided handwritten summary sheets and a non-programmable calculator \underline{without} graphing or communication capabilities. A formula sheet is attached. This booklet contains \textbf{\totalPages{} pages}.
+
+\begin{itemize}[leftmargin=2em, itemsep=0.55em, topsep=0.9em]
+  \item The exam consists of four questions, each possibly containing several parts.
+  \item All answers must be written \underline{inside the exam booklet only}. Any part left blank and marked ``I do not know'' receives 20\% of that part's credit.
+    \begin{itemize}[label=--, itemsep=0.3em]
+      \item Draft notebooks will not be graded!
+      \item Every proof or justification request requires a clear, complete mathematical argument.
+    \end{itemize}
+  \item Attached separately: double-sided formula sheet.
+  \item Maximum total score is 100 points.
+\end{itemize}
+
+\vspace{2.4cm}
+\begin{center}
+  {\Large G\;\;o\;\;o\;\;d\qquad L\;\;u\;\;c\;\;k\;\;!\;\;!\;\;!}
+\end{center}
+
+\vfill
+\noindent{\small All rights reserved \copyright\ Do not copy, photograph, record, or distribute any part of this exam booklet without permission.}
+
+\newpage
+
+% ==================== PAGE 2: QUESTION + DOUBLE-RULED ANSWER BOXES ====================
+\examidheader
+
+\section{First Question}
+Let $X_1, \dots, X_n$ be i.i.d.\ random variables with $X_i \sim \operatorname{Geo}\!\left(\frac{1}{2}\right)$, and define $S_n = X_1 + \dots + X_n$.
+
+\vspace{0.4em}
+\noindent\rule{\linewidth}{0.8pt}
+\vspace{0.5em}
+
+\noindent\textbf{(a) (9 pts)} Compute $f(t) = \E\!\left[e^{t S_n}\right]$ for all $t \in \R$ where the expectation is finite.
+\answerbox[6.8cm]
+
+\noindent\textbf{(b) (9 pts)} Compute the limit $\displaystyle\lim_{n \to \infty} \Prob\!\left(\left|\cos\!\left(\frac{\pi S_n}{n}\right) - 1\right| < \eps\right)$.
+\answerbox[6.8cm]
+
+\end{document}

@@ -1,0 +1,142 @@
+%!LW recipe=xelatex (fast)
+\documentclass[12pt,a4paper]{article}
+
+% =============================================================================
+% Template: Exam(Hebrew)-Classic
+% Blueprint: #Example_Exam_B_Sem_A_2025-26.pdf (Classic Israeli University Exam)
+%   - Classic David Hebrew cover page: title, מרצה/מתרגל + תעודת זהות/מספר מחברת table,
+%     bulleted instructions, spaced "ב ה צ ל ח ה ! ! !", "דף X מתוך Y" footer
+%   - Question pages: ID/Booklet lines at top-left, numbered question + rule,
+%     sub-questions with point weights + double-ruled framed answer boxes
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[a4paper, margin=2.2cm, headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\setmainfont{David}
+\setsansfont{Arial}
+\newfontfamily\hebrewfont[Script=Hebrew,Ligatures=TeX]{David}
+\newfontfamily\hebrewfontsf[Script=Hebrew]{Arial}
+\newfontfamily\englishfont{Latin Modern Roman}
+
+% --- Metadata ---
+\newcommand{\examTitle}{בחינה לדוגמה ב״מבוא להסתברות״ --- סמסטר ב׳ תשפ״ו}
+\newcommand{\lecturerName}{ד״ר בועז סלומקה}
+\newcommand{\taName}{צוות התרגול}
+\newcommand{\totalPages}{2}
+
+% --- Footer (דף X מתוך Y) ---
+\pagestyle{fancy}
+\fancyhf{}
+\cfoot{דף \thepage{} מתוך \totalPages}
+\renewcommand{\headrulewidth}{0pt}
+
+% --- Top-of-Question-Page ID / Booklet Header Lines ---
+\newcommand{\examidheader}{%
+  \begin{flushleft}
+    \begin{tabular}{@{}r@{\;}l@{}}
+      תעודת זהות: & \rule{4.5cm}{0.4pt} \\[6pt]
+      מספר מחברת: & \rule{4.5cm}{0.4pt}
+    \end{tabular}
+  \end{flushleft}
+  \vspace{0.3em}%
+}
+
+% --- Classic Double-Ruled Framed Answer Box (Matches #Example_Exam_B) ---
+\newcommand{\answerbox}[1][6.8cm]{%
+  \par\vspace{0.4em}\noindent
+  \begin{LTR}%
+  \begin{tikzpicture}
+    \draw[line width=0.55pt] (0,0) rectangle (\linewidth, #1);
+    \draw[line width=0.45pt] (2pt,2pt) rectangle (\dimexpr\linewidth-2pt\relax, \dimexpr#1-2pt\relax);
+  \end{tikzpicture}%
+  \end{LTR}%
+  \par\vspace{0.7em}%
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\eps}{\varepsilon}
+
+\begin{document}
+
+% ==================== PAGE 1: CLASSIC COVER PAGE ====================
+\vspace*{0.6cm}
+\begin{center}
+  {\LARGE \examTitle\par}
+\end{center}
+\vspace{1.0em}
+
+\noindent
+\begin{minipage}[t]{0.38\linewidth}
+  מרצה: \lecturerName\\[4pt]
+  מתרגל: \taName
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.55\linewidth}
+  \centering
+  \renewcommand{\arraystretch}{1.6}
+  \begin{tabular}{|p{3.4cm}|p{3.4cm}|}
+    \hline
+    מספר מחברת: & תעודת זהות: \\
+    \hline
+    \rule{0pt}{18pt} & \\
+    \hline
+  \end{tabular}
+\end{minipage}
+
+\vspace{1.6em}
+\noindent משך הבחינה שלוש שעות. מותר להשתמש בשני דפי סיכום כתובים (דו־צדדיים) ובמחשבון \underline{ללא} יכולות תכנות, ציור גרפים או תקשורת בלבד. דף נוסחאות יצורף למבחן. הטופס מכיל \textbf{\totalPages{} עמודים}.
+
+\begin{itemize}[leftmargin=2em, itemsep=0.55em, topsep=0.9em]
+  \item השאלון מורכב מארבע שאלות המכילות אשר עשויות להכיל כמה סעיפים.
+  \item יש לרשום את כל התשובות \underline{על גבי טופס המבחן בלבד}. סעיף ללא מענה אשר יצוין בו ״לא יודע.ת״ יזוכה ב־20 אחוזים מניקוד הסעיף.
+    \begin{itemize}[label=--, itemsep=0.3em]
+      \item מחברת הטיוטה לא תבדק!
+      \item בסעיפי הוכחה ובכל סעיף שבו מופיעה דרישה מפורשת לנימוק, יש לנמק את התשובה היטב.
+    \end{itemize}
+  \item דפים מצורפים בנפרד: דף נוסחאות (דו־צדדי).
+  \item הניקוד הסופי המקסימלי של המבחן הוא 100.
+\end{itemize}
+
+\vspace{2.4cm}
+\begin{center}
+  {\Large ב\;\;ה\;\;צ\;\;ל\;\;ח\;\;ה\;\;!\;\;!\;\;!}
+\end{center}
+
+\vfill
+\noindent{\small כל הזכויות שמורות \copyright\ מבלי לפגוע באמור לעיל, אין להעתיק, לצלם, להקליט, לשדר, לאחסן במאגר מידע, בכל דרך שהיא, כל חלק שהוא מטופס הבחינה.}
+
+\newpage
+
+% ==================== PAGE 2: QUESTION + DOUBLE-RULED ANSWER BOXES ====================
+\examidheader
+
+\section{שאלה ראשונה}
+יהיו $X_1, \dots, X_n$ משתנים מקריים בלתי תלויים ושווי התפלגות, כאשר $X_i \sim G\!\left(\frac{1}{2}\right)$. נגדיר את המשתנה המקרי $S_n = X_1 + \dots + X_n$.
+
+\vspace{0.4em}
+\noindent\rule{\linewidth}{0.8pt}
+\vspace{0.5em}
+
+\noindent\textbf{א) (9 נק׳)} חשבו את $f(t) = \E\!\left[e^{t S_n}\right]$ לכל $t \in \R$.
+\answerbox[6.8cm]
+
+\noindent\textbf{ב) (9 נק׳)} חשבו את הגבול $\displaystyle\lim_{n \to \infty} \Prob\!\left(\left|\cos\!\left(\frac{\pi S_n}{n}\right) - 1\right| < \eps\right)$.
+\answerbox[6.8cm]
+
+\end{document}

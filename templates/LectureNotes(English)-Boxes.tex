@@ -1,0 +1,118 @@
+%!LW recipe=latexmk
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: LectureNotes(English)-Boxes
+% Style: Clean double-rule title block + TOC + accented violet/gray boxes
+%   (English counterpart to LectureNotes(Hebrew)-Boxes)
+% Engine: pdfLaTeX
+% =============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage[a4paper, margin=2.2cm, headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{Calculus 4 on Manifolds --- Lecture Notes}
+\newcommand{\courseSubtitle}{Based on Course Lectures}
+\newcommand{\authorName}{Paz Diamond}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\nouppercase{\leftmark}}
+\rhead{\courseTitle}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Environments ---
+\newtheorem{definition}{Definition}[section]
+\newtheorem{theorem}[definition]{Theorem}
+\newtheorem{lemma}[definition]{Lemma}
+\newtheorem{proposition}[definition]{Proposition}
+\newtheorem{corollary}[definition]{Corollary}
+\newtheorem{example}[definition]{Example}
+\newtheorem{remark}[definition]{Remark}
+
+\newenvironment{proof}[1][Proof]{%
+  \par\noindent\textit{#1.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\square$\par\vspace{0.7em}
+}
+
+\newtcolorbox{keybox}[1]{
+  colback=violet!6,
+  colframe=violet!45!black,
+  coltitle=white,
+  fonttitle=\bfseries,
+  arc=4pt,
+  boxrule=0.8pt,
+  title={#1}
+}
+
+\newtcolorbox{notebox}[1]{
+  colback=gray!7,
+  colframe=gray!45,
+  coltitle=black,
+  colbacktitle=gray!18,
+  fonttitle=\bfseries,
+  arc=3pt,
+  boxrule=0.6pt,
+  title={#1}
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+
+\begin{document}
+
+\noindent\rule{\linewidth}{1.2pt}\par\vspace{0.8em}
+{\LARGE\bfseries \courseTitle}\par\vspace{0.6em}
+\noindent\rule{\linewidth}{0.5pt}\par\vspace{1em}
+{\normalsize \courseSubtitle}\par
+{\normalsize \authorName\quad$\cdot$\quad\today}
+
+\vspace{1em}
+\tableofcontents
+\vspace{1.2em}
+\noindent\rule{\linewidth}{0.4pt}
+\vspace{1em}
+
+\section{Manifolds and Parametrizations}
+
+\begin{definition}[$k$-Dimensional Smooth Manifold]
+  A subset $M \subset \R^n$ is a $k$-dimensional smooth manifold if for every $a \in M$ there exists an open neighborhood $U \subseteq \R^n$ of $a$ such that $M \cap U$ is the graph of a smooth map over some $k$ coordinate axes.
+\end{definition}
+
+\begin{keybox}{Key Insight --- Local Parametrization}
+  Every $k$-dimensional smooth manifold $M \subset \R^n$ can be described locally as the image of a regular smooth parametrization $r : G \to \R^n$, where $G \subseteq \R^k$ is open and $\operatorname{rank}(D_r(u)) = k$ everywhere on $G$.
+\end{keybox}
+
+\begin{example}[The Unit Sphere $\mathbb{S}^2$]
+  \[
+    \mathbb{S}^2 = \bigl\{ (x,y,z) \in \R^3 : x^2 + y^2 + z^2 = 1 \bigr\},
+  \]
+  parametrized away from the poles by $r(\theta,\varphi) = (\sin\varphi\cos\theta,\, \sin\varphi\sin\theta,\, \cos\varphi)$.
+\end{example}
+
+\begin{notebox}{Remark --- Tangent Space}
+  At each $p = r(u_0) \in M$, the tangent space $T_p M$ is the column space of the Jacobian $D_r(u_0)$, i.e., $\operatorname{span}\bigl\{\partial_{u_1} r(u_0), \dots, \partial_{u_k} r(u_0)\bigr\}$.
+\end{notebox}
+
+\end{document}

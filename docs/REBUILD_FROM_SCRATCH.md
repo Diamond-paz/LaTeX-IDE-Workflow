@@ -1,0 +1,499 @@
+# Complete From-Scratch Rebuild Guide
+
+This document is the **complete, zero-ambiguity engineering specification** for rebuilding this entire LaTeX environment — toolchain, packages, custom fonts, editor extensions, IDE themes & preferences, custom build recipes, conflict-free keybindings, all 21 bilingual templates, inline snippets, and the 6-theme GPU-filtered 2× HiDPI PDF.js viewer — on a brand-new machine from scratch.
+
+> **Two ways to use this guide:**
+> - **Automated (Windows, ~5 minutes):** Install MiKTeX + Strawberry Perl + Python + LaTeX Workshop, then run `scripts/install-all.ps1` (add `-IncludeIdePreferences` to also apply editor themes, zoom, italic keywords, and general shortcuts).
+> - **100% Manual (any OS, full control):** Follow Layers 1–7 step by step below; every file path, CLI command, JSON key, font, package, and CSS/JS mechanism is documented explicitly.
+
+---
+
+## Architecture Overview (The 7-Layer Stack)
+
+```text
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ Layer 7: GPU-Filtered 6-Theme PDF.js Viewer + 2× HiDPI (scripts/pdf-themes/) │
+│          SVG <feColorMatrix> affine color mapping + OutputScale.pixelRatio   │
+│          + auto Light/Dark sync via LaTeX Workshop's /config.json            │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Layer 6: 21 Bilingual Templates + 8 Inline Snippets (templates/ & scripts/)  │
+│          sync-snippets.py -> TextMate-escaped latex.json (0 duplicates)      │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Layer 5: Conflict-Free "LaTeX Mode" Keybindings (config/keybindings.*.json)  │
+│          Bottom-of-file rules gated by editorTextFocus && editorLangId==latex│
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Layer 4: Editor Settings, Custom Tools & Recipes (config/settings.*.json)    │
+│          onSave (300 ms), fast single-pass default, per-file %!LW switching  │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Layer 3: Editors, Extensions & Light/Dark Theme Pairing                      │
+│          VS Code & Antigravity IDE + LaTeX Workshop + Selenized / Catppuccin │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Layer 2: Typography & Fonts (System + Windows User Fonts + fc-cache)         │
+│          David, Arial, Segoe UI, Georgia, LM Roman, AMS Euler, Tolkien TTFs  │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ Layer 1: Local TeX Distribution & Build Helpers                              │
+│          MiKTeX (pdflatex, xelatex, latexmk, AutoInstall=1) + Perl + Python  │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Layer 1 — Local TeX Distribution & Toolchain
+
+### 1.1 Install Core Binaries (Windows)
+
+Run in PowerShell (or download installers directly):
+
+```powershell
+# 1. MiKTeX (provides pdflatex, xelatex, latexmk, bibtex, mpm, initexmf, fc-cache)
+winget install MiKTeX.MiKTeX
+
+# 2. Strawberry Perl (REQUIRED on Windows for latexmk multi-pass builds)
+winget install StrawberryPerl.StrawberryPerl
+
+# 3. Python 3.10+ (used by scripts/sync-snippets.py and install-all.ps1)
+winget install Python.Python.3.12
+```
+
+> **macOS / Linux equivalent:**
+> - **macOS:** `brew install --cask mactex-no-gui` (Perl & `latexmk` are bundled; Python 3 via `brew install python`).
+> - **Ubuntu / Debian:** `sudo apt install texlive-full latexmk python3` (or `texlive-xetex texlive-lang-other texlive-science texlive-pictures texlive-latex-extra latexmk`).
+
+### 1.2 Configure MiKTeX Updates & Silent On-the-Fly Package Installation
+
+1. **Restart your terminal and IDE completely** so new `PATH` entries take effect.
+2. Open **MiKTeX Console** → **Updates** → **Check for updates** → **Update now** (do this once on a fresh install).
+3. Enable silent automatic package installation so missing `.sty` files install automatically on first compile without popping modal dialogs:
+   ```powershell
+   initexmf --set-config-value "[MPM]AutoInstall=1"
+   ```
+   Verify it returns `1`:
+   ```powershell
+   initexmf --show-config-value=[MPM]AutoInstall
+   ```
+
+### 1.3 Complete Manifest of Required LaTeX Packages (All 19 Packages)
+
+Every package used across all 21 templates is tracked in [`config/miktex-packages.txt`](../config/miktex-packages.txt):
+
+| Package | Role Across Templates |
+| :--- | :--- |
+| `amsmath` | Core math environments (`align*`, `pmatrix`, `vmatrix`, `\text{}`, `\numberwithin`) |
+| `amssymb` | Blackboard bold (`\mathbb{R}`), `\blacksquare`, `\square`, logic/set symbols |
+| `mathtools` | Extended `amsmath` (`\coloneqq`, `\DeclarePairedDelimiter`, clean alignment tools) |
+| `array` | Custom column specs in exam cover tables and structured tabular layouts |
+| `booktabs` | Publication-grade horizontal rules (`\toprule`, `\midrule`, `\bottomrule`) |
+| `enumitem` | Custom list labels (`label=(\alph*)`, `\AddEnumerateCounter{\hebletter}` for א–י) |
+| `eulervm` | Calligraphic **AMS Euler** math font used by `Homework(English)-MiddleEarth` |
+| `fancyhdr` | Custom running headers, footers, page numbers, and rule lines |
+| `fontenc` | `T1` font encoding for `pdfLaTeX` templates |
+| `inputenc` | `utf8` source encoding for `pdfLaTeX` templates |
+| `lmodern` | Crisp Latin Modern vector fonts for `pdfLaTeX` templates |
+| `fontspec` | Native system/OpenType/TrueType font loading for `XeLaTeX` templates |
+| `geometry` | Exact A4 portrait/landscape margins and header heights |
+| `multicol` | 3-column balanced/unbalanced layouts (`multicols*`) for Formula Sheets |
+| `pgfplots` | 2D vector-field plots & 3D surface graphs in `Modern` Homework & Lecture Notes |
+| `polyglossia` | Native Hebrew RTL + bidirectional English (`\textenglish{...}`) under `XeLaTeX` |
+| `tcolorbox` | Rounded callout boxes, `keybox`, and framed theorem cards |
+| `tikz` | Custom floating-tab cards (`Shiri`, `Boxes`, `3Col`), exam grids, Middle-Earth borders |
+| `xcolor` | Exact hex color palettes (`\definecolor{...}{HTML}{...}`) |
+
+To pre-install all 19 packages up front (optional when `AutoInstall=1` is active):
+```powershell
+Get-Content config\miktex-packages.txt | Where-Object { $_ -and $_ -notmatch '^#' } | ForEach-Object { mpm --install=$_ }
+```
+
+### 1.4 Verify Layer 1
+
+```powershell
+foreach ($cmd in @('pdflatex', 'xelatex', 'latexmk', 'perl', 'python')) {
+    Get-Command $cmd | Select-Object Name, Source
+}
+```
+All 5 commands must resolve to valid executables.
+
+---
+
+## Layer 2 — Fonts & Typography
+
+### 2.1 System & TeX Fonts Used Across Templates
+
+| Font Family | Used By | Source | macOS / Linux Substitute |
+| :--- | :--- | :--- | :--- |
+| `Latin Modern Roman` | All `pdfLaTeX` templates + Hebrew English fallback | Bundled with MiKTeX (`lmodern`) | Bundled with TeX Live |
+| `David` | Hebrew `Boxes`, `Shiri`, `Classic` Exam, `Summary`, `3Col` | Built into Windows (`C:\Windows\Fonts\david.ttf`) | `David CLM` (Culmus package) |
+| `Arial` | Hebrew sans-serif fallback | Built into Windows | `Liberation Sans` / `Heebo` |
+| `Segoe UI` | `Homework/LectureNotes/Exam` — `Modern` (EN & HE) | Built into Windows | `Inter` / `Noto Sans` |
+| `Georgia` | `LectureNotes(English)-Modern` body text | Built into Windows | `Noto Serif` / `DejaVu Serif` |
+| `AMS Euler` (`eulervm`) | `Homework(English)-MiddleEarth` math | MiKTeX package `eulervm` | TeX Live `eulervm` |
+
+### 2.2 Bundled Custom Fonts (`fonts/` — Required for Middle-Earth Template)
+
+The repository bundles 11 font files in [`fonts/`](../fonts/):
+- **Aniron** (`anirm___.ttf` Regular, `anirb___.ttf` Bold) — main prose & bold headings
+- **Elvish Ring NFI** (`elvish ring nfi.ttf`, `elvish ring nfi.otf`) — italic / `\emph` text
+- **Angerthas of Moria** (`ANGERTH.TTF`, family name `Angerthas`) — 60 auto-cycling unique QED runes at the end of every `solution`
+- **Cirth Erebor** (`Erebor.ttf`, `Erebor1.ttf`, `Erebor2.ttf`, `Erebcap*.ttf`) — optional extra dwarvish runes
+
+#### Automated Install (Windows — No Admin Rights Required)
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-fonts.ps1
+```
+What `install-fonts.ps1` does:
+1. Copies every `.ttf` / `.otf` from `fonts/` into `%LOCALAPPDATA%\Microsoft\Windows\Fonts`.
+2. Registers each file under `HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts`.
+3. Runs `fc-cache -f` so XeLaTeX (`fontspec`) immediately resolves `Aniron`, `Elvish Ring NFI`, and `Angerthas` by family name with **zero hardcoded user paths**.
+
+#### Manual Verification
+```powershell
+fc-list : family style | Select-String -Pattern "Aniron|Elvish|Angerthas"
+```
+Expected output includes `Aniron:style=Regular`, `Aniron:style=Bold`, `Elvish Ring NFI`, and `Angerthas`.
+
+---
+
+## Layer 3 — Editors, Extensions & Light/Dark Theme Pairing
+
+This workflow runs identically in **VS Code** and **Antigravity IDE** (both can stay synced in parallel).
+
+### 3.1 Required Extension
+
+| Extension ID | Purpose | Install Command (VS Code) |
+| :--- | :--- | :--- |
+| `james-yu.latex-workshop` | Compilation engine, recipes, auto-build, PDF.js viewer, bidirectional SyncTeX, env wrapping, aux cleanup | `code --install-extension james-yu.latex-workshop` |
+
+### 3.2 Recommended Editor Theme Extensions (Auto-Synced with PDF Viewer!)
+
+| Mode | Extension ID | Theme Name in `settings.json` | Auto-Paired PDF Theme |
+| :--- | :--- | :--- | :--- |
+| **Light Mode** | `ginfuru.ginfuru-better-solarized-dark-theme` | `Better Selenized Light` | **Nord Light** (`#ECEFF4` / `#3B4252`) |
+| **Dark Mode** | `catppuccin.catppuccin-vsc` | `Catppuccin Macchiato` | **Nord Dark** (`#2E3440` / `#D8DEE9`) |
+
+Install both in VS Code:
+```powershell
+code --install-extension ginfuru.ginfuru-better-solarized-dark-theme
+code --install-extension catppuccin.catppuccin-vsc
+```
+
+> **How Light/Dark sync works:** When you press **`Ctrl+Alt+T`** (`workbench.action.toggleLightDarkThemes`), your editor flips between `Better Selenized Light` and `Catppuccin Macchiato`, and `doq-themes.js` detects the change from LaTeX Workshop's `config.json` within ~1.2 seconds and switches the PDF viewer between **Nord Light** and **Nord Dark** automatically!
+
+---
+
+## Layer 4 — Complete `settings.json` Configuration
+
+### 4.1 User Settings File Locations
+
+| Editor | Windows | macOS | Linux |
+| :--- | :--- | :--- | :--- |
+| **VS Code** | `%APPDATA%\Code\User\settings.json` | `~/Library/Application Support/Code/User/settings.json` | `~/.config/Code/User/settings.json` |
+| **Antigravity IDE** | `%APPDATA%\Antigravity IDE\User\settings.json` | `~/Library/Application Support/Antigravity IDE/User/settings.json` | `~/.config/Antigravity IDE/User/settings.json` |
+
+### 4.2 Core LaTeX Workshop Settings (`config/settings.latex.json`)
+
+Every key in [`config/settings.latex.json`](../config/settings.latex.json) is intentional:
+
+```json
+{
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "latex-workshop.latex.autoBuild.interval": 300,
+  "latex-workshop.synctex.afterBuild.enabled": true,
+  "latex-workshop.synctex.indicator": "none",
+  "latex-workshop.view.pdf.reload.transition": "none",
+
+  "latex-workshop.view.pdf.color.light.pageColorsBackground": "",
+  "latex-workshop.view.pdf.color.light.pageColorsForeground": "",
+  "latex-workshop.view.pdf.color.light.backgroundColor": "#2E3440",
+  "latex-workshop.view.pdf.color.light.pageBorderColor": "#B8C2D1",
+
+  "latex-workshop.view.pdf.color.dark.pageColorsBackground": "",
+  "latex-workshop.view.pdf.color.dark.pageColorsForeground": "",
+  "latex-workshop.view.pdf.color.dark.backgroundColor": "#242933",
+  "latex-workshop.view.pdf.color.dark.pageBorderColor": "#4C566A",
+
+  "[latex]": {
+    "editor.tabSize": 2,
+    "editor.insertSpaces": true,
+    "editor.wordWrap": "on",
+    "editor.inlineSuggest.enabled": true
+  },
+
+  "latex-workshop.latex.tools": [
+    {
+      "name": "pdflatex",
+      "command": "pdflatex",
+      "args": ["-synctex=1", "-interaction=nonstopmode", "-file-line-error", "%DOC%"]
+    },
+    {
+      "name": "xelatex",
+      "command": "xelatex",
+      "args": ["-synctex=1", "-interaction=nonstopmode", "-file-line-error", "%DOC%"]
+    },
+    {
+      "name": "latexmk",
+      "command": "latexmk",
+      "args": ["-synctex=1", "-interaction=nonstopmode", "-file-line-error", "-pdf", "-outdir=%OUTDIR%", "%DOC%"]
+    },
+    {
+      "name": "xelatexmk",
+      "command": "latexmk",
+      "args": ["-synctex=1", "-interaction=nonstopmode", "-file-line-error", "-xelatex", "-outdir=%OUTDIR%", "%DOC%"]
+    },
+    {
+      "name": "bibtex",
+      "command": "bibtex",
+      "args": ["%DOCFILE%"]
+    }
+  ],
+
+  "latex-workshop.latex.recipes": [
+    { "name": "pdflatex (fast)", "tools": ["pdflatex"] },
+    { "name": "xelatex (fast)", "tools": ["xelatex"] },
+    { "name": "latexmk", "tools": ["latexmk"] },
+    { "name": "latexmk (xelatex)", "tools": ["xelatexmk"] },
+    { "name": "pdflatex -> bibtex -> pdflatex * 2", "tools": ["pdflatex", "bibtex", "pdflatex", "pdflatex"] }
+  ]
+}
+```
+
+#### Why Each Setting Is Configured This Way
+- **`autoBuild.interval: 300`**: Snappy 0.3-second debounce so rapid `Ctrl+S` saves feel instantaneous.
+- **`synctex.afterBuild.enabled: true` + `synctex.indicator: "none"`**: Auto-scrolls the PDF to your active line after every save without flashing an intrusive red rectangle.
+- **`view.pdf.reload.transition: "none"`**: Eliminates fade-flash artifacts when rebuilding.
+- **`pageColorsBackground: ""` and `pageColorsForeground: ""` (CRITICAL!)**: Must be empty strings! PDF.js's built-in `forcePageColors` forces everything to flat monochrome and destroys gray cards, parchment tints, violet headers, and 3D `pgfplots` colors. Leaving them empty lets PDF.js render full native color while Layer 7's GPU SVG `<feColorMatrix>` remaps white/black cleanly.
+- **5 Recipes & Per-File Engine Switching**:
+  - Recipe #1 (`pdflatex (fast)`) is the **default** when no `%!LW recipe=` magic comment is present — single-pass builds finish in < 1 second!
+  - Homework/Exam/Summary/FormulaSheet templates in Hebrew or modern XeLaTeX start with `%!LW recipe=xelatex (fast)` for fast single-pass XeLaTeX.
+  - All 7 Lecture Notes templates (which contain `\tableofcontents` and cross-references) start with `%!LW recipe=latexmk` (English `pdfLaTeX`) or `%!LW recipe=latexmk (xelatex)` (Hebrew / Modern `XeLaTeX`) so multi-pass TOC resolution happens automatically.
+
+### 4.3 Optional Editor UX, Theme & AI Preferences (`config/settings.ide-preferences.json`)
+
+If you want the exact full editor look-and-feel (or pass `-IncludeIdePreferences` to `install-all.ps1`):
+
+```json
+{
+  "workbench.colorTheme": "Better Selenized Light",
+  "workbench.preferredLightColorTheme": "Better Selenized Light",
+  "workbench.preferredDarkColorTheme": "Catppuccin Macchiato",
+  "workbench.sideBar.location": "right",
+  "window.zoomLevel": 0.125,
+  "editor.mouseWheelZoom": true,
+  "terminal.integrated.mouseWheelZoom": true,
+  "diffEditor.codeLens": true,
+  "security.workspace.trust.untrustedFiles": "open",
+  "terminal.integrated.defaultProfile.windows": "Command Prompt",
+  "editor.tokenColorCustomizations": {
+    "textMateRules": [
+      {
+        "scope": [
+          "keyword.control",
+          "keyword.operator.logical",
+          "storage.type.function",
+          "storage.type.class"
+        ],
+        "settings": { "fontStyle": "italic" }
+      }
+    ]
+  },
+  "github.copilot.enable": {
+    "*": false, "latex": false, "plaintext": false,
+    "markdown": false, "scminput": false, "python": false
+  },
+  "github.copilot.nextEditSuggestions.enabled": true,
+  "github.copilot.nextEditSuggestions.eagerness": "low",
+  "geminicodeassist.inlineSuggestions.enableAuto": false
+}
+```
+
+> **Why disable automatic AI ghost-text in LaTeX?** LLMs excel at LaTeX *formatting* but hallucinate mathematical *reasoning*. Keeping auto-completions off prevents distracting wrong proof steps mid-thought; invoke AI deliberately with **`Ctrl+I`** only for syntax conversion or formatting rough drafts.
+
+---
+
+## Layer 5 — Conflict-Free "LaTeX Mode" Keybindings
+
+### 5.1 The Bottom-of-File Isolation Rule
+
+VS Code and Antigravity IDE evaluate `keybindings.json` **from bottom to top** (the last matching entry wins). By placing every LaTeX binding at the **very bottom** of `keybindings.json` gated by:
+
+```text
+"when": "editorTextFocus && editorLangId == latex"
+```
+
+every LaTeX shortcut overrides conflicting global bindings **only while typing inside a `.tex` file**, while Python, Java, Markdown, and global UI shortcuts remain 100% untouched.
+
+### 5.2 Complete `keybindings.json` Blocks
+
+See [`config/keybindings.latex.json`](../config/keybindings.latex.json) (core LaTeX) and [`config/keybindings.ide-extras.json`](../config/keybindings.ide-extras.json) (general UX + Antigravity IDE `Ctrl+I` chat bindings), or read the full breakdown with conflict table in [`docs/KEYBINDINGS_AND_SNIPPETS.md`](KEYBINDINGS_AND_SNIPPETS.md).
+
+---
+
+## Layer 6 — All 21 Templates, 8 Snippets & Automated Sync Pipeline
+
+### 6.1 How `scripts/sync-snippets.py` Works
+
+Editing raw JSON strings for 21 multi-hundred-line LaTeX templates by hand is error-prone because VS Code's TextMate snippet parser treats `\` and `$` as special characters (`\\` becomes `\`, `$1` becomes a tabstop, and `$x$` gets corrupted!).
+
+[`scripts/sync-snippets.py`](../scripts/sync-snippets.py) solves this cleanly:
+1. Reads all **21 standalone `.tex` files** from [`templates/`](../templates/) as the single source of truth.
+2. Optionally personalizes author/email strings using `config/user.local.json` (gitignored; copy from [`config/user.example.json`](../config/user.example.json)) or CLI flags (`--author-en`, `--author-he`, `--email`).
+3. Escapes every `\` → `\\` and `$` → `\$` automatically.
+4. Gives each template a **single clean `prefix`** matching its name and `"isFileTemplate": true` — guaranteeing **zero duplicate entries** in the `Ctrl+Alt+N` dropdown.
+5. Runs a built-in **round-trip TextMate simulator (`simulate_vscode_expand`)** and asserts bit-for-bit equality against the source `.tex` file before writing.
+6. Appends the **8 inline math/structure tab-trigger snippets** (`qbox`, `aln`, `frac`, `pmat`, `vmat`, `env`, `thm`, `prf`).
+7. Writes the verified `latex.json` to both **VS Code** and **Antigravity IDE** across Windows, macOS, and Linux.
+
+#### Usage Examples
+```powershell
+# Default: sync to both VS Code and Antigravity IDE
+python scripts\sync-snippets.py
+
+# Personalize with your own name & email once via CLI
+python scripts\sync-snippets.py --author-en "Ada Lovelace" --author-he "עדה לאבלייס" --email "ada@uni.edu"
+
+# Sync only VS Code
+python scripts\sync-snippets.py --target vscode
+```
+
+Or create `config/user.local.json` (automatically ignored by Git):
+```json
+{
+  "authorEn": "Your Name",
+  "authorHe": "השם שלך",
+  "email": "your.email@university.edu"
+}
+```
+and every future run of `python scripts/sync-snippets.py` will automatically apply your identity!
+
+### 6.2 Complete 21-Template Technical Matrix
+
+| # | Template (`Ctrl+Alt+N` Name) | Recipe (`%!LW recipe=`) | Primary Fonts | Key Visual & Structural Features |
+| :-: | :--- | :--- | :--- | :--- |
+| 1 | `Homework(English)-Boxes` | *(default: `pdflatex (fast)`)* | Latin Modern | Floating-tab darker gray `question` + white `questionwhite` / `notebox` TikZ cards |
+| 2 | `Homework(English)-Classic` | *(default: `pdflatex (fast)`)* | Latin Modern | Clean unboxed Problem + Solution with QED `$\blacksquare$` |
+| 3 | `Homework(English)-Modern` | `xelatex (fast)` | `Segoe UI` | Sans-serif headers, rule dividers, `TikZ`/`pgfplots` graph support |
+| 4 | `Homework(English)-MiddleEarth` | `xelatex (fast)` | `Aniron`, `Elvish Ring NFI`, `Angerthas`, `eulervm` | Parchment cards, rune-gold `\gold{}`, AMS Euler math, 60 auto-cycling Angerthas QED runes |
+| 5 | `Homework(Hebrew)-Boxes` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | Hebrew RTL floating-tab cards + `\hebletter` (א–י) enumerator |
+| 6 | `Homework(Hebrew)-Modern` | `xelatex (fast)` | `Segoe UI` | Modern Hebrew RTL sans-serif + dividers + `TikZ`/`pgfplots` graphs |
+| 7 | `LectureNotes(English)-Boxes` | `latexmk` | Latin Modern | Double-rule title, TOC, violet/gray `tcolorbox` callouts |
+| 8 | `LectureNotes(English)-Classic` | `latexmk` | Latin Modern | Classic unboxed academic title page, TOC, shared theorem counters |
+| 9 | `LectureNotes(English)-Modern` | `latexmk (xelatex)` | `Segoe UI`, `Georgia` | Bold sans headings, Georgia prose, 3D surface + 2D vector-field `pgfplots` |
+| 10 | `LectureNotes(English)-Shiri` | `latexmk` | Latin Modern | Floating white title pills on white & gray boxes, `[1.1]` equation tags, header/footer rules |
+| 11 | `LectureNotes(Hebrew)-Boxes` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Hebrew RTL double-rule title, `תוכן העניינים`, violet `keybox` |
+| 12 | `LectureNotes(Hebrew)-Modern` | `latexmk (xelatex)` | `Segoe UI`, `David` | Modern RTL lecture notes with 3D surface & 2D vector-field `pgfplots` |
+| 13 | `LectureNotes(Hebrew)-Shiri` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Classic unboxed RTL title page, TOC, shared Hebrew counters |
+| 14 | `Exam(English)-Modern` | `xelatex (fast)` | `Segoe UI` | Dotted ID/Seat boxes, golden banner, rules, graph-grid answer area |
+| 15 | `Exam(English)-Classic` | *(default: `pdflatex (fast)`)* | Latin Modern | Classic cover table, exam rules, double-ruled framed answer boxes |
+| 16 | `Exam(Hebrew)-Modern` | `xelatex (fast)` | `Segoe UI` | RTL dotted `מס׳ ת.ז.` / `מס׳ נבחן/ת` boxes, banner, graph-grid answer area |
+| 17 | `Exam(Hebrew)-Classic` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL `David` cover table, `בהצלחה!!!`, double-ruled answer boxes |
+| 18 | `Summary(English)` | *(default: `pdflatex (fast)`)* | Latin Modern | Compact per-section theorem & definition review sheet |
+| 19 | `Summary(Hebrew)` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | Dense RTL exam theorem reference list |
+| 20 | `FormulaSheet(English)-3Col` | *(default: `pdflatex (fast)`)* | Latin Modern | A4 landscape 3-col (`multicols*`) checkerboard Gray/White floating-header cards |
+| 21 | `FormulaSheet(Hebrew)-3Col` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL A4 landscape 3-col checkerboard Gray/White floating-header cards |
+
+### 6.3 Critical Hebrew RTL Rules (When Editing Hebrew Templates)
+1. **Load `polyglossia` LAST** in the preamble — strictly after `amsmath`, `tcolorbox`, `tikz`, `geometry`, `fancyhdr`, and (if enabled) `hyperref`, because `polyglossia` loads `bidi`, which patches other packages.
+2. **Wrap inline English/acronyms in `\textenglish{...}`** (e.g., `\textenglish{CLT}`, `\textenglish{PDF}`) inside Hebrew sentences so punctuation and word order never invert.
+3. **Never remove line 1 (`%!LW recipe=...`)** on Hebrew or `fontspec` templates — that magic comment is what tells LaTeX Workshop to use `XeLaTeX` instead of `pdfLaTeX`.
+
+---
+
+## Layer 7 — Live 6-Theme GPU PDF.js Viewer & 2× HiDPI Patch
+
+All viewer customization files live in [`scripts/pdf-themes/`](../scripts/pdf-themes/):
+- `doq-themes.css` (300 lines, 100% CSP-safe — zero inline styles)
+- `doq-themes.js` (386 lines, ES module)
+- `install-pdf-themes.ps1` + `install-pdf-themes.bat`
+
+### 7.1 How the Color-Preserving GPU Filter Works
+
+Instead of PDF.js's built-in `forcePageColors` (which flattens every page to 2 colors and erases box shading, parchment fills, and graph colors), `doq-themes.js` dynamically builds an SVG `<feColorMatrix>` affine filter for each theme:
+
+$$\begin{bmatrix} R' \\ G' \\ B' \end{bmatrix} = \begin{bmatrix} b_R - f_R & 0 & 0 \\ 0 & b_G - f_G & 0 \\ 0 & 0 & b_B - f_B \end{bmatrix} \begin{bmatrix} R \\ G \\ B \end{bmatrix} + \begin{bmatrix} f_R \\ f_G \\ f_B \end{bmatrix}$$
+
+where $(b_R, b_G, b_B)$ is the target background RGB in $[0,1]$ and $(f_R, f_G, f_B)$ is the target ink RGB in $[0,1]$.
+- Pure white paper `(1, 1, 1)` maps exactly to `bg`.
+- Pure black ink `(0, 0, 0)` maps exactly to `fg`.
+- Every intermediate gray card, parchment fill, violet banner, and 3D plot gradient interpolates smoothly — and theme switching is **0 ms** on the GPU with **zero alteration to the `.pdf` file on disk**.
+
+### 7.2 Exact 6-Theme Color Palette
+
+| Theme ID | Display Label | Paper (`bg`) | Ink (`fg`) | Viewer Surround | Page Border | Auto-Selected When |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `original` | Original White | Native (`none`) | Native (`none`) | `#2A2A2E` | `#CCCCCC` | Manual |
+| `nord-light` | Nord Light | `#ECEFF4` | `#3B4252` | `#2E3440` | `#B8C2D1` | **IDE Light Mode** |
+| `firefox-sepia` | Firefox Sepia | `#F4ECD8` | `#5B4636` | `#2B2620` | `#CBBFA4` | Manual |
+| `nord-dark` | Nord Dark | `#2E3440` | `#D8DEE9` | `#242933` | `#4C566A` | **IDE Dark Mode** |
+| `midnight-dark` | Darker (Obsidian) | `#181A1F` | `#D0D5DF` | `#111317` | `#2D323C` | Manual |
+| `inverted-bw` | Pure B&W Inverted | `#000000` | `#FFFFFF` | `#000000` | `#2A2A2A` | Manual |
+
+### 7.3 Extra Viewer Engineering Details
+- **2×–3× HiDPI Retina Supersampling:** Patches `pdfjsLib.OutputScale.pixelRatio` to `Math.min(3, Math.max(2, window.devicePixelRatio || 1))` before page 1 renders, making math glyphs razor-sharp even on 1080p monitors.
+- **Zero White-Flash Reload:** Applies the active SVG filter to `.pdfViewer .page .canvasWrapper`, `.thumbnailImage`, **and** LaTeX Workshop's reload snapshot overlay (`.page-loading-mask img`).
+- **Live IDE Light/Dark Auto-Sync:** Polls LaTeX Workshop's local `config.json` endpoint (`cfg.codeColorTheme`) on focus, visibility change, and every 1.2 s so pressing `Ctrl+Alt+T` flips both the editor and the PDF immediately without reloading.
+- **Hover-Open Popover:** Hovering (or clicking) the page-theme icon in the top-right PDF toolbar opens all 6 circular swatches with an invisible 10 px hover-bridge (`#doqThemePopover::before`) and 180 ms close delay.
+
+### 7.4 Installing & Re-Applying After Extension Updates
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\pdf-themes\install-pdf-themes.ps1
+```
+*(Or double-click `scripts/pdf-themes/install-pdf-themes.bat`.)*
+
+What it does:
+1. Locates every `james-yu.latex-workshop*` folder under `%USERPROFILE%\.vscode\extensions` and `%USERPROFILE%\.antigravity-ide\extensions`.
+2. Copies `doq-themes.css` and `doq-themes.js` into `viewer/`.
+3. Backs up `viewer/viewer.html` to `viewer/viewer.html.doq.bak` (first run only).
+4. Injects (or updates in place) the `<!-- doq-themes start --> ... <!-- doq-themes end -->` `<link>` and `<script type="module">` tags right before `</head>`.
+
+> **Maintenance:** Whenever VS Code or Antigravity IDE updates the LaTeX Workshop extension to a new version directory, simply re-run `install-pdf-themes.bat` and reload the window (`Ctrl+Shift+P` → `Developer: Reload Window`).
+
+---
+
+## 10-Point Verification Checklist
+
+After rebuilding on a fresh machine, run all 10 checks:
+
+1. **Global Template Launcher:** From a non-`.tex` tab, press **`Ctrl+Alt+N`**. Confirm an unsaved LaTeX tab opens and shows exactly **21** templates with zero duplicates.
+2. **Fast English Compile:** Choose `Homework(English)-Boxes`, press **`Ctrl+S`**, save as `test_en.tex`, and confirm `pdflatex (fast)` builds in ~1 second.
+3. **Live Preview & HiDPI:** Press **`Ctrl+Alt+V`**. Confirm the split PDF renders razor-sharp with the hover-open theme button in the top-right toolbar.
+4. **6 PDF Themes & IDE Sync:** Hover the toolbar icon and cycle all 6 themes. Then press **`Ctrl+Alt+T`** and confirm the PDF auto-switches between **Nord Light** and **Nord Dark**.
+5. **Bidirectional SyncTeX:** Press **`Alt+Enter`** in `.tex` (PDF scrolls to line without red flash), then **`Ctrl+Click`** in the PDF (cursor jumps back to `.tex`).
+6. **Hebrew RTL Auto-Switching:** Press **`Ctrl+Alt+N`** → `Homework(Hebrew)-Boxes` → save as `test_he.tex` → confirm `xelatex (fast)` compiles crisp RTL `David` typography automatically.
+7. **Multi-Pass Lecture Notes TOC:** Press **`Ctrl+Alt+N`** → `LectureNotes(English)-Shiri` → save → confirm `latexmk` resolves the Table of Contents automatically.
+8. **Middle-Earth Custom Fonts:** Press **`Ctrl+Alt+N`** → `Homework(English)-MiddleEarth` → save → confirm Aniron prose, Elvish italics, AMS Euler math, and Angerthas runes render cleanly.
+9. **LaTeX-Mode Shortcut Isolation:** Inside `.tex`, verify `Ctrl+Shift+M` (`$ ... $`), `Ctrl+Alt+A` (`\left|...\right|`), `Ctrl+E` (wrap env), `aln`+`Tab`, and `Ctrl+Alt+C` (clean aux). Switch to `README.md` and confirm `Ctrl+Alt+A` still toggles the sidebar.
+10. **PDF Export Cleanliness:** Open any compiled `.pdf` in an external viewer (Edge/Chrome/Adobe) and confirm the file on disk is pure crisp black-on-white regardless of your active IDE PDF reading theme.
+
+---
+
+## Troubleshooting Matrix
+
+| Symptom | Root Cause | Fix |
+| :--- | :--- | :--- |
+| `latexmk: The script engine could not be found` | Strawberry Perl not installed or editor not restarted after install | Install Strawberry Perl, **fully quit & reopen** VS Code / Antigravity IDE, verify `perl -v`. |
+| `Font "Aniron" cannot be found` in Middle-Earth template | Custom fonts not installed or fontconfig cache stale | Run `scripts\install-fonts.ps1` (which installs fonts + runs `fc-cache -f`). |
+| PDF viewer theme button disappeared | LaTeX Workshop auto-updated to a new extension folder | Double-click `scripts\pdf-themes\install-pdf-themes.bat` and reload window. |
+| Box fills or 3D `pgfplots` look flat/monochrome in PDF | `pageColorsBackground` / `pageColorsForeground` is non-empty in `settings.json` | Set both light & dark `pageColorsBackground` and `pageColorsForeground` to `""` (empty string) and reload. |
+| Hebrew punctuation or parentheses appear backwards | Unwrapped English word inside Hebrew prose, or `polyglossia` loaded too early | Wrap English words in `\textenglish{...}` and ensure `\usepackage{polyglossia}` is the **last** package in the preamble. |
+| `Ctrl+Alt+N` shows duplicate template names | Old manual entries left in `snippets/latex.json` | Run `python scripts\sync-snippets.py` to regenerate a clean, zero-duplicate `latex.json`. |
+| `Ctrl+Alt+A` toggles sidebar inside `.tex` instead of `\left\|...\right\|` | LaTeX keybindings placed above global bindings in `keybindings.json` | Move the LaTeX block to the **very bottom** of `keybindings.json` (or re-run `scripts\install-all.ps1`). |
+| Missing `.sty` file error on first compile | MiKTeX auto-install disabled or package DB outdated | Run `initexmf --set-config-value "[MPM]AutoInstall=1"` and update MiKTeX Console once. |
+
+---
+
+## Maintaining & Updating This Repository Over Time
+
+Whenever you tweak a template, add a new style, or adjust preferences:
+
+1. **Edit the source of truth** in `templates/*.tex`, `config/*.json`, or `scripts/pdf-themes/*`.
+2. **Re-sync snippets** to both IDEs (and run the bit-for-bit verification check):
+   ```powershell
+   python scripts\sync-snippets.py
+   ```
+3. **Recompile the matching preview `.pdf`** inside `templates/` (if you changed a template's visual design) and clean aux files (`Ctrl+Alt+C`).
+4. **Commit and push** to GitHub:
+   ```powershell
+   git status
+   git add -A
+   git commit -m "Describe your template or workflow update"
+   git push
+   ```

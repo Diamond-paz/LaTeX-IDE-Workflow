@@ -1,0 +1,52 @@
+# Secrets & local personalization (NEVER commit!)
+API_*.txt
+*.secret
+*.key
+.env
+.env.*
+config/user.local.json
+
+# Private / personal reference documents & scratch files
+example LATEX documents/
+example LATEX documents*/
+*_personal/
+practice/testing_ground/
+practice/**/*.pdf
+practice/*.pdf
+doqment-main.zip
+LaTeX in VS Code.html
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.dvi
+*.fdb_latexmk
+*.fls
+*.idx
+*.ilg
+*.ind
+*.lof
+*.log
+*.lot
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.synctex(busy)
+*.toc
+*.vrb
+*.xdv
+*-blx.bib
+
+# Python / Script caches & backups
+__pycache__/
+*.py[cod]
+*.bak
+*.bak.*
+
+# Editor / OS
+.DS_Store
+Thumbs.db

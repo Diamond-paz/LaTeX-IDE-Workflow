@@ -1,0 +1,32 @@
+[
+  {
+    "key": "ctrl+shift+a",
+    "command": "workbench.action.toggleActivityBarVisibility"
+  },
+  {
+    "key": "ctrl+alt+a",
+    "command": "workbench.action.toggleSidebarVisibility"
+  },
+  {
+    "key": "ctrl+b",
+    "command": "-workbench.action.toggleSidebarVisibility"
+  },
+  {
+    "key": "ctrl+alt+t",
+    "command": "workbench.action.toggleLightDarkThemes"
+  },
+  {
+    "key": "ctrl+i",
+    "command": "-editor.action.triggerSuggest"
+  },
+  {
+    "key": "ctrl+i",
+    "command": "antigravity.insertSnippet",
+    "when": "editorTextFocus && editorHasSelection && editorLangId == latex"
+  },
+  {
+    "key": "ctrl+i",
+    "command": "antigravity.addFileToChat",
+    "when": "editorTextFocus && !editorHasSelection && editorLangId == latex"
+  }
+]

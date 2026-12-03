@@ -1,0 +1,109 @@
+{
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "latex-workshop.latex.autoBuild.interval": 300,
+  "latex-workshop.synctex.afterBuild.enabled": true,
+  "latex-workshop.synctex.indicator": "none",
+  "latex-workshop.view.pdf.reload.transition": "none",
+  "latex-workshop.view.pdf.color.light.pageColorsBackground": "",
+  "latex-workshop.view.pdf.color.light.pageColorsForeground": "",
+  "latex-workshop.view.pdf.color.light.backgroundColor": "#2E3440",
+  "latex-workshop.view.pdf.color.light.pageBorderColor": "#B8C2D1",
+  "latex-workshop.view.pdf.color.dark.pageColorsBackground": "",
+  "latex-workshop.view.pdf.color.dark.pageColorsForeground": "",
+  "latex-workshop.view.pdf.color.dark.backgroundColor": "#242933",
+  "latex-workshop.view.pdf.color.dark.pageBorderColor": "#4C566A",
+  "[latex]": {
+    "editor.tabSize": 2,
+    "editor.insertSpaces": true,
+    "editor.wordWrap": "on",
+    "editor.inlineSuggest.enabled": true
+  },
+  "latex-workshop.latex.tools": [
+    {
+      "name": "pdflatex",
+      "command": "pdflatex",
+      "args": [
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "%DOC%"
+      ]
+    },
+    {
+      "name": "xelatex",
+      "command": "xelatex",
+      "args": [
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "%DOC%"
+      ]
+    },
+    {
+      "name": "latexmk",
+      "command": "latexmk",
+      "args": [
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "-pdf",
+        "-outdir=%OUTDIR%",
+        "%DOC%"
+      ]
+    },
+    {
+      "name": "xelatexmk",
+      "command": "latexmk",
+      "args": [
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "-xelatex",
+        "-outdir=%OUTDIR%",
+        "%DOC%"
+      ]
+    },
+    {
+      "name": "bibtex",
+      "command": "bibtex",
+      "args": [
+        "%DOCFILE%"
+      ]
+    }
+  ],
+  "latex-workshop.latex.recipes": [
+    {
+      "name": "pdflatex (fast)",
+      "tools": [
+        "pdflatex"
+      ]
+    },
+    {
+      "name": "xelatex (fast)",
+      "tools": [
+        "xelatex"
+      ]
+    },
+    {
+      "name": "latexmk",
+      "tools": [
+        "latexmk"
+      ]
+    },
+    {
+      "name": "latexmk (xelatex)",
+      "tools": [
+        "xelatexmk"
+      ]
+    },
+    {
+      "name": "pdflatex -> bibtex -> pdflatex * 2",
+      "tools": [
+        "pdflatex",
+        "bibtex",
+        "pdflatex",
+        "pdflatex"
+      ]
+    }
+  ]
+}

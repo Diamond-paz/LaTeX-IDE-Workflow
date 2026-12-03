@@ -1,0 +1,115 @@
+%!LW recipe=latexmk
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: LectureNotes(English)-Classic
+% Style: Clean unboxed academic lecture notes (Title Page, TOC, shared theorem
+%        counters, running section header) — English twin of LectureNotes(Hebrew)-Shiri
+% Engine: pdfLaTeX (default)
+% =============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[a4paper, margin=2.3cm, headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{Differential and Integral Calculus 3}
+\newcommand{\courseSubtitle}{Lecture Notes}
+\newcommand{\lecturerName}{Prof. Shiri Artstein}
+\newcommand{\scribeName}{Paz Diamond}
+
+% --- Running Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\nouppercase{\leftmark}}
+\rhead{\small\courseTitle}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Shared Unboxed Theorem Counters (numbered by subsection: 1.1.1, 1.1.2, ...) ---
+\newtheorem{definition}{Definition}[subsection]
+\newtheorem{theorem}[definition]{Theorem}
+\newtheorem{proposition}[definition]{Proposition}
+\newtheorem{lemma}[definition]{Lemma}
+\newtheorem{claim}[definition]{Claim}
+\newtheorem{corollary}[definition]{Corollary}
+\newtheorem{example}[definition]{Example}
+
+\newenvironment{remark}{%
+  \refstepcounter{definition}%
+  \par\vspace{0.5em}\noindent\textit{Remark \thedefinition.}\quad\ignorespaces
+}{%
+  \par\vspace{0.5em}
+}
+
+\newenvironment{proof}[1][Proof]{%
+  \par\noindent\textit{#1.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\square$\par\vspace{0.7em}
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+
+\begin{document}
+
+% --- Title Page ---
+\thispagestyle{empty}
+\begin{center}
+  \vspace*{3.5cm}
+  {\Huge\bfseries \courseTitle}\par\vspace{1.2em}
+  {\Large \courseSubtitle}\par\vspace{2.2em}
+  {\large Lecturer: \lecturerName}\par\vspace{0.5em}
+  {\large Scribe: \scribeName}\par\vspace{0.8em}
+  {\normalsize \today}
+\end{center}
+\newpage
+
+% --- Table of Contents ---
+\tableofcontents
+\newpage
+
+\section{The Metric Space $\R^n$}
+
+\subsection{Topology Review}
+
+\begin{definition}[Closure and Closed Sets]
+  Let $(X, d)$ be a metric space, $A \subseteq X$, and $x_0 \in X$. We say that $x_0$ is a \textbf{closure point} of $A$ if for every $r > 0$,
+  \[
+    B(x_0, r) \cap A \neq \emptyset.
+  \]
+  We denote by $\overline{A}$ the set of all closure points of $A$. Clearly $A \subseteq \overline{A}$.
+\end{definition}
+
+\begin{theorem}
+  Let $(X, d)$ be a metric space. A subset $A \subseteq X$ is closed if and only if $A = \overline{A}$.
+\end{theorem}
+
+\begin{proof}
+  Suppose $A$ is closed and let $x \in \overline{A}$. Assume for contradiction that $x \notin A$; then $x \in X \setminus A$, which is open, so there exists $r > 0$ with $B(x, r) \subseteq X \setminus A$, i.e., $B(x, r) \cap A = \emptyset$, contradicting $x \in \overline{A}$. Conversely, if $A = \overline{A}$, then every $x \in X \setminus A$ satisfies $x \notin \overline{A}$, so there exists $r > 0$ with $B(x, r) \subseteq X \setminus A$, proving $X \setminus A$ is open.
+\end{proof}
+
+\begin{claim}
+  Let $(X, d)$ be a metric space and $f = (f_1, \dots, f_m) : X \to \R^m$. Then $f$ is continuous if and only if each coordinate function $f_i : X \to \R$ is continuous for $i = 1, \dots, m$.
+\end{claim}
+
+\begin{remark}
+  The image of an open set under a continuous map need not be open; for instance, $f(x) = x^3 - x$ on $(-1, 1)$.
+\end{remark}
+
+\end{document}

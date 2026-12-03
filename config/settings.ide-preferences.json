@@ -1,0 +1,38 @@
+{
+  "workbench.colorTheme": "Better Selenized Light",
+  "workbench.preferredLightColorTheme": "Better Selenized Light",
+  "workbench.preferredDarkColorTheme": "Catppuccin Macchiato",
+  "workbench.sideBar.location": "right",
+  "window.zoomLevel": 0.125,
+  "editor.mouseWheelZoom": true,
+  "terminal.integrated.mouseWheelZoom": true,
+  "diffEditor.codeLens": true,
+  "security.workspace.trust.untrustedFiles": "open",
+  "terminal.integrated.defaultProfile.windows": "Command Prompt",
+  "editor.tokenColorCustomizations": {
+    "textMateRules": [
+      {
+        "scope": [
+          "keyword.control",
+          "keyword.operator.logical",
+          "storage.type.function",
+          "storage.type.class"
+        ],
+        "settings": {
+          "fontStyle": "italic"
+        }
+      }
+    ]
+  },
+  "github.copilot.enable": {
+    "*": false,
+    "latex": false,
+    "plaintext": false,
+    "markdown": false,
+    "scminput": false,
+    "python": false
+  },
+  "github.copilot.nextEditSuggestions.enabled": true,
+  "github.copilot.nextEditSuggestions.eagerness": "low",
+  "geminicodeassist.inlineSuggestions.enableAuto": false
+}

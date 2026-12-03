@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LaTeX in VS Code & Antigravity IDE — Complete Bilingual Workflow</title>
+  <style>
+    :root {
+      --bg: #f6f8fa;
+      --surface: #ffffff;
+      --surface-alt: #eceff4;
+      --text: #24292f;
+      --muted: #57606a;
+      --border: #d0d7de;
+      --accent: #5e81ac;
+      --accent-soft: rgba(94, 129, 172, 0.12);
+      --code-bg: #2e3440;
+      --code-fg: #e5e9f0;
+      --shadow: 0 8px 28px rgba(36, 41, 47, 0.08);
+    }
+    html[data-theme="dark"] {
+      --bg: #1e222a;
+      --surface: #262b36;
+      --surface-alt: #2e3440;
+      --text: #e5e9f0;
+      --muted: #a5b1c2;
+      --border: #3b4252;
+      --accent: #88c0d0;
+      --accent-soft: rgba(136, 192, 208, 0.14);
+      --code-bg: #181a1f;
+      --code-fg: #eceff4;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+    .nav {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
+    .nav-links { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; font-size: 0.92rem; }
+    .theme-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    main { max-width: 1120px; margin: 0 auto; padding: 40px 24px 80px; }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 40px 36px;
+      box-shadow: var(--shadow);
+      margin-bottom: 36px;
+    }
+    .hero-badge {
+      display: inline-block;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.8rem;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .hero h1 { margin: 0 0 12px; font-size: clamp(1.8rem, 3.4vw, 2.5rem); line-height: 1.2; }
+    .hero p { margin: 0 0 24px; color: var(--muted); max-width: 760px; font-size: 1.05rem; }
+    .cta-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    html[data-theme="dark"] .btn.primary { color: #181a1f; }
+    .btn:hover { text-decoration: none; filter: brightness(1.05); }
+
+    section { margin-top: 48px; }
+    h2 { font-size: 1.45rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+    .sub { color: var(--muted); margin: 0 0 22px; }
+
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .card h3 { margin: 0 0 8px; font-size: 1.05rem; }
+    .card p { margin: 0; color: var(--muted); font-size: 0.92rem; }
+
+    pre {
+      background: var(--code-bg);
+      color: var(--code-fg);
+      padding: 16px 18px;
+      border-radius: 10px;
+      overflow-x: auto;
+      font-size: 0.88rem;
+      line-height: 1.55;
+    }
+    code { font-family: "Cascadia Code", Consolas, "Fira Code", monospace; }
+    kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      font-size: 0.82rem;
+      font-family: "Cascadia Code", Consolas, monospace;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      box-shadow: inset 0 -1px 0 var(--border);
+    }
+
+    /* Interactive 6-Theme PDF Demo */
+    .demo-wrap {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 20px;
+      align-items: stretch;
+    }
+    @media (max-width: 760px) { .demo-wrap { grid-template-columns: 1fr; } }
+    .swatch-list { display: flex; flex-direction: column; gap: 10px; }
+    .swatch-btn {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .swatch-btn.active { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .dot { width: 20px; height: 20px; border-radius: 50%; border: 2px solid rgba(128,128,128,0.45); flex-shrink: 0; }
+    .pdf-stage {
+      border-radius: 12px;
+      padding: 22px;
+      transition: background 0.2s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+    }
+    .pdf-page {
+      width: 100%;
+      max-width: 560px;
+      border-radius: 6px;
+      padding: 24px 28px;
+      border: 1px solid #cccccc;
+      font-family: Georgia, "Times New Roman", serif;
+      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+    .pdf-card {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      border: 1px solid rgba(128,128,128,0.35);
+      background: rgba(128,128,128,0.12);
+    }
+
+    /* Filterable Template Gallery */
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .filter-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .filter-btn.active { background: var(--accent); color: #ffffff; border-color: var(--accent); }
+    html[data-theme="dark"] .filter-btn.active { color: #181a1f; }
+
+    .tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+    .tpl-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .tpl-top { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+    .tpl-name { font-weight: 700; font-size: 0.96rem; word-break: break-word; }
+    .pill {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .tpl-desc { color: var(--muted); font-size: 0.86rem; margin: 0; }
+    .tpl-links { display: flex; gap: 12px; font-size: 0.85rem; font-weight: 600; }
+
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; border: 1px solid var(--border); }
+    th, td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    th { background: var(--surface-alt); font-weight: 700; }
+    tr:last-child td { border-bottom: none; }
+
+    footer {
+      margin-top: 64px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav">
+      <div class="brand">LaTeX IDE Workflow Kit</div>
+      <div class="nav-links">
+        <a href="#quickstart">Quick Start</a>
+        <a href="#themes">6 PDF Themes</a>
+        <a href="#templates">21 Templates</a>
+        <a href="#shortcuts">Shortcuts</a>
+        <a href="REBUILD_FROM_SCRATCH.md">Rebuild Guide</a>
+        <a href="../LATEX_MASTERY_PLAN.md">Mastery Plan</a>
+        <button class="theme-btn" id="siteThemeToggle" type="button">Dark Mode</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="hero">
+      <span class="hero-badge">VS Code &amp; Antigravity IDE · English + Hebrew RTL · 21 Templates</span>
+      <h1>A Complete, Reproducible Mathematical LaTeX Environment</h1>
+      <p>
+        Built on MiKTeX + Strawberry Perl + LaTeX Workshop with 21 verified bilingual templates,
+        fast single-pass &amp; multi-pass recipes, conflict-free LaTeX-mode keybindings, 2&times; HiDPI rendering,
+        and a 6-theme GPU PDF viewer that auto-syncs with your IDE theme without ever touching your exported PDF.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="#quickstart">5-Minute Setup</a>
+        <a class="btn" href="REBUILD_FROM_SCRATCH.md">Full From-Scratch Docs</a>
+        <a class="btn" href="KEYBINDINGS_AND_SNIPPETS.md">Keybindings &amp; Snippets</a>
+        <a class="btn" href="../LATEX_MASTERY_PLAN.md">5-Level Mastery Plan</a>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="card">
+        <h3>1-Key Template Launcher</h3>
+        <p>Press <kbd>Ctrl+Alt+N</kbd> anywhere to open a fresh unsaved <code>.tex</code> tab with all 21 templates (zero duplicates). Hit <kbd>Ctrl+S</kbd> to Save As &amp; auto-compile.</p>
+      </div>
+      <div class="card">
+        <h3>Automatic Bilingual Engines</h3>
+        <p>English files build fast via <code>pdflatex (fast)</code>; Hebrew RTL &amp; modern templates auto-switch to <code>XeLaTeX</code> or <code>latexmk</code> via line-1 <code>%!LW recipe=</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Conflict-Free LaTeX Mode</h3>
+        <p>Every LaTeX shortcut is isolated at the bottom of <code>keybindings.json</code> with <code>editorLangId == latex</code> — Python, Java, and global shortcuts stay untouched.</p>
+      </div>
+    </div>
+
+    <section id="quickstart">
+      <h2>Quick Start (Windows)</h2>
+      <p class="sub">Install the toolchain, clone the repo, and run the one-command installer (existing configs are backed up automatically).</p>
+      <pre><code># 1. Install MiKTeX, Strawberry Perl (for latexmk), and Python
+winget install MiKTeX.MiKTeX
+winget install StrawberryPerl.StrawberryPerl
+winget install Python.Python.3.12
+
+# 2. Install LaTeX Workshop (+ optional paired Light/Dark IDE themes)
+code --install-extension james-yu.latex-workshop
+code --install-extension ginfuru.ginfuru-better-solarized-dark-theme
+code --install-extension catppuccin.catppuccin-vsc
+
+# 3. Run the installer (add -IncludeIdePreferences for exact editor themes & UX)
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -IncludeIdePreferences</code></pre>
+    </section>
+
+    <section id="themes">
+      <h2>Interactive Preview: 6 Live GPU PDF Viewer Themes</h2>
+      <p class="sub">Click any swatch to preview the exact color palette rendered by <code>doq-themes.js</code>. Box shading &amp; colors are preserved via SVG <code>&lt;feColorMatrix&gt;</code>; the saved <code>.pdf</code> stays pure white-on-black.</p>
+      <div class="demo-wrap">
+        <div class="swatch-list" id="swatchList"></div>
+        <div class="pdf-stage" id="pdfStage">
+          <div class="pdf-page" id="pdfPage">
+            <div style="text-align:center;font-weight:700;font-size:1.1rem;">Calculus 3 &mdash; Homework 1</div>
+            <div style="text-align:center;font-size:0.85rem;opacity:0.8;margin-bottom:10px;">Spherical Coordinates Jacobian &amp; Triple Integral</div>
+            <hr style="border:none;border-top:1px solid currentColor;opacity:0.25;" />
+            <div class="pdf-card">
+              <strong>Question 1.</strong> Compute the Jacobian determinant det D<sub>&Phi;</sub>(r, &theta;, &phi;) and show that |det D<sub>&Phi;</sub>| = r<sup>2</sup> sin &phi;.
+            </div>
+            <p style="margin:14px 0 0;font-size:0.95rem;">
+              <em>Solution.</em> Expanding along the third row gives &minus;r<sup>2</sup> sin &phi; (cos<sup>2</sup> &phi; + sin<sup>2</sup> &phi;) = &minus;r<sup>2</sup> sin &phi;, hence |det D<sub>&Phi;</sub>| = r<sup>2</sup> sin &phi;. <span style="float:right;">&#9632;</span>
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="templates">
+      <h2>21 Bilingual Templates</h2>
+      <p class="sub">Browse all templates included in <code>templates/</code>. Every template pairs a verified <code>.tex</code> source with a pre-compiled <code>.pdf</code> preview.</p>
+      <div class="filters" id="tplFilters">
+        <button class="filter-btn active" data-filter="all" type="button">All (21)</button>
+        <button class="filter-btn" data-filter="Homework" type="button">Homework (6)</button>
+        <button class="filter-btn" data-filter="LectureNotes" type="button">Lecture Notes (7)</button>
+        <button class="filter-btn" data-filter="Exam" type="button">Exams (4)</button>
+        <button class="filter-btn" data-filter="SummaryFormula" type="button">Summaries &amp; 3-Col (4)</button>
+        <button class="filter-btn" data-filter="Hebrew" type="button">Hebrew RTL (10)</button>
+        <button class="filter-btn" data-filter="English" type="button">English (11)</button>
+      </div>
+      <div class="tpl-grid" id="tplGrid"></div>
+    </section>
+
+    <section id="shortcuts">
+      <h2>Keybindings Quick Card</h2>
+      <p class="sub">All LaTeX shortcuts only activate inside <code>.tex</code> editors. Full details in <a href="KEYBINDINGS_AND_SNIPPETS.md">KEYBINDINGS_AND_SNIPPETS.md</a>.</p>
+      <table>
+        <thead>
+          <tr><th>Shortcut</th><th>Scope</th><th>Action</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><kbd>Ctrl+Alt+N</kbd></td><td>Global</td><td>New unsaved <code>.tex</code> tab + 21-template picker</td></tr>
+          <tr><td><kbd>Ctrl+Alt+T</kbd></td><td>Global</td><td>Toggle Light/Dark IDE theme (auto-syncs PDF Nord Light &harr; Nord Dark)</td></tr>
+          <tr><td><kbd>Ctrl+S</kbd> / <kbd>Ctrl+Enter</kbd></td><td><code>.tex</code> only</td><td>Auto-compile on save (300 ms) / Manual build</td></tr>
+          <tr><td><kbd>Ctrl+Alt+V</kbd></td><td><code>.tex</code> only</td><td>Open / focus split PDF preview</td></tr>
+          <tr><td><kbd>Alt+Enter</kbd> / <kbd>Ctrl+Click</kbd></td><td><code>.tex</code> / PDF</td><td>Bidirectional SyncTeX (code &harr; PDF)</td></tr>
+          <tr><td><kbd>Ctrl+Alt+C</kbd></td><td><code>.tex</code> only</td><td>Clean aux files (<code>.aux</code>, <code>.log</code>, <code>.fls</code>, &hellip;)</td></tr>
+          <tr><td><kbd>Ctrl+E</kbd></td><td><code>.tex</code> only</td><td>Wrap selection in <code>\begin{...}...\end{...}</code></td></tr>
+          <tr><td><kbd>Ctrl+Shift+M</kbd></td><td><code>.tex</code> only</td><td>Insert / wrap selection in inline math <code>$ ... $</code></td></tr>
+          <tr><td><kbd>Ctrl+Alt+A</kbd></td><td><code>.tex</code> only</td><td>Insert / wrap selection in <code>\left| ... \right|</code></td></tr>
+          <tr><td><kbd>qbox</kbd>, <kbd>aln</kbd>, <kbd>frac</kbd>, <kbd>pmat</kbd>, <kbd>vmat</kbd>, <kbd>thm</kbd>, <kbd>prf</kbd>, <kbd>env</kbd></td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>Instant math &amp; theorem skeletons</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <footer>
+      LaTeX in VS Code &amp; Antigravity IDE Workflow Kit &middot; MIT License &middot;
+      <a href="REBUILD_FROM_SCRATCH.md">Rebuild Guide</a> &middot;
+      <a href="../LATEX_MASTERY_PLAN.md">Mastery Plan</a>
+    </footer>
+  </main>
+
+  <script>
+    const siteToggle = document.getElementById('siteThemeToggle');
+    siteToggle.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      siteToggle.textContent = next === 'dark' ? 'Light Mode' : 'Dark Mode';
+      setPdfTheme(next === 'dark' ? 'nord-dark' : 'nord-light');
+    });
+
+    const PDF_THEMES = [
+      { id: 'original',      label: 'Original White',    bg: '#FFFFFF', fg: '#111111', surround: '#2A2A2E', border: '#CCCCCC' },
+      { id: 'nord-light',    label: 'Nord Light (Auto Light)', bg: '#ECEFF4', fg: '#3B4252', surround: '#2E3440', border: '#B8C2D1' },
+      { id: 'firefox-sepia', label: 'Firefox Sepia',     bg: '#F4ECD8', fg: '#5B4636', surround: '#2B2620', border: '#CBBFA4' },
+      { id: 'nord-dark',     label: 'Nord Dark (Auto Dark)',   bg: '#2E3440', fg: '#D8DEE9', surround: '#242933', border: '#4C566A' },
+      { id: 'midnight-dark', label: 'Darker (Obsidian)', bg: '#181A1F', fg: '#D0D5DF', surround: '#111317', border: '#2D323C' },
+      { id: 'inverted-bw',   label: 'Pure B&W Inverted', bg: '#000000', fg: '#FFFFFF', surround: '#000000', border: '#2A2A2A' }
+    ];
+
+    const swatchList = document.getElementById('swatchList');
+    const pdfStage = document.getElementById('pdfStage');
+    const pdfPage = document.getElementById('pdfPage');
+
+    function setPdfTheme(id) {
+      const t = PDF_THEMES.find(x => x.id === id) || PDF_THEMES[1];
+      pdfStage.style.backgroundColor = t.surround;
+      pdfPage.style.backgroundColor = t.bg;
+      pdfPage.style.color = t.fg;
+      pdfPage.style.borderColor = t.border;
+      document.querySelectorAll('.swatch-btn').forEach(b => b.classList.toggle('active', b.dataset.id === t.id));
+    }
+
+    PDF_THEMES.forEach(t => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch-btn';
+      btn.dataset.id = t.id;
+      btn.innerHTML = `<span class="dot" style="background:${t.bg}"></span><span>${t.label}</span>`;
+      btn.addEventListener('click', () => setPdfTheme(t.id));
+      swatchList.appendChild(btn);
+    });
+    setPdfTheme('nord-light');
+
+    const TEMPLATES = [
+      { name: 'Homework(English)-Boxes', cat: 'Homework', lang: 'English', engine: 'pdfLaTeX', desc: 'Floating-tab darker gray question + white notebox cards.' },
+      { name: 'Homework(English)-Classic', cat: 'Homework', lang: 'English', engine: 'pdfLaTeX', desc: 'Clean unboxed Problem + Solution.' },
+      { name: 'Homework(English)-Modern', cat: 'Homework', lang: 'English', engine: 'XeLaTeX', desc: 'Modern Segoe UI sans-serif + dividers + TikZ/pgfplots graphs.' },
+      { name: 'Homework(English)-MiddleEarth', cat: 'Homework', lang: 'English', engine: 'XeLaTeX', desc: 'Aniron text, AMS Euler math, Elvish italics & 60 cycling Angerthas runes.' },
+      { name: 'Homework(Hebrew)-Boxes', cat: 'Homework', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL David + floating-tab cards + Hebrew letter counter.' },
+      { name: 'Homework(Hebrew)-Modern', cat: 'Homework', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL Segoe UI + dividers + TikZ/pgfplots graphs.' },
+      { name: 'LectureNotes(English)-Boxes', cat: 'LectureNotes', lang: 'English', engine: 'latexmk', desc: 'Double-rule title + TOC + violet/gray callout boxes.' },
+      { name: 'LectureNotes(English)-Classic', cat: 'LectureNotes', lang: 'English', engine: 'latexmk', desc: 'Clean unboxed academic notes (Title Page, TOC, shared counters).' },
+      { name: 'LectureNotes(English)-Modern', cat: 'LectureNotes', lang: 'English', engine: 'latexmk (Xe)', desc: 'Bold sans headings, Georgia body, 3D surface & 2D vector-field plots.' },
+      { name: 'LectureNotes(English)-Shiri', cat: 'LectureNotes', lang: 'English', engine: 'latexmk', desc: 'Floating white title pills on white & gray cards, [1.1] equations.' },
+      { name: 'LectureNotes(Hebrew)-Boxes', cat: 'LectureNotes', lang: 'Hebrew', engine: 'latexmk (Xe)', desc: 'Hebrew RTL double-rule title + TOC + violet keybox.' },
+      { name: 'LectureNotes(Hebrew)-Modern', cat: 'LectureNotes', lang: 'Hebrew', engine: 'latexmk (Xe)', desc: 'Hebrew RTL modern lecture notes with 3D & 2D pgfplots graphs.' },
+      { name: 'LectureNotes(Hebrew)-Shiri', cat: 'LectureNotes', lang: 'Hebrew', engine: 'latexmk (Xe)', desc: 'Classic unboxed Hebrew David lecture notes with centered title & TOC.' },
+      { name: 'Exam(English)-Modern', cat: 'Exam', lang: 'English', engine: 'XeLaTeX', desc: 'Dotted ID/Seat boxes, golden banner, rules, graph-grid answer area.' },
+      { name: 'Exam(English)-Classic', cat: 'Exam', lang: 'English', engine: 'pdfLaTeX', desc: 'Classic cover table, rules, double-ruled framed answer boxes.' },
+      { name: 'Exam(Hebrew)-Modern', cat: 'Exam', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL dotted ID/seat boxes, banner, graph-grid answer area.' },
+      { name: 'Exam(Hebrew)-Classic', cat: 'Exam', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL David cover table, rules, double-ruled answer boxes.' },
+      { name: 'Summary(English)', cat: 'SummaryFormula', lang: 'English', engine: 'pdfLaTeX', desc: 'Clean per-section theorem & definition review summary.' },
+      { name: 'Summary(Hebrew)', cat: 'SummaryFormula', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Dense Hebrew RTL exam theorem reference list.' },
+      { name: 'FormulaSheet(English)-3Col', cat: 'SummaryFormula', lang: 'English', engine: 'pdfLaTeX', desc: 'A4 landscape 3-column checkerboard Gray/White floating-header cards.' },
+      { name: 'FormulaSheet(Hebrew)-3Col', cat: 'SummaryFormula', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL A4 landscape 3-column checkerboard floating-header cards.' }
+    ];
+
+    const isGhPages = location.hostname.endsWith('.github.io');
+    const ghOwner = isGhPages ? location.hostname.split('.')[0] : null;
+    const ghRepo = isGhPages ? location.pathname.split('/').filter(Boolean)[0] : null;
+    function resolveRepoHref(relFromDocs) {
+      if (!isGhPages || !ghOwner || !ghRepo) return relFromDocs;
+      const clean = relFromDocs.startsWith('../') ? relFromDocs.slice(3) : 'docs/' + relFromDocs;
+      return `https://github.com/${ghOwner}/${ghRepo}/blob/main/${clean}`;
+    }
+
+    if (isGhPages && ghOwner && ghRepo) {
+      document.querySelectorAll('a[href$=".md"]').forEach(a => {
+        const href = a.getAttribute('href');
+        if (href && !href.startsWith('http')) a.setAttribute('href', resolveRepoHref(href));
+      });
+    }
+
+    const tplGrid = document.getElementById('tplGrid');
+    function renderTemplates(filter) {
+      tplGrid.innerHTML = '';
+      TEMPLATES.filter(t => filter === 'all' || t.cat === filter || t.lang === filter).forEach(t => {
+        const card = document.createElement('div');
+        card.className = 'tpl-card';
+        const texHref = resolveRepoHref(`../templates/${encodeURIComponent(t.name)}.tex`);
+        const pdfHref = resolveRepoHref(`../templates/${encodeURIComponent(t.name)}.pdf`);
+        card.innerHTML = `
+          <div>
+            <div class="tpl-top">
+              <div class="tpl-name">${t.name}</div>
+              <span class="pill">${t.engine}</span>
+            </div>
+            <p class="tpl-desc">${t.desc}</p>
+          </div>
+          <div class="tpl-links">
+            <a href="${texHref}">Source .tex</a>
+            <a href="${pdfHref}">Preview .pdf</a>
+          </div>`;
+        tplGrid.appendChild(card);
+      });
+    }
+    renderTemplates('all');
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderTemplates(btn.dataset.filter);
+      });
+    });
+  </script>
+</body>
+</html>

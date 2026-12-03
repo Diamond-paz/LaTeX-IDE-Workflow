@@ -1,0 +1,110 @@
+%!LW recipe=latexmk (xelatex)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: LectureNotes(Hebrew)-Boxes
+% Blueprint: #Primary_notes__Liri.20.07.pdf
+%   - Double-rule clean title block + TOC
+%   - David Hebrew typography + accented violet keybox callout cards
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage[a4paper, margin=2.2cm, headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\setmainfont{David}
+\setsansfont{Arial}
+\newfontfamily\hebrewfont[Script=Hebrew,Ligatures=TeX]{David}
+\newfontfamily\hebrewfontsf[Script=Hebrew]{Arial}
+\newfontfamily\englishfont{Latin Modern Roman}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{רשימות חשבון דיפרנציאלי ואינטגרלי 4}
+\newcommand{\courseSubtitle}{מבוסס על הרצאות הקורס}
+\newcommand{\authorName}{נכתב על ידי פז דיאמונד}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\nouppercase{\leftmark}}
+\lhead{\courseTitle}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Environments ---
+\newtheorem{definition}{הגדרה}[section]
+\newtheorem{theorem}[definition]{משפט}
+\newtheorem{lemma}[definition]{למה}
+\newtheorem{claim}[definition]{טענה}
+\newtheorem{corollary}[definition]{מסקנה}
+\newtheorem{example}[definition]{דוגמה}
+\newtheorem{remark}[definition]{הערה}
+
+\newenvironment{proof}[1][הוכחה]{%
+  \par\noindent\textbf{#1.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\square$\par\vspace{0.7em}
+}
+
+\newtcolorbox{keybox}[1]{
+  colback=violet!6,
+  colframe=violet!45!black,
+  coltitle=white,
+  fonttitle=\bfseries,
+  arc=4pt,
+  boxrule=0.8pt,
+  title={#1}
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+
+\begin{document}
+
+\noindent\rule{\linewidth}{1.2pt}\par\vspace{0.8em}
+{\LARGE\bfseries \courseTitle}\par\vspace{0.6em}
+\noindent\rule{\linewidth}{0.5pt}\par\vspace{1em}
+{\normalsize \courseSubtitle}\par
+{\normalsize \authorName\quad$\cdot$\quad\today}
+
+\vspace{1em}
+\tableofcontents
+\vspace{1.2em}
+\noindent\rule{\linewidth}{0.4pt}
+\vspace{1em}
+
+\section{יריעות וייצוג פרמטרי}
+
+\begin{definition}[יריעה $k$־ממדית]
+  תת־קבוצה $M \subset \R^n$ נקראת יריעה $k$־ממדית אם לכל $a \in M$ קיימת סביבה פתוחה $U$ של $a$ ב־$\R^n$ כך ש־$M \cap U$ היא גרף של העתקה חלקה.
+\end{definition}
+
+\begin{keybox}{תובנה מרכזית --- פרמטריזציה של יריעה}
+  הרבה יריעות ב־$\R^n$ ניתנות לתיאור מקומי כתמונה של פרמטריזציה חלקה $r : G \to \R^n$ כאשר $G \subseteq \R^k$ תחום פתוח.
+\end{keybox}
+
+\begin{example}[ספרת היחידה $\mathbb{S}^2$]
+  \[
+    \mathbb{S}^2 = \bigl\{ (x,y,z) \in \R^3 : x^2 + y^2 + z^2 = 1 \bigr\}.
+  \]
+\end{example}
+
+\end{document}

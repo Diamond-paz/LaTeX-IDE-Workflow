@@ -1,0 +1,209 @@
+%!LW recipe=latexmk
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: LectureNotes(English)-Shiri
+% Blueprint: #Primary_Lecture_notes_july_17.pdf (Shiri Artstein's ODE Notes)
+%   - Exact floating white title-pill boxes (white card for Def/Thm/Cor,
+%     high-contrast darker gray card for Example/Remark)
+%   - Bracketed per-section equation numbers [1.1]
+%   - Running section header + footer rule with email
+% Engine: pdfLaTeX (latexmk for TOC)
+% =============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[a4paper, margin=2.5cm, headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{Ordinary Differential Equations}
+\newcommand{\courseSubtitle}{Lecture Notes}
+\newcommand{\authorName}{Paz Diamond}
+\newcommand{\authorEmail}{your.email@university.edu}
+
+% --- Bracketed Equation Numbering: [1.1] ---
+\numberwithin{equation}{section}
+\makeatletter
+\def\tagform@#1{\maketag@@@{\bfseries[\ignorespaces#1\unskip\@@italiccorr]}}
+\makeatother
+
+% --- Header & Footer (Matching Shiri's ODE Notes) ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\bfseries\nouppercase{\leftmark}}
+\lfoot{\small \thepage}
+\rfoot{\small \authorEmail}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.5pt}
+
+% --- Exact Shiri ODE Floating-Tab Box Engine (Pure TikZ, zero extra skins) ---
+\definecolor{shiriBorder}{HTML}{C6C6C6}
+\definecolor{shiriGrayFill}{HTML}{DEDEDE}
+\definecolor{shiriGrayBorder}{HTML}{B8B8B8}
+
+\newcounter{shiricnt}[subsection]
+\renewcommand{\theshiricnt}{\thesubsection.\arabic{shiricnt}}
+
+\makeatletter
+\newsavebox{\shiri@box}
+\newcommand{\shiri@title}{}
+\newcommand{\shiri@bg}{white}
+\newcommand{\shiri@bd}{shiriBorder}
+
+\newenvironment{shiri@card}[3]{%
+  \def\shiri@title{#1}%
+  \def\shiri@bg{#2}%
+  \def\shiri@bd{#3}%
+  \par\vspace{1.15em}\noindent
+  \begin{lrbox}{\shiri@box}%
+  \begin{minipage}{\dimexpr\linewidth-22pt\relax}%
+  \vspace{4pt}%
+}{%
+  \vspace{1pt}%
+  \end{minipage}%
+  \end{lrbox}%
+  \begin{tikzpicture}
+    \node[
+      draw=\shiri@bd,
+      fill=\shiri@bg,
+      rounded corners=3.5pt,
+      line width=0.55pt,
+      inner xsep=10.5pt,
+      inner ysep=8.5pt
+    ] (box) {\usebox{\shiri@box}};
+    \node[
+      fill=white,
+      rounded corners=2pt,
+      inner xsep=5.5pt,
+      inner ysep=2.2pt,
+      anchor=west,
+      font=\bfseries,
+      text=black
+    ] at ([xshift=8pt]box.north west) {\shiri@title};
+  \end{tikzpicture}%
+  \par\vspace{0.6em}%
+}
+
+% --- White Cards: Definition, Theorem, Lemma, Proposition, Claim, Corollary ---
+\newenvironment{definition}[1][]{%
+  \refstepcounter{shiricnt}%
+  \begin{shiri@card}{Definition \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{shiriBorder}%
+}{\end{shiri@card}}
+
+\newenvironment{theorem}[1][]{%
+  \refstepcounter{shiricnt}%
+  \begin{shiri@card}{Theorem \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{shiriBorder}%
+}{\end{shiri@card}}
+
+\newenvironment{lemma}[1][]{%
+  \refstepcounter{shiricnt}%
+  \begin{shiri@card}{Lemma \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{shiriBorder}%
+}{\end{shiri@card}}
+
+\newenvironment{proposition}[1][]{%
+  \refstepcounter{shiricnt}%
+  \begin{shiri@card}{Proposition \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{shiriBorder}%
+}{\end{shiri@card}}
+
+\newenvironment{claim}[1][]{%
+  \refstepcounter{shiricnt}%
+  \begin{shiri@card}{Claim \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{shiriBorder}%
+}{\end{shiri@card}}
+
+\newenvironment{corollary}[1][]{%
+  \refstepcounter{shiricnt}%
+  \begin{shiri@card}{Corollary \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{shiriBorder}%
+}{\end{shiri@card}}
+
+% --- High-Contrast Darker Gray Cards (No outer border stroke): Example, Remark ---
+\newenvironment{example}[1][]{%
+  \refstepcounter{shiricnt}%
+  \begin{shiri@card}{Example \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{shiriGrayFill}{none}%
+}{\end{shiri@card}}
+
+\newenvironment{remark}[1][]{%
+  \refstepcounter{shiricnt}%
+  \begin{shiri@card}{Remark \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{shiriGrayFill}{none}%
+}{\end{shiri@card}}
+\makeatother
+
+\newenvironment{proof}[1][Proof]{%
+  \par\noindent\textit{#1.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\square$\par\vspace{0.7em}
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+
+\begin{document}
+
+% --- Title Page ---
+\begin{titlepage}
+  \thispagestyle{empty}
+  \vspace*{4cm}
+  \begin{center}
+    {\Huge\bfseries \courseTitle\par}
+    \vspace{0.9em}
+    {\Large \courseSubtitle\par}
+    \vspace{2.2em}
+    {\large \authorName\par}
+    \vspace{0.4em}
+    {\normalsize \today\par}
+  \end{center}
+  \vfill
+\end{titlepage}
+
+% --- Table of Contents ---
+\pagenumbering{arabic}
+\setcounter{page}{2}
+\tableofcontents
+\newpage
+
+% --- Lecture Content ---
+\section{Existence and Uniqueness}
+\subsection{Picard--Lindel\"of Iteration}
+
+\begin{corollary}[Successive approximations]
+  Let $F : U \to \R^n$ be $K$-Lipschitz in the second variable in some neighborhood $U$ of $(t_0, x_0)$. Construct a sequence $x_0(t) \equiv x_0$ and
+  \begin{equation}
+    x_{k+1}(t) = x_0 + \int_{t_0}^{t} F(s, x_k(s)) \dd s.
+  \end{equation}
+  There exists some $\delta > 0$ such that the sequence $x_k : [t_0 - \delta, t_0 + \delta] \to \R^n$ converges uniformly to the unique solution $x$ satisfying $\dot{x}(t) = F(t, x(t))$ and $x(t_0) = x_0$.
+\end{corollary}
+
+\begin{example}
+  The case of $F(x,t) = g(t)$ gives already in the first iterate the solution $x_1(t) = x_0 + \int_{t_0}^{t} g(s)\dd s$ solving the equation $\dot{x}(t) = g(t)$.
+\end{example}
+
+\begin{example}[Exponential series]
+  The case of $F(x,t) = x$ with initial condition $x(0) = 1$ yields the iterates
+  \[
+    x_k(t) = 1 + \int_0^t x_{k-1}(s)\dd s = \sum_{j=0}^{k} \frac{t^j}{j!},
+  \]
+  and we see that $x_k(t) \to e^t$, uniformly on any bounded interval.
+\end{example}
+
+We can also treat non-autonomous linear systems using variation of parameters.
+
+\begin{remark}[Falling object with wind]
+  For $\ddot{x} = -g - c\dot{x}$ ($g, c > 0$), setting $v = \dot{x}$ gives the linear first-order equation $\dot{v} = -g - cv$, whose solutions approach the terminal velocity $v_{\mathrm{term}} = -g/c$ exponentially fast.
+\end{remark}
+
+\end{document}

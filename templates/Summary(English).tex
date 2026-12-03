@@ -1,0 +1,114 @@
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: Summary(English)
+% Blueprint: Calculus_4__Summary.pdf
+%   - Clean centered title + subtitle
+%   - Bold numbered sections
+%   - Compact unboxed sequential Definition / Claim / Theorem / Lemma /
+%     Proposition / Corollary / Example / Remark numbered per section
+% Engine: pdfLaTeX (default)
+% =============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[a4paper, margin=1in]{geometry}
+
+% --- Metadata ---
+\newcommand{\docTitle}{Calculus 4 on Manifolds: Theorems and Methods}
+\newcommand{\docSubtitle}{Summary of Lectures and Recitations}
+
+% --- Clean Sequential Per-Section Summary Environments (Exact match to Calculus_4__Summary.pdf) ---
+\newcounter{item}[section]
+\renewcommand{\theitem}{\thesection.\arabic{item}}
+
+\newcommand{\newsumenv}[2]{%
+  \newenvironment{#1}[1][]{%
+    \refstepcounter{item}%
+    \par\vspace{0.55em}\noindent\textbf{#2 \theitem.}%
+    \if\relax\detokenize{##1}\relax\else\ \textbf{(##1).}\fi\ \ignorespaces
+  }{%
+    \par\vspace{0.2em}%
+  }%
+}
+\newsumenv{definition}{Definition}
+\newsumenv{claim}{Claim}
+\newsumenv{theorem}{Theorem}
+\newsumenv{lemma}{Lemma}
+\newsumenv{proposition}{Proposition}
+\newsumenv{corollary}{Corollary}
+\newsumenv{example}{Example}
+\newsumenv{remark}{Remark}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\pdv}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\grad}{\nabla}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE \docTitle}\par\vspace{0.7em}
+  {\large \docSubtitle}
+\end{center}
+\vspace{0.8em}
+
+% =============================================================================
+\section{Topological Preliminaries}
+
+Foundational relative topology used throughout the study of manifolds in $\R^d$.
+
+\begin{definition}
+  Let $A \subseteq \R^d$. An open ball around $x$ with radius $r > 0$ is defined as
+  \[
+    B(x, r) = \bigl\{ y \in \R^d \mid \norm{x - y} < r \bigr\}.
+  \]
+\end{definition}
+
+\begin{definition}
+  A set $U \subseteq A$ is open relative to $A$ if there exists an open set $V \subseteq \R^d$ such that
+  \[
+    U = V \cap A.
+  \]
+\end{definition}
+
+\begin{claim}
+  A set $U \subseteq A$ is open with respect to $A$ if and only if for every $x \in U$ there exists $r > 0$ such that $B(x, r) \cap A \subseteq U$.
+\end{claim}
+
+\begin{theorem}
+  A function $f : A \to B$ is continuous if and only if for every relatively open set $U \subseteq B$, the preimage $f^{-1}(U)$ is open relative to $A$.
+\end{theorem}
+
+% =============================================================================
+\section{Smooth Manifolds in $\R^n$}
+
+\begin{definition}[Implicit Representation]
+  A subset $M \subseteq \R^n$ is a $k$-dimensional smooth manifold if for every $x_0 \in M$ there exists an open neighborhood $U \subseteq \R^n$ and a smooth map $F : U \to \R^{n-k}$ such that $M \cap U = \{x \in U \mid F(x) = 0\}$ and $\operatorname{rank}(D_F(x)) = n - k$ on $M \cap U$.
+\end{definition}
+
+\begin{proposition}
+  For a hypersurface given implicitly by $F(x) = 0$, the unit normal vector field is
+  \[
+    n(x) = \pm \frac{\grad F(x)}{\norm{\grad F(x)}}.
+  \]
+\end{proposition}
+
+\begin{remark}
+  The four local characterizations (graph, flattening diffeomorphism, regular parametrization, and implicit zero-level set) are completely equivalent.
+\end{remark}
+
+\end{document}

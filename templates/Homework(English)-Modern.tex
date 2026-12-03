@@ -1,0 +1,140 @@
+%!LW recipe=xelatex (fast)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: Homework(English)-Modern
+% Blueprint: #midterm_sample_A_he + #Tirgul__07 / #Tirgul__11 modern aesthetic
+%   - Clean sans-serif headings (Segoe UI) + crisp body + thin rule dividers
+%   - Full TikZ + pgfplots graph support pre-loaded
+%   - Built for open-ended questions & structured solutions
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[a4paper, margin=2.1cm, headheight=28pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{fontspec}
+
+% --- Modern Typography ---
+\setmainfont{Segoe UI}
+\setsansfont{Segoe UI}
+
+% --- Accent Colors ---
+\definecolor{modernInk}{HTML}{1A1D23}
+\definecolor{modernMuted}{HTML}{555B66}
+\definecolor{modernRule}{HTML}{D0D5DD}
+\definecolor{modernBlue}{HTML}{1F5AA6}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{Ordinary Differential Equations}
+\newcommand{\institution}{Tel Aviv University}
+\newcommand{\hwTitle}{Homework 7 --- Phase Portraits \& Equilibria}
+\newcommand{\studentName}{Paz Diamond}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\footnotesize\color{modernMuted}\textbf{\color{modernInk}\courseTitle}\\\institution}
+\rhead{\footnotesize\color{modernMuted}\textbf{\color{modernInk}\today}\\\hwTitle}
+\lfoot{\footnotesize\color{modernMuted}\studentName}
+\cfoot{\footnotesize\color{modernMuted}Page \thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{{\color{modernRule}\hrule width\headwidth height\headrulewidth \vskip-\headrulewidth}}
+\renewcommand{\footrulewidth}{0pt}
+
+% --- Clean Horizontal Divider ---
+\newcommand{\qdivider}{%
+  \par\vspace{0.9em}\noindent
+  {\color{modernRule}\rule{\linewidth}{0.5pt}}%
+  \par\vspace{0.9em}%
+}
+
+% --- Question & Solution Environments (Open-Ended Modern Style) ---
+\newcounter{qnum}
+\newenvironment{question}[1][]{%
+  \refstepcounter{qnum}%
+  \ifnum\value{qnum}>1 \qdivider\fi
+  \par\noindent{\large\bfseries\color{modernInk} Problem \theqnum\if\relax\detokenize{#1}\relax\else\ --- #1\fi}\par\vspace{0.35em}\noindent\ignorespaces
+}{%
+  \par\vspace{0.55em}%
+}
+
+\newenvironment{solution}{%
+  \par\noindent{\bfseries\color{modernInk} Solution.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.5em}%
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+
+\begin{document}
+\color{modernInk}
+
+% --- Modern Left-Aligned Title Block ---
+\noindent{\LARGE\bfseries \hwTitle}\par\vspace{0.35em}
+\noindent{\normalsize\color{modernMuted}\textbf{\color{modernInk}Course:} \courseTitle \qquad \textbf{\color{modernInk}Student:} \studentName \qquad \textbf{\color{modernInk}Date:} \today}\par
+\vspace{0.7em}
+\noindent{\color{modernInk}\rule{\linewidth}{0.8pt}}
+\vspace{0.9em}
+
+\begin{question}[Double-Well Potential]
+  Consider the one-dimensional gradient system $\dot{x} = -V'(x)$ with potential $V(x) = \frac{1}{4}(x^2 - 1)^2$.
+  \begin{enumerate}[label=\textbf{(\arabic*)}, itemsep=0.25em]
+    \item Find all equilibrium points and classify their stability.
+    \item Sketch $V(x)$ and indicate the flow direction along the $x$-axis.
+  \end{enumerate}
+\end{question}
+
+\begin{solution}
+  \begin{enumerate}[label=\textbf{(\arabic*)}, itemsep=0.35em]
+    \item Computing $V'(x) = x(x^2 - 1) = 0$ gives equilibria at $x = -1, 0, 1$. Since $V''(x) = 3x^2 - 1$, we have $V''(\pm 1) = 2 > 0$ (asymptotically stable sinks) and $V''(0) = -1 < 0$ (unstable source).
+    \item The potential $V(x)$ has two symmetric minima at $x = \pm 1$ separated by a local maximum at $x = 0$:
+      \begin{center}
+        \begin{tikzpicture}
+          \begin{axis}[
+            width=0.68\linewidth, height=4.4cm,
+            axis lines=middle,
+            xlabel={$x$}, ylabel={$V(x)$},
+            xmin=-1.85, xmax=1.85, ymin=-0.1, ymax=0.75,
+            ticks=none,
+            domain=-1.65:1.65, samples=80,
+            every axis label/.style={font=\small}
+          ]
+            \addplot[modernBlue, very thick] {0.25*(x^2 - 1)^2};
+            \addplot[only marks, mark=*, mark size=2.3pt, color=green!55!black] coordinates {(-1,0) (1,0)};
+            \addplot[only marks, mark=*, mark size=2.3pt, color=red!80!black] coordinates {(0,0.25)};
+          \end{axis}
+        \end{tikzpicture}
+      \end{center}
+  \end{enumerate}
+\end{solution}
+
+\begin{question}[Conjugacy of Stabilizers]
+  Let a group $G$ act on a set $X$, and suppose $x, y \in X$ lie in the same orbit (so $y = g \cdot x$ for some $g \in G$). Prove that $\operatorname{Stab}(y) = g\operatorname{Stab}(x)g^{-1}$.
+\end{question}
+
+\begin{solution}
+  For any $h \in \operatorname{Stab}(x)$,
+  \[
+    (ghg^{-1}) \cdot y = (gh) \cdot x = g \cdot x = y \implies g\operatorname{Stab}(x)g^{-1} \subseteq \operatorname{Stab}(y).
+  \]
+  By symmetry (swapping $x, y$ with $g^{-1}$), the reverse inclusion holds as well.
+\end{solution}
+
+\end{document}

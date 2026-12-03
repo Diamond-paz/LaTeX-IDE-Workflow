@@ -1,0 +1,132 @@
+%!LW recipe=latexmk (xelatex)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: LectureNotes(Hebrew)-Shiri
+% Blueprint: #Chedva3_Master2026.pdf (Shiri Artstein's Hebrew Chedva 3 Notes)
+%   - Clean centered title page + TOC
+%   - Classic unboxed David Hebrew typography
+%   - Running section header with top rule + centered page number
+%   - Shared numbered הגדרה / משפט / טענה / למה / מסקנה / הערה + הוכחה
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[a4paper, margin=2.3cm, headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\setmainfont{David}
+\setsansfont{Arial}
+\newfontfamily\hebrewfont[Script=Hebrew,Ligatures=TeX]{David}
+\newfontfamily\hebrewfontsf[Script=Hebrew]{Arial}
+\newfontfamily\englishfont{Latin Modern Roman}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{סיכומים בחדו״א 3}
+\newcommand{\courseTerm}{תשפ״ו}
+\newcommand{\authorName}{נערך על ידי פז דיאמונד}
+\newcommand{\universityName}{אוניברסיטת תל אביב}
+
+% --- Running Header & Footer (Exact match to #Chedva3_Master2026.pdf) ---
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small\nouppercase{\leftmark}}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Shiri's Classic Unboxed Environments (shared counter within subsection) ---
+\newcounter{stmt}[subsection]
+\renewcommand{\thestmt}{\thesubsection.\arabic{stmt}}
+
+\newcommand{\newshirienv}[2]{%
+  \newenvironment{#1}[1][]{%
+    \refstepcounter{stmt}%
+    \par\vspace{0.65em}\noindent\textbf{#2 \thestmt%
+    \if\relax\detokenize{##1}\relax.\else\ (##1).\fi}\quad\ignorespaces
+  }{%
+    \par\vspace{0.35em}%
+  }%
+}
+\newshirienv{definition}{הגדרה}
+\newshirienv{theorem}{משפט}
+\newshirienv{lemma}{למה}
+\newshirienv{claim}{טענה}
+\newshirienv{corollary}{מסקנה}
+
+\newenvironment{remark}[1][]{%
+  \refstepcounter{stmt}%
+  \par\vspace{0.55em}\noindent הערה \thestmt%
+  \if\relax\detokenize{#1}\relax.\else\ (#1).\fi\quad\ignorespaces
+}{%
+  \par\vspace{0.35em}
+}
+
+\newenvironment{proof}[1][הוכחה]{%
+  \par\vspace{0.35em}\noindent\textbf{#1.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\square$\par\vspace{0.65em}
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+
+\begin{document}
+
+% --- Centered Title Page (Exact match to #Chedva3_Master2026.pdf) ---
+\thispagestyle{empty}
+\begin{center}
+  \vspace*{5.5cm}
+  {\LARGE \courseTitle}\par\vspace{1.2em}
+  {\Large \courseTerm}\par\vspace{2.2cm}
+  {\normalsize \authorName}\par\vspace{0.35em}
+  {\normalsize \universityName}
+\end{center}
+\newpage
+
+\tableofcontents
+\newpage
+
+% =============================================================================
+\section{המרחב המטרי $\R^n$}
+\subsection{חזרה על חדו״א 2 --- הגדרות וטופולוגיה}
+
+\begin{definition}[נקודת סגור, סגור]
+  יהי $X$ מרחב מטרי. תהי $A \subset X$ ונקודה $x_0 \in X$. נאמר שהיא נקודת סגור של $A$ אם לכל $r > 0$ מתקיים
+  \[
+    B(x_0, r) \cap A \neq \emptyset.
+  \]
+  ונסמן $\overline{A}$ את אוסף כל נקודות הסגור של $A$. מתקיים כמובן $A \subset \overline{A}$.
+\end{definition}
+
+\begin{theorem}
+  יהי $X$ מרחב מטרי. תת קבוצה $A \subset X$ היא סגורה אם ורק אם $A = \overline{A}$.
+\end{theorem}
+
+\begin{proof}
+  נניח ש־$A$ סגורה ותהי $x \in \overline{A}$. נניח בשלילה ש־$x \notin A$, אז $x \in X \setminus A$, ומאחר ש־$X \setminus A$ פתוחה יש כדור שלם $B(x,r) \subset X \setminus A$, ולכן $B(x,r) \cap A = \emptyset$, בסתירה להנחה. כעת נניח ש־$A = \overline{A}$ ונראה ש־$X \setminus A$ פתוחה: לכל $x \notin A$ מתקיים $x \notin \overline{A}$, כלומר קיים $r > 0$ כך ש־$B(x,r) \subset X \setminus A$, כרצוי.
+\end{proof}
+
+\begin{claim}
+  יהי $(X, d)$ מרחב מטרי ופונקציה $f : X \to \R^m$, ונסמן $f = (f_1, \dots, f_m)$. אז $f$ רציפה אם ורק אם $f_i$ רציפה לכל $i = 1, \dots, m$.
+\end{claim}
+
+\begin{remark}
+  שימו לב שתמונה ישרה של קבוצה פתוחה על ידי פונקציה רציפה היא לא בהכרח פתוחה, למשל עבור $f(x) = x^3 - x$ על הקטע $(-1, 1)$.
+\end{remark}
+
+\end{document}

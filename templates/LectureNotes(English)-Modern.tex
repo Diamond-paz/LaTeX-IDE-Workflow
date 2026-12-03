@@ -1,0 +1,209 @@
+%!LW recipe=latexmk (xelatex)
+\documentclass[10.5pt,a4paper]{article}
+
+% =============================================================================
+% Template: LectureNotes(English)-Modern
+% Blueprint: #Tirgul__11.pdf (Modern Typst-inspired TAU ODE Notes)
+%   - Bold geometric sans-serif headings (Segoe UI Bold) + crisp serif body (Georgia)
+%   - Small-caps DEFINITION / STATEMENT / THEOREM / COROLLARY / PROOF blocks
+%   - Section symbol (§) headings, equation numbering (11.1), metadata footer
+%   - Full TikZ + pgfplots 3D surface & 2D vector-field phase-portrait graphs!
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepgfplotslibrary{colormaps}
+\usepackage[a4paper, margin=1.9cm, top=2.4cm, bottom=2.3cm, headheight=26pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{fontspec}
+
+% --- Modern Hybrid Typography (#Tirgul__11: Heavy Sans Headings + Serif Body) ---
+\setmainfont{Georgia}
+\setsansfont{Segoe UI}
+
+% --- Metadata ---
+\newcommand{\lectureNum}{11}
+\newcommand{\courseTitle}{Ordinary Differential Equations}
+\newcommand{\institution}{Tel Aviv University}
+\newcommand{\lectureTitle}{Equilibria and Closed Orbits}
+\newcommand{\lecturerName}{Prof. Shiri Artstein}
+\newcommand{\authorName}{Paz Diamond}
+
+% --- Section & Equation Numbering Matching #Tirgul__11 (11.1, 11.A, ...) ---
+\setcounter{section}{\lectureNum}
+\numberwithin{equation}{section}
+
+% --- Modern Clean Section Heading (§ Title) ---
+\newcommand{\topic}[1]{%
+  \par\vspace{1.05em}\noindent
+  {\sffamily\Large\bfseries \S\ #1}%
+  \par\vspace{0.55em}\noindent\ignorespaces
+}
+
+% --- Running Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\footnotesize\sffamily\textbf{\courseTitle}\\\color{black!65}\institution}
+\rhead{\footnotesize\sffamily\textbf{\today}\\\color{black!65}\lectureNum.\ \lectureTitle. Class Notes}
+\lfoot{\scriptsize\sffamily\color{black!55}\textbf{Lecturer:} \lecturerName\quad$\cdot$\quad\textbf{Notes:} \authorName}
+\rfoot{\scriptsize\sffamily\color{black!65}Page \textbf{\thepage}}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\renewcommand{\footrule}{{\color{black!20}\hrule width\headwidth height\footrulewidth \vskip-\footrulewidth}}
+
+% --- Small-Caps Theorem / Definition / Statement / Problem Environments ---
+\newcounter{itemcnt}[section]
+\renewcommand{\theitemcnt}{\thesection.\Alph{itemcnt}}
+
+\newenvironment{definition}[1][]{%
+  \refstepcounter{itemcnt}%
+  \par\vspace{0.6em}\noindent
+  {\sffamily\bfseries\footnotesize DEFINITION \theitemcnt\if\relax\detokenize{#1}\relax\else\ (\MakeUppercase{#1})\fi.}\ \ignorespaces
+}{\par\vspace{0.45em}}
+
+\newenvironment{statement}[1][]{%
+  \refstepcounter{itemcnt}%
+  \par\vspace{0.6em}\noindent
+  {\sffamily\bfseries\footnotesize STATEMENT \theitemcnt\if\relax\detokenize{#1}\relax\else\ (\MakeUppercase{#1})\fi.}\ \itshape\ignorespaces
+}{\par\vspace{0.45em}}
+
+\newenvironment{theorem}[1][]{%
+  \refstepcounter{itemcnt}%
+  \par\vspace{0.6em}\noindent
+  {\sffamily\bfseries\footnotesize THEOREM \theitemcnt\if\relax\detokenize{#1}\relax\else\ (\MakeUppercase{#1})\fi.}\ \itshape\ignorespaces
+}{\par\vspace{0.45em}}
+
+\newenvironment{corollary}[1][]{%
+  \refstepcounter{itemcnt}%
+  \par\vspace{0.6em}\noindent
+  {\sffamily\bfseries\footnotesize COROLLARY \theitemcnt\if\relax\detokenize{#1}\relax\else\ (\MakeUppercase{#1})\fi.}\ \itshape\ignorespaces
+}{\par\vspace{0.45em}}
+
+\newcounter{probcnt}[section]
+\renewcommand{\theprobcnt}{\thesection.\arabic{probcnt}}
+\newenvironment{problem}{%
+  \refstepcounter{probcnt}%
+  \par\vspace{0.7em}\noindent
+  {\sffamily\bfseries\footnotesize PROBLEM \theprobcnt.}\ \ignorespaces
+}{\par\vspace{0.45em}}
+
+\newenvironment{proof}[1][PROOF]{%
+  \par\vspace{0.4em}\noindent{\sffamily\bfseries\footnotesize #1.}\ \ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.55em}
+}
+
+\newenvironment{solution}{%
+  \par\vspace{0.35em}\noindent{\bfseries Solution.}\ \ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.55em}
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+
+\begin{document}
+
+% --- Heavy Modern Title Banner ---
+\noindent{\sffamily\fontsize{22}{26}\selectfont\bfseries \lectureNum.\ \lectureTitle}\par
+\vspace{0.7em}
+
+Throughout we study an autonomous system
+\begin{equation}
+  \dot{x} = f(x), \qquad x \in U \subseteq \R^n, \qquad f \in C^1(U, \R^n),
+\end{equation}
+and write $\Phi^t$ for its \textit{flow}: the solution with $x(0) = x_0$ is $x(t) = \Phi^t(x_0)$.
+
+\topic{Gradient Systems}
+
+\begin{definition}
+  A system of the form
+  \begin{equation}
+    \dot{x} = -\nabla V(x), \qquad \text{where } V \in C^2(\R^n, \R),
+  \end{equation}
+  is called a \textit{gradient system}, and the function $V$ is its \textit{potential} (or energy).
+\end{definition}
+
+\begin{theorem}[LaSalle's Invariance Principle]
+  Let $U \subset \R^n$ be open and $K \subset U$ be a compact forward-invariant subset. If $V \in C^1(U,\R)$ satisfies $\dot{V}(x) \le 0$ for all $x \in K$, then every $\omega(x_0)$ ($x_0 \in K$) is contained in the largest invariant subset of $E = \{x \in K : \dot{V}(x) = 0\}$.
+\end{theorem}
+
+\begin{problem}
+  Analyse the double-well gradient system for the potential
+  \begin{equation}
+    V(x,y) = \tfrac{1}{4}(x^2 - 1)^2 + \tfrac{1}{2}y^2.
+  \end{equation}
+\end{problem}
+
+\begin{solution}
+  We compute $\nabla V(x,y) = \bigl(x(x^2-1),\, y\bigr)^T$, so the equilibria are $(\pm 1, 0)$ (strict minima, asymptotically stable sinks) and $(0,0)$ (saddle point). Figure~1 illustrates the 3D potential surface alongside the 2D gradient vector field $-\nabla V$.
+
+  \begin{figure}[h!]
+    \centering
+    \begin{minipage}{0.48\linewidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=\linewidth, height=5.4cm,
+          view={32}{38},
+          xlabel={$x$}, ylabel={$y$}, zlabel={$V$},
+          ticks=none,
+          colormap/cool,
+          domain=-1.55:1.55, y domain=-1.2:1.2,
+          samples=26, samples y=22,
+          zmin=0, zmax=1.35
+        ]
+          \addplot3[surf, shader=interp, opacity=0.88] {0.25*(x^2 - 1)^2 + 0.5*y^2};
+          \addplot3[only marks, mark=*, mark size=2.6pt, color=green!65!black] coordinates {(-1,0,0.03) (1,0,0.03)};
+          \addplot3[only marks, mark=*, mark size=2.6pt, color=red!85!black] coordinates {(0,0,0.28)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{minipage}
+    \hfill
+    \begin{minipage}{0.48\linewidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[
+          width=\linewidth, height=5.4cm,
+          view={0}{90},
+          axis lines=middle,
+          xlabel={$x$}, ylabel={$y$},
+          xmin=-1.85, xmax=1.85, ymin=-1.35, ymax=1.35,
+          ticks=none,
+          domain=-1.6:1.6, y domain=-1.15:1.15,
+          samples=11, samples y=9
+        ]
+          \addplot3[
+            blue!55!teal,
+            quiver={
+              u={-(x*(x^2 - 1)) / sqrt((x*(x^2 - 1))^2 + y^2 + 0.08)},
+              v={-y / sqrt((x*(x^2 - 1))^2 + y^2 + 0.08)},
+              scale arrows=0.22
+            },
+            -stealth, line width=0.55pt
+          ] {0};
+          \addplot3[only marks, mark=*, mark size=2.6pt, color=green!60!black] coordinates {(-1,0,0) (1,0,0)};
+          \addplot3[only marks, mark=*, mark size=2.6pt, color=red!85!black] coordinates {(0,0,0)};
+        \end{axis}
+      \end{tikzpicture}
+    \end{minipage}
+    \vspace{0.3em}
+    {\footnotesize\textbf{Figure 1:} The double-well potential $V(x,y) = \tfrac{1}{4}(x^2-1)^2 + \tfrac{1}{2}y^2$. \textbf{Left:} 3D surface showing sinks at $(\pm 1,0)$ (green) and saddle at $(0,0)$ (red). \textbf{Right:} Normalized gradient flow $-\nabla V$.}
+  \end{figure}
+\end{solution}
+
+\end{document}

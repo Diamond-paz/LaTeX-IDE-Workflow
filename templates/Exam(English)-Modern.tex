@@ -1,0 +1,165 @@
+%!LW recipe=xelatex (fast)
+\documentclass[10.5pt,a4paper]{article}
+
+% =============================================================================
+% Template: Exam(English)-Modern
+% Blueprint: #exam_sample.pdf (Modern TAU ODE Final Exam)
+%   - Top running header with Course/Date on left & dotted ID / Examinee digit boxes on right
+%   - Bold modern sans-serif title block + golden practice/notice banner + rules
+%   - Problem pages with point tags [35 points] and faint graph-grid solution writing area
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[a4paper, margin=1.9cm, top=2.9cm, bottom=2.0cm, headheight=42pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{fontspec}
+
+% --- Modern Typography (#exam_sample: Condensed Bold Sans + Crisp Serif Body) ---
+\setmainfont{Georgia}
+\setsansfont{Segoe UI}
+
+% --- Accent Colors ---
+\definecolor{examGoldBg}{HTML}{FCE293}
+\definecolor{examGoldBorder}{HTML}{9E6E0B}
+\definecolor{examGoldText}{HTML}{6B4700}
+\definecolor{examGrid}{HTML}{E5E7EB}
+\definecolor{examBoxBorder}{HTML}{C4C8D0}
+
+% --- Metadata ---
+\newcommand{\examType}{Final Exam}
+\newcommand{\courseName}{Ordinary Differential Equations --- 1}
+\newcommand{\courseNumber}{Course 0366.2103}
+\newcommand{\examDate}{\today}
+\newcommand{\lecturerName}{Prof. Shiri Artstein}
+\newcommand{\taNames}{Course Staff}
+\newcommand{\schoolName}{Tel Aviv University, School of Mathematics}
+\newcommand{\totalPages}{2}
+
+% --- Dotted Digit Boxes Helper (9 boxes for ID, 3 boxes for Examinee No.) ---
+\newcommand{\digitboxes}[1]{%
+  \begin{tikzpicture}[baseline=-0.5ex]
+    \foreach \i in {1,...,#1} {
+      \draw[densely dotted, examBoxBorder, line width=0.55pt] (\i*0.52cm, -0.22cm) rectangle ++(0.44cm, 0.44cm);
+    }
+  \end{tikzpicture}%
+}
+
+% --- Running Header & Footer (Every Page) ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{%
+  \sffamily\footnotesize
+  \textbf{\courseName.}\ \color{black!65}\courseNumber\\[4pt]
+  \color{black}\textbf{\examType.}\ \color{black!65}\examDate
+}
+\rhead{%
+  \sffamily\footnotesize
+  \begin{tabular}{@{}r@{\;\;}l@{}}
+    \digitboxes{9} & \textbf{ID No.} \\[3pt]
+    \digitboxes{3} & \textbf{Seat No.}
+  \end{tabular}%
+}
+\rfoot{\sffamily\footnotesize Page \thepage{} of \totalPages}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% --- Notice Banner ---
+\newcommand{\exambanner}[1]{%
+  \par\vspace{0.6em}\noindent
+  \begin{tikzpicture}
+    \node[
+      draw=examGoldBorder,
+      fill=examGoldBg,
+      rounded corners=3pt,
+      line width=0.65pt,
+      text width=\dimexpr\linewidth-14pt\relax,
+      align=center,
+      inner xsep=6pt,
+      inner ysep=5pt,
+      font=\sffamily\normalsize\bfseries,
+      text=examGoldText
+    ] {#1};
+  \end{tikzpicture}%
+  \par\vspace{0.7em}%
+}
+
+% --- Faint Graph-Grid Answer Area (Matches #exam_sample.pdf Page 2) ---
+\newcommand{\answergrid}[1][15.5cm]{%
+  \par\vspace{0.45em}\noindent
+  {\sffamily\bfseries Write your solution below}\par\vspace{0.35em}\noindent
+  \begin{tikzpicture}
+    \draw[step=0.5cm, examGrid, line width=0.35pt] (0,0) grid (\linewidth, #1);
+  \end{tikzpicture}%
+}
+
+% --- Problem Heading ---
+\newcounter{probnum}
+\newcommand{\examproblem}[2]{%
+  \refstepcounter{probnum}%
+  \par\vspace{0.6em}\noindent
+  {\sffamily\bfseries Problem \theprobnum{} [#1 points].}\ #2\par\vspace{0.35em}%
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\dd}{\,\mathrm{d}}
+
+\begin{document}
+
+% ==================== PAGE 1: COVER & RULES ====================
+\vspace*{0.4cm}
+\begin{center}
+  {\sffamily\Large \examType\par}
+  \vspace{0.45em}
+  {\sffamily\fontsize{22}{26}\selectfont\bfseries \courseName\par}
+  \vspace{0.7em}
+  {\sffamily\small \textbf{Lecturer:} \lecturerName \qquad \textbf{Teaching Assistants:} \taNames\par}
+  \vspace{0.4em}
+  {\sffamily\small\color{black!70} \schoolName\par}
+\end{center}
+
+\vspace{0.8em}
+\noindent{\sffamily\Large\bfseries Exam Instructions --- Rules}\par
+
+\exambanner{SAMPLE EXAM --- for practice and structure reference.}
+
+\noindent\textit{Read all instructions carefully before beginning. Show complete, rigorously justified proofs and computations for every question.}
+
+\begin{itemize}[label=$\blacklozenge$, leftmargin=1.6em, itemsep=0.5em, topsep=0.7em]
+  \item \textbf{Technical Information.} This exam consists of \totalPages{} pages. Write your final solutions directly in the designated areas on this exam paper. Draft booklets will not be graded.
+  \item \textbf{Exam Duration.} 3 (three) hours. No calculators, notes, or electronic devices are permitted.
+  \item \textbf{Grading.} All problems are open-ended and require full mathematical justification.
+\end{itemize}
+
+\vspace{1.2cm}
+\begin{center}
+  {\sffamily\large\bfseries Good luck!}
+\end{center}
+
+\newpage
+
+% ==================== PAGE 2: PROBLEM + GRID WRITING AREA ====================
+\examproblem{35}{Consider the linear system $\dot{x} = Ax$, where $A \in \operatorname{Mat}(n \times n, \R)$ is a constant matrix. Denote by $\varphi(t, x)$ the solution with initial condition $x$ at $t = 0$. Assume that
+\[
+  \lim_{t \to +\infty} |\varphi(t, e_i)| = +\infty \qquad \text{for every } i = 1, \dots, n,
+\]
+where $e_1, \dots, e_n$ is the standard basis of $\R^n$.}
+
+\begin{enumerate}[label=\textbf{(\arabic*)}, leftmargin=2.2em, itemsep=0.35em]
+  \item \textbf{[10 points]} Does it follow that $\lim_{t \to +\infty} |\varphi(t, x)| = +\infty$ for every $x \neq 0$?
+  \item \textbf{[15 points]} Suppose that $0$ is a hyperbolic equilibrium. Show that there exists $x \in \R^n \setminus \{0\}$ such that $\lim_{t \to -\infty} |\varphi(t, x)| = 0$.
+  \item \textbf{[10 points]} Does the conclusion of part (2) still hold when $0$ is \emph{not} hyperbolic?
+\end{enumerate}
+
+\answergrid[13.5cm]
+
+\end{document}

@@ -1,0 +1,105 @@
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: Homework(English)-Classic
+% Style: Clean unboxed academic homework (bold Problem + italic Solution)
+% Engine: pdfLaTeX (default)
+% =============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[a4paper, margin=1in, headheight=14pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{Linear Algebra 2}
+\newcommand{\hwSubtitle}{Homework 1}
+\newcommand{\studentName}{Paz Diamond}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\courseTitle}
+\rhead{\hwSubtitle\ --- \studentName}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Classic Unboxed Problem & Solution ---
+\newcounter{problem}
+\newenvironment{problem}[1][]{%
+  \refstepcounter{problem}%
+  \par\vspace{1.1em}\noindent\textbf{Problem \theproblem%
+  \if\relax\detokenize{#1}\relax.\else\ (#1).\fi}\quad\ignorespaces
+}{%
+  \par\vspace{0.5em}
+}
+
+\newenvironment{solution}{%
+  \par\noindent\textit{Solution.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.8em}
+}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{claim}[theorem]{Claim}
+\newenvironment{proof}[1][Proof]{\par\noindent\textit{#1.}\quad\ignorespaces}{\par\nopagebreak\hfill$\square$\par\vspace{0.6em}}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\pdv}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\grad}{\nabla}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries \courseTitle\ --- \hwSubtitle}\par\vspace{0.4em}
+  {\large \studentName}\par\vspace{0.2em}
+  {\normalsize \today}
+\end{center}
+\vspace{0.4em}
+\hrule
+\vspace{0.8em}
+
+\begin{problem}[Trace of a Matrix Derivative]
+  Let $f : M_{n\times n}(\R) \to \R$ be defined by $f(A) = \det(A)$. Prove that $f$ is differentiable at the identity matrix $I$ and that $D_I f(A) = \operatorname{tr}(A)$ for every $A \in M_{n\times n}(\R)$.
+\end{problem}
+
+\begin{solution}
+  Consider the characteristic polynomial $p_A(\lambda) = \det(A - \lambda I)$. Expanding $\det(I + \eps A)$ in powers of $\eps$ gives
+  \[
+    \det(I + \eps A) = 1 + \eps \operatorname{tr}(A) + O(\eps^2).
+  \]
+  Hence,
+  \[
+    D_I f(A) = \lim_{\eps \to 0} \frac{\det(I + \eps A) - \det(I)}{\eps} = \operatorname{tr}(A).
+  \]
+\end{solution}
+
+\begin{problem}
+  Show that if $T : V \to V$ is a self-adjoint operator on a finite-dimensional inner product space, then all eigenvalues of $T$ are real.
+\end{problem}
+
+\begin{solution}
+  Suppose $Tv = \lambda v$ with $v \neq 0$. Then
+  \begin{align*}
+    \lambda \inner{v}{v} &= \inner{\lambda v}{v} = \inner{Tv}{v} \\
+                         &= \inner{v}{Tv} = \inner{v}{\lambda v} = \overline{\lambda}\inner{v}{v}.
+  \end{align*}
+  Since $\inner{v}{v} > 0$, we conclude $\lambda = \overline{\lambda}$, so $\lambda \in \R$.
+\end{solution}
+
+\end{document}

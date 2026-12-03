@@ -1,0 +1,111 @@
+%!LW recipe=xelatex (fast)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: Summary(Hebrew)
+% Blueprint: #רשימת משפטים-שירה.pdf
+%   - Clean centered title + date
+%   - Bold numbered Hebrew sections
+%   - Dense, scannable exam-review list of theorems/definitions/claims/lemmas
+%     sharing one per-section counter (הגדרה 1.1, טענה 1.2, למה 1.3, ...)
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[a4paper, margin=2.1cm]{geometry}
+
+% --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\setmainfont{David}
+\setsansfont{Arial}
+\newfontfamily\hebrewfont[Script=Hebrew,Ligatures=TeX]{David}
+\newfontfamily\hebrewfontsf[Script=Hebrew]{Arial}
+\newfontfamily\englishfont{Latin Modern Roman}
+
+% --- Metadata ---
+\newcommand{\docTitle}{משפטים בחדו״א 3}
+
+% --- Dense Per-Section Theorem-List Environments (Exact match to #רשימת משפטים-שירה.pdf) ---
+\newcounter{thmitem}[section]
+\renewcommand{\thethmitem}{\thesection.\arabic{thmitem}}
+
+\newcommand{\newlistenv}[2]{%
+  \newenvironment{#1}[1][]{%
+    \refstepcounter{thmitem}%
+    \par\vspace{0.42em}\noindent\textbf{#2 \thethmitem%
+    \if\relax\detokenize{##1}\relax\else\ (##1)\fi}\quad\ignorespaces
+  }{%
+    \par\vspace{0.12em}%
+  }%
+}
+\newlistenv{definition}{הגדרה}
+\newlistenv{claim}{טענה}
+\newlistenv{lemma}{למה}
+\newlistenv{theorem}{משפט}
+\newlistenv{corollary}{מסקנה}
+\newlistenv{remark}{הערה}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\DeclareMathOperator{\tr}{tr}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries \docTitle}\par\vspace{0.6em}
+  {\normalsize \today}
+\end{center}
+\vspace{0.6em}
+
+% =============================================================================
+\section{חזרה על חדו״א 2 וליניארית 2}
+
+\begin{definition}
+  נגדיר את הנורמה האופרטורית להיות $\norm{A}_{\mathrm{op}} = \sup_{\norm{x}_2 = 1} \norm{Ax}_2$, ואת \textbf{נורמת הילברט־שמידט} להיות $\norm{A}_{\mathrm{HS}} = \sqrt{\sum a_{ij}^2} = \sqrt{\tr(A^t A)}$.
+\end{definition}
+
+\begin{claim}
+  לכל $A \in L(\R^n, \R^m)$ מתקיים $\norm{A}_{\mathrm{op}} \le \norm{A}_{\mathrm{HS}}$.
+\end{claim}
+
+\begin{claim}
+  לכל $A \in L(\R^n, \R^m)$ ו־$x \in \R^n$ מתקיים $\norm{Ax}_2 \le \norm{A}_{\mathrm{op}} \cdot \norm{x}_2$.
+\end{claim}
+
+\begin{lemma}
+  ב־$\R^n$ מתקיים $\norm{z}_2 \le \norm{z}_1 \le \sqrt{n}\norm{z}_2$ וגם $\norm{z}_\infty \le \norm{z}_2 \le \sqrt{n}\norm{z}_\infty$; בפרט כל הנורמות ב־$\R^n$ שקולות.
+\end{lemma}
+
+\begin{theorem}
+  תהי $A \subseteq \R^n$ קבוצה סגורה וחסומה ותהי $f : A \to \R^m$ רציפה וחד־חד־ערכית. אזי $B = f(A)$ היא סגורה וחסומה וההופכית $f^{-1} : B \to A$ רציפה.
+\end{theorem}
+
+% =============================================================================
+\section{נגזרות בהרבה משתנים}
+
+\begin{definition}
+  תהי $A \subseteq \R^n$ פתוחה, $x_0 \in A$ ו־$f : A \to \R^m$. נאמר ש־$f$ \textbf{דיפרנציאבילית} ב־$x_0$ אם קיימת העתקה ליניארית $A \in L(\R^n, \R^m)$ כך ש־$f(x) = f(x_0) + A(x - x_0) + o(\norm{x - x_0})$, ונסמן אותה $D_f(x_0)$.
+\end{definition}
+
+\begin{corollary}
+  תהי $A \subseteq \R^n$ פתוחה, $x_0 \in A$ ו־$f : A \to \R^m$ דיפרנציאבילית ב־$x_0$. אזי העמודה ה־$i$ של $D_f(x_0)$ היא $\frac{\partial f}{\partial x_i}(x_0)$, ו־$D_f(x_0)$ יחידה.
+\end{corollary}
+
+\begin{remark}
+  אם $f : A \to \R$ דיפרנציאבילית ב־$x_0$ ו־$x_0$ נקודת אקסטרימום מקומי, אזי $\nabla f(x_0) = 0$.
+\end{remark}
+
+\end{document}

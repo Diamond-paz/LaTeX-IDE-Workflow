@@ -1,0 +1,221 @@
+%!LW recipe=xelatex (fast)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: Homework(English)-MiddleEarth
+% Style:
+%   - ALL prose in crisp regular Aniron (lighter ink & balanced size)
+%   - ONLY Headlines, Problem titles & Solution. in Bold Aniron
+%   - ALL math in calligraphic AMS Euler (eulervm — matching $Task 9 & $Task 13)
+%   - ALL italic text (\textit / \emph) in compact Elvish Ring NFI handwriting
+%   - \gold{...} command marks any text (upright, bold, or Elvish) in rune gold!
+%   - Boxes:
+%       * `question`: strokeless parchment card + gold-stroked white title pill
+%       * `questionwhite` / `notebox`: crisp white card with rune-gold stroke
+%   - Each `solution` starts with rune-gold `Solution.` and ends with a DIFFERENT
+%     Angerthas of Moria rune (60 unique runes: your custom 1-10 first, then rest)
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{eulervm}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[a4paper, margin=1in, headheight=18pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage[no-math]{fontspec}
+
+% --- Middle-earth Parchment & Rune-Gold Palette ---
+\definecolor{shireBody}{HTML}{4A3F34}      % Softer ink for regular Aniron body
+\definecolor{shireBold}{HTML}{1C140C}      % Deep rich ink for Bold headings/titles
+\definecolor{goldRule}{HTML}{8C6D3F}       % Warm antique gold (runes, Solution., \gold{})
+\definecolor{parchmentTint}{HTML}{F5EFE2}  % Soft parchment card fill
+
+% --- Mark any text (regular, bold, or Elvish italic) in Rune Gold ---
+\newcommand{\gold}[1]{{\color{goldRule}#1}}
+
+% --- Middle-earth Typography (portable family names; install fonts/ first!) ---
+\setmainfont[
+  ItalicFont={Elvish Ring NFI},
+  BoldItalicFont={Elvish Ring NFI},
+  Scale=0.79,
+  BoldFeatures={FakeBold=0.85},
+  ItalicFeatures={Scale=0.96},
+  BoldItalicFeatures={Scale=0.96}
+]{Aniron}
+
+% Dedicated Angerthas of Moria Runes font (60 distinct runes!)
+\newfontfamily\moriafont[
+  Scale=1.32
+]{Angerthas}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{Calculus of the Third Age}
+\newcommand{\hwSubtitle}{Scroll I}
+\newcommand{\studentName}{Paz Diamond}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\footnotesize\color{goldRule}\hwSubtitle}
+\rhead{\footnotesize\color{goldRule}\courseTitle}
+\cfoot{\footnotesize\color{goldRule}\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{{\color{goldRule}\hrule width\headwidth height\headrulewidth \vskip-\headrulewidth}}
+
+% --- Ornamental Divider ---
+\newcommand{\shireRule}{%
+  \par\vspace{0.35em}\noindent
+  {\color{goldRule}\rule{\linewidth}{0.7pt}}%
+  \par\vspace{0.6em}%
+}
+
+% --- Auto-Cycling Angerthas of Moria Rune QED ---
+% 1..10: Your exact custom priority order from the chart
+% 11..60: Every remaining rune on the Angerthas of Moria chart in column order
+\newcounter{moriacnt}
+\newcommand{\nextmoriarune}{%
+  \stepcounter{moriacnt}%
+  \ifnum\value{moriacnt}>60 \setcounter{moriacnt}{1}\fi
+  {\moriafont\color{goldRule}%
+    \ifcase\value{moriacnt}\or
+      z\or W\or U\or \char47\or D\or \char"EB\or E\or \char62\or G\or \char91\or
+      p\or b\or f\or v\or m\or M\or t\or d\or \char"FE\or \char"F0\or
+      r\or C\or j\or S\or Z\or k\or g\or K\or n\or q\or
+      Q\or \char61\or \char63\or J\or R\or l\or L\or h\or s\or N\or
+      \char92\or \char93\or i\or y\or Y\or u\or w\or \char"FC\or e\or a\or
+      A\or o\or O\or \char"F6\or \char126\or \char123\or P\or T\or \char124\or \char38\fi}%
+}
+
+% --- Middle-earth Quest Cards (Pure TikZ) ---
+%   * Filled parchment box (`question`): NO outer stroke, gold-stroked white title pill
+%   * White box (`questionwhite`, `notebox`): gold outer stroke matching runes color,
+%     gold-stroked white title pill
+\newcounter{qcnt}
+\makeatletter
+\newsavebox{\lotr@box}
+\newcommand{\lotr@title}{}
+\newcommand{\lotr@bg}{parchmentTint}
+\newcommand{\lotr@bd}{none}
+
+\newenvironment{lotr@card}[3]{%
+  \def\lotr@title{#1}%
+  \def\lotr@bg{#2}%
+  \def\lotr@bd{#3}%
+  \par\vspace{1.2em}\noindent
+  \begin{lrbox}{\lotr@box}%
+  \begin{minipage}{\dimexpr\linewidth-22pt\relax}%
+  \vspace{5pt}%
+}{%
+  \vspace{2pt}%
+  \end{minipage}%
+  \end{lrbox}%
+  \begin{tikzpicture}
+    \node[
+      draw=\lotr@bd,
+      fill=\lotr@bg,
+      rounded corners=3pt,
+      line width=0.65pt,
+      inner xsep=10.5pt,
+      inner ysep=8.5pt
+    ] (box) {\usebox{\lotr@box}};
+    \node[
+      draw=goldRule!75,
+      fill=white,
+      rounded corners=2pt,
+      line width=0.48pt,
+      inner xsep=6pt,
+      inner ysep=2.2pt,
+      anchor=west,
+      font=\small\bfseries,
+      text=shireBold
+    ] at ([xshift=8pt]box.north west) {\lotr@title};
+  \end{tikzpicture}%
+  \par\vspace{0.55em}%
+}
+
+% Primary Question Box (Filled parchment, NO outer stroke, gold-stroked title pill)
+\newenvironment{question}[1][]{%
+  \refstepcounter{qcnt}%
+  \begin{lotr@card}{Problem \Roman{qcnt}\if\relax\detokenize{#1}\relax\else:\ #1\fi}{parchmentTint}{none}%
+}{\end{lotr@card}}
+
+% White Question Box (White fill, rune-gold outer stroke, gold-stroked title pill)
+\newenvironment{questionwhite}[1][]{%
+  \refstepcounter{qcnt}%
+  \begin{lotr@card}{Problem \Roman{qcnt}\if\relax\detokenize{#1}\relax\else:\ #1\fi}{white}{goldRule}%
+}{\end{lotr@card}}
+
+% Unnumbered White Note / Recall Box (White fill, rune-gold outer stroke)
+\newenvironment{notebox}[1][Lore Note]{%
+  \begin{lotr@card}{#1}{white}{goldRule}%
+}{\end{lotr@card}}
+\makeatother
+
+% --- Solution Environment (Starts with Rune-Gold Solution. + Ends with Moria Rune!) ---
+\newenvironment{solution}{%
+  \par\noindent{\small\bfseries\color{goldRule} Solution.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill\nextmoriarune\par\vspace{0.85em}
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+
+\begin{document}
+\color{shireBody}
+
+\begin{center}
+  {\Large\bfseries\color{shireBold} \courseTitle}\par\vspace{0.55em}
+  {\normalsize\bfseries\color{goldRule} \hwSubtitle}\par\vspace{0.5em}
+  {\normalsize Inscribed by \gold{\studentName}\quad$\cdot$\quad \today}\par\vspace{0.35em}
+  {\normalsize\itshape One integral to rule them all}
+\end{center}
+\shireRule
+
+\begin{question}[The Spherical Jacobian]
+  Let $\Phi(r,\theta,\varphi) = (r\sin\varphi\cos\theta,\, r\sin\varphi\sin\theta,\, r\cos\varphi)$ be the spherical chart on $\R^3$. Compute $\abs{\det D_\Phi(r,\theta,\varphi)}$ and evaluate
+  \[
+    \iiint_{B_R} (x^2 + y^2 + z^2)\dd x \dd y \dd z.
+  \]
+\end{question}
+
+\begin{solution}
+  Computing the determinant along the third row yields $\det D_\Phi(r,\theta,\varphi) = -r^2\sin\varphi$, so $\abs{\det D_\Phi} = r^2\sin\varphi$. By \gold{\emph{change of variables}},
+  \begin{align*}
+    \iiint_{B_R} (x^2 + y^2 + z^2)\dd x\dd y\dd z
+      &= \int_0^{2\pi}\int_0^\pi\int_0^R r^4 \sin\varphi \dd r\dd\varphi\dd\theta = \frac{4\pi}{5} R^5.
+  \end{align*}
+\end{solution}
+
+\begin{questionwhite}[The Gaussian Integral]
+  Show that the Gaussian integral satisfies $\displaystyle\int_{-\infty}^{\infty} e^{-x^2}\dd x = \sqrt{\pi}$.
+\end{questionwhite}
+
+\begin{solution}
+  Let $I = \int_{-\infty}^{\infty} e^{-x^2}\dd x$. By \emph{Fubini and polar coordinates},
+  \[
+    I^2 = \iint_{\R^2} e^{-(x^2+y^2)}\dd x\dd y = \int_0^{2\pi}\int_0^{\infty} e^{-r^2} r\dd r\dd\theta = \pi,
+  \]
+  and since $I > 0$, it follows that \gold{$I = \sqrt{\pi}$}.
+\end{solution}
+
+\begin{question}[Lagrange Multipliers]
+  Find the critical points of $f(x,y) = y$ subject to the constraint $F(x,y) = x^4 + 2xy + y^2 - 1 = 0$.
+\end{question}
+
+\begin{solution}
+  Setting $\nabla f = \lambda \nabla F$ yields $(0, 1) = \lambda(4x^3 + 2y,\, 2x + 2y)$, hence $\lambda \neq 0$ and $y = -2x^3$. Substituting into $F(x,y) = 0$ gives the \gold{extremal points} along the curve.
+\end{solution}
+
+\end{document}

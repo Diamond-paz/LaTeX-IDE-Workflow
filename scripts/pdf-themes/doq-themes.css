@@ -1,0 +1,300 @@
+/* ==========================================================================
+   doqment-style Live PDF Viewer Theme Switcher for LaTeX Workshop (PDF.js)
+   - Preserves ALL PDF colors, box fills, parchment tints, and graph shading
+     via GPU-accelerated SVG <feColorMatrix> filters (0 ms instant switching!)
+   - 100% CSP-safe (zero inline styles)
+   - 6 Themes: Original | Nord Light | Firefox Sepia | Nord Dark | Obsidian | Pure B&W
+   ========================================================================== */
+
+/* Silence flashy red SyncTeX rectangle on rebuild */
+#synctex-indicator,
+.synctex-indicator-rect {
+  display: none !important;
+  opacity: 0 !important;
+}
+
+/* Hidden SVG filter definitions container (zero inline styles) */
+.doq-svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Apply GPU color-preserving SVG filter to rendered PDF pages, thumbnails,
+   AND LaTeX Workshop's reload snapshot overlay (.page-loading-mask img)
+   so Ctrl+S rebuilds never flash an unfiltered white glitch overlay! */
+.page-loading-mask {
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+
+html[data-doq-theme="original"] .pdfViewer .page .canvasWrapper,
+html[data-doq-theme="original"] .thumbnailImage,
+html[data-doq-theme="original"] .page-loading-mask img {
+  filter: none;
+}
+
+html[data-doq-theme="nord-light"] .pdfViewer .page .canvasWrapper,
+html[data-doq-theme="nord-light"] .thumbnailImage,
+html[data-doq-theme="nord-light"] .page-loading-mask img {
+  filter: url(#doq-filter-nord-light);
+}
+
+html[data-doq-theme="firefox-sepia"] .pdfViewer .page .canvasWrapper,
+html[data-doq-theme="firefox-sepia"] .thumbnailImage,
+html[data-doq-theme="firefox-sepia"] .page-loading-mask img {
+  filter: url(#doq-filter-firefox-sepia);
+}
+
+html[data-doq-theme="nord-dark"] .pdfViewer .page .canvasWrapper,
+html[data-doq-theme="nord-dark"] .thumbnailImage,
+html[data-doq-theme="nord-dark"] .page-loading-mask img {
+  filter: url(#doq-filter-nord-dark);
+}
+
+html[data-doq-theme="midnight-dark"] .pdfViewer .page .canvasWrapper,
+html[data-doq-theme="midnight-dark"] .thumbnailImage,
+html[data-doq-theme="midnight-dark"] .page-loading-mask img {
+  filter: url(#doq-filter-midnight-dark);
+}
+
+html[data-doq-theme="inverted-bw"] .pdfViewer .page .canvasWrapper,
+html[data-doq-theme="inverted-bw"] .thumbnailImage,
+html[data-doq-theme="inverted-bw"] .page-loading-mask img {
+  filter: url(#doq-filter-inverted-bw);
+}
+
+/* Viewer surround, page background fallback & page border per theme */
+html[data-doq-theme="original"] #viewerContainer {
+  background-color: #2a2a2e !important;
+}
+html[data-doq-theme="original"] .pdfViewer .page {
+  background-color: #ffffff !important;
+  border-color: #cccccc !important;
+}
+
+html[data-doq-theme="nord-light"] #viewerContainer {
+  background-color: #2e3440 !important;
+}
+html[data-doq-theme="nord-light"] .pdfViewer .page {
+  background-color: #eceff4 !important;
+  border-color: #b8c2d1 !important;
+}
+
+html[data-doq-theme="firefox-sepia"] #viewerContainer {
+  background-color: #2b2620 !important;
+}
+html[data-doq-theme="firefox-sepia"] .pdfViewer .page {
+  background-color: #f4ecd8 !important;
+  border-color: #cbbfa4 !important;
+}
+
+html[data-doq-theme="nord-dark"] #viewerContainer {
+  background-color: #242933 !important;
+}
+html[data-doq-theme="nord-dark"] .pdfViewer .page {
+  background-color: #2e3440 !important;
+  border-color: #4c566a !important;
+}
+
+html[data-doq-theme="midnight-dark"] #viewerContainer {
+  background-color: #111317 !important;
+}
+html[data-doq-theme="midnight-dark"] .pdfViewer .page {
+  background-color: #181a1f !important;
+  border-color: #2d323c !important;
+}
+
+html[data-doq-theme="inverted-bw"] #viewerContainer {
+  background-color: #000000 !important;
+}
+html[data-doq-theme="inverted-bw"] .pdfViewer .page {
+  background-color: #000000 !important;
+  border-color: #2a2a2a !important;
+}
+
+/* Toolbar container & icon button */
+#doqThemeContainer {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+}
+
+/* Suppress PDF.js .toolbarButton::before mask pseudo-element (fixes gray cube bug) */
+#doqThemeButton::before,
+#doqThemeButton::after {
+  display: none !important;
+  content: none !important;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
+  background: none !important;
+}
+
+#doqThemeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0;
+  margin: 0 2px;
+  border: none;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--toolbar-icon-bg-color, #d8dee9);
+  cursor: pointer;
+}
+
+#doqThemeButton:hover,
+#doqThemeButton.toggled {
+  background-color: var(--button-hover-color, rgba(255, 255, 255, 0.14));
+}
+
+#doqThemeButton svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Floating popover (opens on hover or click) */
+#doqThemePopover {
+  position: absolute;
+  top: 30px;
+  right: 0;
+  z-index: 99999;
+  min-width: 226px;
+  padding: 11px 12px 9px;
+  border-radius: 8px;
+  background: #23262e;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.48);
+  color: #e5e9f0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  user-select: none;
+}
+
+/* Invisible top hover-bridge so cursor moves seamlessly from icon to popover */
+#doqThemePopover::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 0;
+  right: 0;
+  height: 10px;
+}
+
+#doqThemePopover[hidden] {
+  display: none !important;
+}
+
+.doq-swatches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.doq-swatch {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.doq-swatch:hover {
+  transform: scale(1.13);
+  border-color: #88c0d0;
+}
+
+.doq-swatch.active {
+  border-color: #88c0d0;
+  box-shadow: 0 0 0 2px rgba(136, 192, 208, 0.4);
+}
+
+.doq-swatch svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.doq-swatch.active svg {
+  opacity: 1;
+}
+
+/* Swatch colors (light -> dark) */
+.doq-swatch[data-theme="original"] {
+  background-color: #ffffff;
+}
+.doq-swatch[data-theme="original"] svg {
+  stroke: #111111;
+}
+
+.doq-swatch[data-theme="nord-light"] {
+  background-color: #eceff4;
+  border-color: #81a1c1;
+}
+.doq-swatch[data-theme="nord-light"] svg {
+  stroke: #3b4252;
+}
+
+.doq-swatch[data-theme="firefox-sepia"] {
+  background-color: #f4ecd8;
+}
+.doq-swatch[data-theme="firefox-sepia"] svg {
+  stroke: #5b4636;
+}
+
+.doq-swatch[data-theme="nord-dark"] {
+  background-color: #2e3440;
+}
+.doq-swatch[data-theme="nord-dark"] svg {
+  stroke: #d8dee9;
+}
+
+.doq-swatch[data-theme="midnight-dark"] {
+  background-color: #181a1f;
+  border-color: #4c566a;
+}
+.doq-swatch[data-theme="midnight-dark"] svg {
+  stroke: #d0d5df;
+}
+
+.doq-swatch[data-theme="inverted-bw"] {
+  background-color: #000000;
+  border-color: #ffffff;
+}
+.doq-swatch[data-theme="inverted-bw"] svg {
+  stroke: #ffffff;
+}
+
+.doq-theme-label {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: #d8dee9;
+}

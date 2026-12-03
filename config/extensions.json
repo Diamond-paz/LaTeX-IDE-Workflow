@@ -1,0 +1,30 @@
+{
+  "required": [
+    {
+      "id": "james-yu.latex-workshop",
+      "name": "LaTeX Workshop",
+      "purpose": "Compilation recipes, auto-build on save, PDF.js preview, bidirectional SyncTeX, environment wrapping, aux cleanup"
+    }
+  ],
+  "recommendedThemes": [
+    {
+      "id": "ginfuru.ginfuru-better-solarized-dark-theme",
+      "name": "Better Solarized / Better Selenized",
+      "themeName": "Better Selenized Light",
+      "purpose": "Preferred Light Mode IDE theme (pairs automatically with Nord Light PDF theme on Ctrl+Alt+T)"
+    },
+    {
+      "id": "catppuccin.catppuccin-vsc",
+      "name": "Catppuccin for VS Code",
+      "themeName": "Catppuccin Macchiato",
+      "purpose": "Preferred Dark Mode IDE theme (pairs automatically with Nord Dark PDF theme on Ctrl+Alt+T)"
+    }
+  ],
+  "optionalUpgrades": [
+    {
+      "id": "Oskar-Idland.HyperSnipsV2",
+      "name": "HyperSnips V2",
+      "purpose": "Optional Level-4 upgrade for math-context auto-expanding snippets (e.g., RR -> \\mathbb{R})"
+    }
+  ]
+}

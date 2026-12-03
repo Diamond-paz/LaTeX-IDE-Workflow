@@ -1,0 +1,176 @@
+%!LW recipe=xelatex (fast)
+\documentclass[10.5pt,a4paper]{article}
+
+% =============================================================================
+% Template: Exam(Hebrew)-Modern
+% Blueprint: #exam_sample.pdf in Hebrew RTL
+%   - Top running header with Course/Date on left & dotted מס׳ ת.ז. / מס׳ נבחן/ת boxes on right
+%   - Bold modern Segoe UI title block + golden banner + rules
+%   - Problem pages with point tags [35 נקודות] and faint graph-grid answer area
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[a4paper, margin=1.9cm, top=2.9cm, bottom=2.0cm, headheight=42pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\setmainfont{Segoe UI}
+\setsansfont{Segoe UI}
+\newfontfamily\hebrewfont[Script=Hebrew]{Segoe UI}
+\newfontfamily\hebrewfontsf[Script=Hebrew]{Segoe UI}
+\newfontfamily\englishfont{Segoe UI}
+
+% --- Accent Colors ---
+\definecolor{examGoldBg}{HTML}{FCE293}
+\definecolor{examGoldBorder}{HTML}{9E6E0B}
+\definecolor{examGoldText}{HTML}{6B4700}
+\definecolor{examGrid}{HTML}{E5E7EB}
+\definecolor{examBoxBorder}{HTML}{C4C8D0}
+
+% --- Metadata ---
+\newcommand{\examType}{בחינה סופית}
+\newcommand{\courseName}{משוואות דיפרנציאליות רגילות — 1}
+\newcommand{\courseNumber}{קורס 0366.2103}
+\newcommand{\examDate}{\today}
+\newcommand{\lecturerName}{פרופ׳ שירי ארטשטיין}
+\newcommand{\taNames}{צוות התרגול}
+\newcommand{\schoolName}{אוניברסיטת תל־אביב, בית הספר למדעי המתמטיקה}
+\newcommand{\totalPages}{2}
+
+% --- Dotted Digit Boxes Helper (LTR-wrapped for TikZ) ---
+\newcommand{\digitboxes}[1]{%
+  \begin{LTR}%
+  \begin{tikzpicture}[baseline=-0.5ex]
+    \foreach \i in {1,...,#1} {
+      \draw[densely dotted, examBoxBorder, line width=0.55pt] (\i*0.50cm, -0.22cm) rectangle ++(0.42cm, 0.42cm);
+    }
+  \end{tikzpicture}%
+  \end{LTR}%
+}
+
+% --- Running Header & Footer (Every Page) ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{%
+  \footnotesize
+  \textbf{\courseName.}\ \color{black!65}\courseNumber\\[4pt]
+  \color{black}\textbf{\examType.}\ \color{black!65}\examDate
+}
+\rhead{%
+  \footnotesize
+  \begin{tabular}{@{}l@{\;\;}r@{}}
+    \textbf{מס׳ ת.ז.} & \digitboxes{9} \\[3pt]
+    \textbf{מס׳ נבחן/ת} & \digitboxes{3}
+  \end{tabular}%
+}
+\lfoot{\footnotesize עמוד \thepage{} מתוך \totalPages}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% --- Notice Banner ---
+\newcommand{\exambanner}[1]{%
+  \par\vspace{0.6em}\noindent
+  \begin{LTR}%
+  \begin{tikzpicture}
+    \node[
+      draw=examGoldBorder,
+      fill=examGoldBg,
+      rounded corners=3pt,
+      line width=0.65pt,
+      text width=\dimexpr\linewidth-14pt\relax,
+      align=center,
+      inner xsep=6pt,
+      inner ysep=5pt,
+      font=\normalsize\bfseries,
+      text=examGoldText
+    ] {\texthebrew{#1}};
+  \end{tikzpicture}%
+  \end{LTR}%
+  \par\vspace{0.7em}%
+}
+
+% --- Faint Graph-Grid Answer Area ---
+\newcommand{\answergrid}[1][13.5cm]{%
+  \par\vspace{0.45em}\noindent
+  {\bfseries כתבו את פתרונכם להלן}\par\vspace{0.35em}\noindent
+  \begin{LTR}%
+  \begin{tikzpicture}
+    \draw[step=0.5cm, examGrid, line width=0.35pt] (0,0) grid (\linewidth, #1);
+  \end{tikzpicture}%
+  \end{LTR}%
+}
+
+% --- Problem Heading ---
+\newcounter{probnum}
+\newcommand{\examproblem}[2]{%
+  \refstepcounter{probnum}%
+  \par\vspace{0.6em}\noindent
+  {\bfseries שאלה \theprobnum{} [#1 נקודות].}\ #2\par\vspace{0.35em}%
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\dd}{\,\mathrm{d}}
+
+\begin{document}
+
+% ==================== PAGE 1: COVER & RULES ====================
+\vspace*{0.4cm}
+\begin{center}
+  {\Large \examType\par}
+  \vspace{0.45em}
+  {\fontsize{21}{25}\selectfont\bfseries \courseName\par}
+  \vspace{0.7em}
+  {\small \textbf{מרצה:} \lecturerName \qquad \textbf{מתרגלים:} \taNames\par}
+  \vspace{0.4em}
+  {\small\color{black!70} \schoolName\par}
+\end{center}
+
+\vspace{0.8em}
+\noindent{\Large\bfseries בחינה לדוגמה --- הנחיות}\par
+
+\exambanner{בחינה לדוגמה --- לתרגול והמחשת המבנה בלבד.}
+
+\noindent קראו היטב את כל ההנחיות לפני תחילת הבחינה. יש לנמק כל טענה וחישוב באופן מלא ומדויק.
+
+\begin{itemize}[label=$\blacklozenge$, leftmargin=1.6em, itemsep=0.5em, topsep=0.7em]
+  \item \textbf{מידע טכני.} טופס הבחינה כולל \totalPages{} עמודים. יש לרשום את הפתרונות הסופיים על גבי טופס הבחינה בלבד; מחברות הטיוטה לא ייבדקו.
+  \item \textbf{משך הבחינה.} 3 (שלוש) שעות. אין להשתמש בחומר עזר או במחשבון.
+  \item \textbf{מבנה וניקוד.} כל השאלות פתוחות ודורשות הוכחה או הסבר מנומק ומלא.
+\end{itemize}
+
+\vspace{1.2cm}
+\begin{center}
+  {\large\bfseries בהצלחה!}
+\end{center}
+
+\newpage
+
+% ==================== PAGE 2: PROBLEM + GRID WRITING AREA ====================
+\examproblem{35}{נתבונן במערכת הלינארית $\dot{x} = Ax$, כאשר $A \in \operatorname{Mat}(n \times n, \R)$ מטריצה קבועה. נסמן ב־$\varphi(t, x)$ את הפתרון עם תנאי ההתחלה $x$ בזמן $t = 0$. נניח כי
+\[
+  \lim_{t \to +\infty} |\varphi(t, e_i)| = +\infty \qquad \text{לכל } i = 1, \dots, n,
+\]
+כאשר $e_1, \dots, e_n$ הוא הבסיס הסטנדרטי של $\R^n$.}
+
+\begin{enumerate}[label=\textbf{(\arabic*)}, leftmargin=2.2em, itemsep=0.35em]
+  \item \textbf{[10 נקודות]} האם נובע ש־$\lim_{t \to +\infty} |\varphi(t, x)| = +\infty$ לכל $x \neq 0$?
+  \item \textbf{[15 נקודות]} נניח ש־$0$ היא נקודת שיווי משקל היפרבולית. הוכיחו שקיים $x \in \R^n \setminus \{0\}$ כך ש־$\lim_{t \to -\infty} |\varphi(t, x)| = 0$.
+  \item \textbf{[10 נקודות]} האם המסקנה בסעיף (2) נותרת נכונה כאשר $0$ \textbf{אינה} היפרבולית?
+\end{enumerate}
+
+\answergrid[13.5cm]
+
+\end{document}

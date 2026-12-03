@@ -1,0 +1,24 @@
+# All 19 LaTeX packages used across the 21 templates in templates/*.tex
+# With MiKTeX AutoInstall=1, these install automatically on first compile.
+# To pre-install all of them manually via MiKTeX CLI:
+#   Get-Content config/miktex-packages.txt | Where-Object { $_ -and $_ -notmatch '^#' } | ForEach-Object { mpm --install=$_ }
+
+amsmath
+amssymb
+array
+booktabs
+enumitem
+eulervm
+fancyhdr
+fontenc
+fontspec
+geometry
+inputenc
+lmodern
+mathtools
+multicol
+pgfplots
+polyglossia
+tcolorbox
+tikz
+xcolor

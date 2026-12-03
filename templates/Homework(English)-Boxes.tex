@@ -1,0 +1,167 @@
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: Homework(English)-Boxes
+% Blueprint: Refined floating-tab boxes (Shiri ODE / Formula-sheet style)
+%   - Primary `question`: darker gray rounded box + floating white title pill
+%   - Optional `questionwhite` / `notebox`: crisp white rounded box + floating pill
+% Engine: pdfLaTeX (pdflatex fast default)
+% =============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage[a4paper, margin=1in, headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{Calculus 3 --- Homework 1}
+\newcommand{\hwSubtitle}{Homework 1}
+\newcommand{\studentName}{Paz Diamond}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\hwSubtitle}
+\rhead{\courseTitle}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Refined Floating-Tab Boxes (Darker Gray default + White option) ---
+\definecolor{hwGrayFill}{HTML}{DEDEDE}
+\definecolor{hwGrayBorder}{HTML}{B8B8B8}
+\definecolor{hwWhiteBorder}{HTML}{C6C6C6}
+
+\newcounter{qcnt}
+
+\makeatletter
+\newsavebox{\hw@box}
+\newcommand{\hw@title}{}
+\newcommand{\hw@bg}{hwGrayFill}
+\newcommand{\hw@bd}{hwGrayBorder}
+
+\newenvironment{hw@card}[3]{%
+  \def\hw@title{#1}%
+  \def\hw@bg{#2}%
+  \def\hw@bd{#3}%
+  \par\vspace{1.2em}\noindent
+  \begin{lrbox}{\hw@box}%
+  \begin{minipage}{\dimexpr\linewidth-22pt\relax}%
+  \vspace{4pt}%
+}{%
+  \vspace{1pt}%
+  \end{minipage}%
+  \end{lrbox}%
+  \begin{tikzpicture}
+    \node[
+      draw=\hw@bd,
+      fill=\hw@bg,
+      rounded corners=3.5pt,
+      line width=0.55pt,
+      inner xsep=10.5pt,
+      inner ysep=8.5pt
+    ] (box) {\usebox{\hw@box}};
+    \node[
+      fill=white,
+      rounded corners=2pt,
+      inner xsep=5.5pt,
+      inner ysep=2.2pt,
+      anchor=west,
+      font=\bfseries,
+      text=black
+    ] at ([xshift=8pt]box.north west) {\hw@title};
+  \end{tikzpicture}%
+  \par\vspace{0.55em}%
+}
+
+% Primary Question Box (Darker Gray fill, NO outer stroke + floating white title tab)
+\newenvironment{question}[1][]{%
+  \refstepcounter{qcnt}%
+  \begin{hw@card}{Question \theqcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{hwGrayFill}{none}%
+}{\end{hw@card}}
+
+% Optional White Question Box (White fill + floating white title tab)
+\newenvironment{questionwhite}[1][]{%
+  \refstepcounter{qcnt}%
+  \begin{hw@card}{Question \theqcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{hwWhiteBorder}%
+}{\end{hw@card}}
+
+% Optional White Note / Recall Box (unnumbered)
+\newenvironment{notebox}[1][Note]{%
+  \begin{hw@card}{#1}{white}{hwWhiteBorder}%
+}{\end{hw@card}}
+\makeatother
+
+% --- Solution Environment ---
+\newenvironment{solution}{%
+  \par\noindent\textit{Solution.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.9em}
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\pdv}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\grad}{\nabla}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE \courseTitle}\par\vspace{0.45em}
+  {\large \studentName}\par\vspace{0.25em}
+  {\normalsize \today}
+\end{center}
+\vspace{0.2em}
+\noindent\rule{\linewidth}{0.5pt}
+\vspace{0.3em}
+
+\begin{question}
+  Determine whether the following limit exists, and compute it if it does:
+  \[
+    \lim_{(x,y)\to(0,0)} \frac{x^2 y^2}{x^2 y^2 + (x^2 - y^2)^2}.
+  \]
+\end{question}
+
+\begin{solution}
+  Let $f(x,y) = \frac{x^2 y^2}{x^2 y^2 + (x^2 - y^2)^2}$. We test two paths approaching $(0,0)$:
+  \begin{enumerate}[label=\textit{\Roman*.}, leftmargin=2.2em]
+    \item Along $\gamma_1(t) = (t,t)$ for $t \neq 0$:
+      \[
+        (f \circ \gamma_1)(t) = \frac{t^4}{t^4 + 0} = 1 \xrightarrow{t \to 0} 1.
+      \]
+    \item Along $\gamma_2(t) = (t,0)$ for $t \neq 0$:
+      \[
+        (f \circ \gamma_2)(t) = \frac{0}{t^4} = 0 \xrightarrow{t \to 0} 0.
+      \]
+  \end{enumerate}
+  Since the limits along $\gamma_1$ and $\gamma_2$ differ, the limit does not exist.
+\end{solution}
+
+\begin{questionwhite}[Continuity at the Origin]
+  Let $f : \R^2 \to \R$ be defined by $f(x,y) = \frac{\abs{x}^\alpha \abs{y}^\beta}{\sqrt{x^2 + y^2}}$ for $(x,y) \neq (0,0)$ and $f(0,0) = 0$ ($\alpha, \beta > 0$). Show that $f$ is continuous at $(0,0)$ whenever $\alpha + \beta > 1$.
+\end{questionwhite}
+
+\begin{solution}
+  Switching to polar coordinates $x = r\cos\theta$, $y = r\sin\theta$ ($r > 0$):
+  \begin{align*}
+    0 \le \abs{f(r\cos\theta, r\sin\theta)} &= \frac{r^{\alpha+\beta}\,\abs{\cos\theta}^\alpha\,\abs{\sin\theta}^\beta}{r} \\
+    &\le r^{\alpha+\beta-1} \xrightarrow{r \to 0^+} 0.
+  \end{align*}
+  By the Squeeze Theorem, $\lim_{(x,y)\to(0,0)} f(x,y) = 0 = f(0,0)$, so $f$ is continuous at the origin.
+\end{solution}
+
+\end{document}
