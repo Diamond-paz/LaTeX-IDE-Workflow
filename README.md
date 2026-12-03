@@ -8,7 +8,8 @@
 
 A turnkey, reproducible **mathematical LaTeX environment** for **VS Code** and **Antigravity IDE** supporting both **English (`pdfLaTeX` / `XeLaTeX`)** and **Hebrew RTL (`XeLaTeX` + `polyglossia`)** — complete with **21 styled templates + compiled preview PDFs**, **conflict-free LaTeX-mode keybindings**, **fast single-pass & multi-pass recipes**, **2× HiDPI rendering**, and a **non-destructive 6-theme GPU PDF viewer switcher** that auto-syncs with your IDE's Light/Dark mode.
 
-> **Documentation & Guides:**
+> **Live Showcase & Documentation:**
+> - **[Interactive Showcase & Template Browser (GitHub Pages)](https://diamond-paz.github.io/LaTeX-IDE-Workflow/)** — Try all 6 PDF reading themes live & filter all 21 templates.
 > - **[Complete From-Scratch Rebuild Guide](docs/REBUILD_FROM_SCRATCH.md)** — Every binary, package, font, setting, recipe, keybinding, snippet, and PDF.js patch explained down to the last key.
 > - **[Keybindings & Snippets Reference](docs/KEYBINDINGS_AND_SNIPPETS.md)** — Every shortcut, `when`-clause, tab trigger, and built-in math macro.
 > - **[5-Level LaTeX + Keybindings Mastery Plan](LATEX_MASTERY_PLAN.md)** — Progressive training roadmap with drills, curated books, and communities.
@@ -43,8 +44,8 @@ code --install-extension catppuccin.catppuccin-vsc
 
 ### 2. Clone & Run the One-Command Installer
 ```powershell
-git clone https://github.com/<your-username>/<your-repo>.git
-cd <your-repo>
+git clone https://github.com/Diamond-paz/LaTeX-IDE-Workflow.git
+cd LaTeX-IDE-Workflow
 
 # Preview changes first (optional):
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -DryRun
