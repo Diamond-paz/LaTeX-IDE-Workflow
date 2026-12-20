@@ -14,9 +14,20 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath, amssymb, mathtools}
+% Align \coloneqq dots with the horizontal bars of '='
+\AtBeginDocument{%
+  \renewcommand{\coloneqq}{\mathrel{\vcenter{\baselineskip0.5ex \lineskiplimit0pt
+    \hbox{\scriptsize.}\hbox{\scriptsize.}}\mkern-1.2mu=}}%
+}
 \usepackage{enumitem}
 \usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz-cd}
 \usepackage[a4paper, margin=1in]{geometry}
+
+% --- Colors & Highlighting ---
+\definecolor{noteblue}{RGB}{27, 79, 145}
+\newcommand{\term}[1]{\textcolor{noteblue}{#1}}
 
 % --- Metadata ---
 \newcommand{\docTitle}{Calculus 4 on Manifolds: Theorems and Methods}
@@ -30,19 +41,47 @@
   \newenvironment{#1}[1][]{%
     \refstepcounter{item}%
     \par\vspace{0.55em}\noindent\textbf{#2 \theitem.}%
-    \if\relax\detokenize{##1}\relax\else\ \textbf{(##1).}\fi\ \ignorespaces
+    \if\relax\detokenize{##1}\relax\else\ \textbf{(\term{##1}).}\fi\ \ignorespaces
   }{%
     \par\vspace{0.2em}%
   }%
 }
 \newsumenv{definition}{Definition}
 \newsumenv{claim}{Claim}
-\newsumenv{theorem}{Theorem}
+\newenvironment{theorem}[1][]{%
+  \refstepcounter{item}%
+  \par\vspace{0.55em}\noindent\textbf{Theorem \theitem.}%
+  \if\relax\detokenize{#1}\relax\else\ \textbf{(\term{#1}).}\fi
+  \par\vspace{0.3em}\noindent\ignorespaces
+}{%
+  \par\vspace{0.2em}%
+}
 \newsumenv{lemma}{Lemma}
 \newsumenv{proposition}{Proposition}
 \newsumenv{corollary}{Corollary}
 \newsumenv{example}{Example}
-\newsumenv{remark}{Remark}
+\newenvironment{remark}[1][]{%
+  \refstepcounter{item}%
+  \par\vspace{0.55em}\noindent\itshape
+  {\fontseries{b}\slshape Remark \theitem.}%
+  \if\relax\detokenize{#1}\relax\else\ {\fontseries{b}\slshape(\term{#1}).}\fi\ \ignorespaces
+}{%
+  \par\vspace{0.2em}%
+}
+
+% --- Boxed Environment for Important Theorems / Results ---
+\newsavebox{\noteboxsave}
+\newenvironment{notebox}{%
+  \par\vspace{0.55em}\noindent
+  \setlength{\fboxsep}{7pt}%
+  \begin{lrbox}{\noteboxsave}%
+  \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+}{%
+  \end{minipage}%
+  \end{lrbox}%
+  \fbox{\usebox{\noteboxsave}}%
+  \par\vspace{0.35em}%
+}
 
 % --- Math Macros ---
 \newcommand{\R}{\mathbb{R}}
@@ -72,14 +111,14 @@
 Foundational relative topology used throughout the study of manifolds in $\R^d$.
 
 \begin{definition}
-  Let $A \subseteq \R^d$. An open ball around $x$ with radius $r > 0$ is defined as
+  Let $A \subseteq \R^d$. An \term{open ball} around $x$ with radius $r > 0$ is defined as
   \[
-    B(x, r) = \bigl\{ y \in \R^d \mid \norm{x - y} < r \bigr\}.
+    B(x, r) \coloneqq \bigl\{ y \in \R^d \mid \norm{x - y} < r \bigr\}.
   \]
 \end{definition}
 
 \begin{definition}
-  A set $U \subseteq A$ is open relative to $A$ if there exists an open set $V \subseteq \R^d$ such that
+  A set $U \subseteq A$ is \term{open relative to $A$} if there exists an open set $V \subseteq \R^d$ such that
   \[
     U = V \cap A.
   \]
@@ -89,26 +128,32 @@ Foundational relative topology used throughout the study of manifolds in $\R^d$.
   A set $U \subseteq A$ is open with respect to $A$ if and only if for every $x \in U$ there exists $r > 0$ such that $B(x, r) \cap A \subseteq U$.
 \end{claim}
 
-\begin{theorem}
-  A function $f : A \to B$ is continuous if and only if for every relatively open set $U \subseteq B$, the preimage $f^{-1}(U)$ is open relative to $A$.
+\begin{notebox}
+\begin{theorem}[Topological Characterization of Continuity]
+  A function $f : A \to B$ is \term{continuous} \underline{if and only if} for every relatively open set $U \subseteq B$, the preimage $f^{-1}(U)$ is open relative to $A$.
 \end{theorem}
+\end{notebox}
 
 % =============================================================================
 \section{Smooth Manifolds in $\R^n$}
 
 \begin{definition}[Implicit Representation]
-  A subset $M \subseteq \R^n$ is a $k$-dimensional smooth manifold if for every $x_0 \in M$ there exists an open neighborhood $U \subseteq \R^n$ and a smooth map $F : U \to \R^{n-k}$ such that $M \cap U = \{x \in U \mid F(x) = 0\}$ and $\operatorname{rank}(D_F(x)) = n - k$ on $M \cap U$.
+  A subset $M \subseteq \R^n$ is a $k$-dimensional \term{smooth manifold} if for every $x_0 \in M$ there exists an open neighborhood $U \subseteq \R^n$ and a smooth map $F : U \to \R^{n-k}$ satisfying:
+  \begin{enumerate}[label=(\arabic*), itemsep=0.2em, topsep=0.3em]
+    \item $M \cap U = \{x \in U \mid F(x) = 0\}$,
+    \item $\operatorname{rank}(D_F(x)) = n - k$ for all $x \in M \cap U$.
+  \end{enumerate}
 \end{definition}
 
 \begin{proposition}
-  For a hypersurface given implicitly by $F(x) = 0$, the unit normal vector field is
+  For a \term{hypersurface} given implicitly by $F(x) = 0$, the \term{unit normal vector field} is
   \[
-    n(x) = \pm \frac{\grad F(x)}{\norm{\grad F(x)}}.
+    n(x) \coloneqq \pm \frac{\grad F(x)}{\norm{\grad F(x)}}.
   \]
 \end{proposition}
 
 \begin{remark}
-  The four local characterizations (graph, flattening diffeomorphism, regular parametrization, and implicit zero-level set) are completely equivalent.
+  The four local characterizations (graph, flattening diffeomorphism, regular parame\-trization, and implicit zero-level set) are completely equivalent.
 \end{remark}
 
 \end{document}

@@ -123,6 +123,42 @@ INLINE_SNIPPETS = {
             r"\\end{theorem}",
         ],
     },
+    "Definition Environment": {
+        "prefix": "def",
+        "description": "Definition environment",
+        "body": [
+            r"\\begin{definition}",
+            "  $0",
+            r"\\end{definition}",
+        ],
+    },
+    "Corollary Environment": {
+        "prefix": "cor",
+        "description": "Corollary environment",
+        "body": [
+            r"\\begin{corollary}",
+            "  $0",
+            r"\\end{corollary}",
+        ],
+    },
+    "Claim Environment": {
+        "prefix": "claim",
+        "description": "Claim environment",
+        "body": [
+            r"\\begin{claim}",
+            "  $0",
+            r"\\end{claim}",
+        ],
+    },
+    "Proposition Environment": {
+        "prefix": "prop",
+        "description": "Proposition environment",
+        "body": [
+            r"\\begin{proposition}",
+            "  $0",
+            r"\\end{proposition}",
+        ],
+    },
     "Proof Environment": {
         "prefix": "prf",
         "description": "Proof environment",

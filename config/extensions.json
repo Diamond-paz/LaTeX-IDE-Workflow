@@ -20,6 +20,14 @@
       "purpose": "Preferred Dark Mode IDE theme (pairs automatically with Nord Dark PDF theme on Ctrl+Alt+T)"
     }
   ],
+  "bundledLocal": [
+    {
+      "id": "paz-local.latex-dollar-autoclose",
+      "name": "LaTeX Dollar Auto-Close ($ and $$)",
+      "path": "scripts/latex-dollar-autoclose",
+      "purpose": "Upgrades $|$ + $ into $$|$$ cleanly and supports symmetric Backspace & overtyping alongside patched latex-language-configuration.json"
+    }
+  ],
   "optionalUpgrades": [
     {
       "id": "Oskar-Idland.HyperSnipsV2",

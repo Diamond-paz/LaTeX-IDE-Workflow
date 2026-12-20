@@ -12,15 +12,14 @@ This document is the **complete, zero-ambiguity engineering specification** for 
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ Layer 7: GPU-Filtered 6-Theme PDF.js Viewer + 2× HiDPI (scripts/pdf-themes/) │
-│          SVG <feColorMatrix> affine color mapping + OutputScale.pixelRatio   │
-│          + auto Light/Dark sync via LaTeX Workshop's /config.json            │
+│ Layer 7: GPU-Filtered 6-Theme PDF.js Viewer + 2× HiDPI + Themed Scrollbars   │
+│          SVG <feColorMatrix> affine mapping + OutputScale + custom scrollbars│
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ Layer 6: 21 Bilingual Templates + 8 Inline Snippets (templates/ & scripts/)  │
+│ Layer 6: 21 Bilingual Templates + 12 Inline Snippets (templates/ & scripts/) │
 │          sync-snippets.py -> TextMate-escaped latex.json (0 duplicates)      │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ Layer 5: Conflict-Free "LaTeX Mode" Keybindings (config/keybindings.*.json)  │
-│          Bottom-of-file rules gated by editorTextFocus && editorLangId==latex│
+│ Layer 5: Conflict-Free Keybindings + Smart $ / $$ Auto-Close Extension       │
+│          editorLangId==latex rules + paz-local.latex-dollar-autoclose        │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ Layer 4: Editor Settings, Custom Tools & Recipes (config/settings.*.json)    │
 │          onSave (300 ms), fast single-pass default, per-file %!LW switching  │
@@ -72,7 +71,7 @@ winget install Python.Python.3.12
    initexmf --show-config-value=[MPM]AutoInstall
    ```
 
-### 1.3 Complete Manifest of Required LaTeX Packages (All 19 Packages)
+### 1.3 Complete Manifest of Required LaTeX Packages (All 20 Packages)
 
 Every package used across all 21 templates is tracked in [`config/miktex-packages.txt`](../config/miktex-packages.txt):
 
@@ -96,9 +95,10 @@ Every package used across all 21 templates is tracked in [`config/miktex-package
 | `polyglossia` | Native Hebrew RTL + bidirectional English (`\textenglish{...}`) under `XeLaTeX` |
 | `tcolorbox` | Rounded callout boxes, `keybox`, and framed theorem cards |
 | `tikz` | Custom floating-tab cards (`Shiri`, `Boxes`, `3Col`), exam grids, Middle-Earth borders |
+| `tikz-cd` | Commutative diagrams in `Summary(English)` and `Summary(Hebrew)` |
 | `xcolor` | Exact hex color palettes (`\definecolor{...}{HTML}{...}`) |
 
-To pre-install all 19 packages up front (optional when `AutoInstall=1` is active):
+To pre-install all 20 packages up front (optional when `AutoInstall=1` is active):
 ```powershell
 Get-Content config\miktex-packages.txt | Where-Object { $_ -and $_ -notmatch '^#' } | ForEach-Object { mpm --install=$_ }
 ```
@@ -156,11 +156,12 @@ Expected output includes `Aniron:style=Regular`, `Aniron:style=Bold`, `Elvish Ri
 
 This workflow runs identically in **VS Code** and **Antigravity IDE** (both can stay synced in parallel).
 
-### 3.1 Required Extension
+### 3.1 Required Extensions
 
-| Extension ID | Purpose | Install Command (VS Code) |
-| :--- | :--- | :--- |
-| `james-yu.latex-workshop` | Compilation engine, recipes, auto-build, PDF.js viewer, bidirectional SyncTeX, env wrapping, aux cleanup | `code --install-extension james-yu.latex-workshop` |
+| Extension ID | Type | Purpose | Install Method |
+| :--- | :--- | :--- | :--- |
+| `james-yu.latex-workshop` | Marketplace | Compilation engine, recipes, auto-build, PDF.js viewer, bidirectional SyncTeX, env wrapping, aux cleanup | `code --install-extension james-yu.latex-workshop` |
+| `paz-local.latex-dollar-autoclose` | Bundled local (`scripts/latex-dollar-autoclose/`) | Upgrades `$|$` + `$` → `$$|$$` cleanly, symmetric Backspace `$$|$$` → `$|$`, and clean overtype | Run `scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1` |
 
 ### 3.2 Recommended Editor Theme Extensions (Auto-Synced with PDF Viewer!)
 
@@ -214,7 +215,8 @@ Every key in [`config/settings.latex.json`](../config/settings.latex.json) is in
     "editor.tabSize": 2,
     "editor.insertSpaces": true,
     "editor.wordWrap": "on",
-    "editor.inlineSuggest.enabled": true
+    "editor.inlineSuggest.enabled": true,
+    "editor.autoClosingOvertype": "always"
   },
 
   "latex-workshop.latex.tools": [
@@ -260,6 +262,7 @@ Every key in [`config/settings.latex.json`](../config/settings.latex.json) is in
 - **`synctex.afterBuild.enabled: true` + `synctex.indicator: "none"`**: Auto-scrolls the PDF to your active line after every save without flashing an intrusive red rectangle.
 - **`view.pdf.reload.transition: "none"`**: Eliminates fade-flash artifacts when rebuilding.
 - **`pageColorsBackground: ""` and `pageColorsForeground: ""` (CRITICAL!)**: Must be empty strings! PDF.js's built-in `forcePageColors` forces everything to flat monochrome and destroys gray cards, parchment tints, violet headers, and 3D `pgfplots` colors. Leaving them empty lets PDF.js render full native color while Layer 7's GPU SVG `<feColorMatrix>` remaps white/black cleanly.
+- **`[latex]` `"editor.autoClosingOvertype": "always"`**: Works together with `paz-local.latex-dollar-autoclose` and the `latex-language-configuration.json` patch so typing `$` at `$x^2|$` or `$$` at `$$x^2|$$` cleanly steps past the closing delimiter(s) instead of doubling them.
 - **5 Recipes & Per-File Engine Switching**:
   - Recipe #1 (`pdflatex (fast)`) is the **default** when no `%!LW recipe=` magic comment is present — single-pass builds finish in < 1 second!
   - Homework/Exam/Summary/FormulaSheet templates in Hebrew or modern XeLaTeX start with `%!LW recipe=xelatex (fast)` for fast single-pass XeLaTeX.
@@ -281,6 +284,7 @@ If you want the exact full editor look-and-feel (or pass `-IncludeIdePreferences
   "diffEditor.codeLens": true,
   "security.workspace.trust.untrustedFiles": "open",
   "terminal.integrated.defaultProfile.windows": "Command Prompt",
+  "terminal.integrated.fontSize": 17,
   "editor.tokenColorCustomizations": {
     "textMateRules": [
       {
@@ -324,9 +328,30 @@ every LaTeX shortcut overrides conflicting global bindings **only while typing i
 
 See [`config/keybindings.latex.json`](../config/keybindings.latex.json) (core LaTeX) and [`config/keybindings.ide-extras.json`](../config/keybindings.ide-extras.json) (general UX + Antigravity IDE `Ctrl+I` chat bindings), or read the full breakdown with conflict table in [`docs/KEYBINDINGS_AND_SNIPPETS.md`](KEYBINDINGS_AND_SNIPPETS.md).
 
+### 5.3 Smart `$` and `$$` Auto-Closing System (`scripts/latex-dollar-autoclose/`)
+
+Out of the box, LaTeX Workshop disables `$` auto-closing in `latex-language-configuration.json`, and naive `$` auto-closing breaks when you try to type display math `$$...$$`. This workflow solves both cleanly via 3 cooperating pieces:
+
+1. **LaTeX Workshop language configuration patch** (`syntax/latex-language-configuration.json` in both VS Code and Antigravity IDE):
+   - Adds `["\\$", ""]` (so escaped literal `\$` never auto-closes) and `["$", "$"]` to `autoClosingPairs`.
+   - Adds `["$", "$"]` to `surroundingPairs` (selecting text and pressing `$` wraps it in `$...$`).
+   - Appends `$` to `autoCloseBefore` (`";:.,={}])>\\` \n\t$"`).
+2. **`settings.json` (`[latex]` scope):** `"editor.autoClosingOvertype": "always"` so typing `$` or `$$` before the closing delimiter(s) steps over them cleanly.
+3. **Bundled Local Extension (`paz-local.latex-dollar-autoclose@1.0.0`):** Located in [`scripts/latex-dollar-autoclose/`](../scripts/latex-dollar-autoclose/) (`package.json` + `extension.js`), activating exclusively on `onLanguage:latex`:
+   - Type `$` → native `$|$`.
+   - Immediately press a 2nd `$` at `$|$` → atomically upgrades to `$$|$$` with the cursor centered.
+   - Press `Backspace` at `$$|$$` → symmetrically deletes one pair back to `$|$`.
+   - Type math then `$` (at `$x^2|$`) or `$$` (at `$$x^2|$$`) → cleanly overtypes without stray `$` characters.
+
+#### Automated Install & Maintenance
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1
+```
+*(Or double-click `scripts/latex-dollar-autoclose/install-dollar-autoclose.bat`. Backups are saved as `latex-language-configuration.json.dollar.bak`. Re-run after any LaTeX Workshop extension update and reload the window.)*
+
 ---
 
-## Layer 6 — All 21 Templates, 8 Snippets & Automated Sync Pipeline
+## Layer 6 — All 21 Templates, 12 Snippets & Automated Sync Pipeline
 
 ### 6.1 How `scripts/sync-snippets.py` Works
 
@@ -338,7 +363,7 @@ Editing raw JSON strings for 21 multi-hundred-line LaTeX templates by hand is er
 3. Escapes every `\` → `\\` and `$` → `\$` automatically.
 4. Gives each template a **single clean `prefix`** matching its name and `"isFileTemplate": true` — guaranteeing **zero duplicate entries** in the `Ctrl+Alt+N` dropdown.
 5. Runs a built-in **round-trip TextMate simulator (`simulate_vscode_expand`)** and asserts bit-for-bit equality against the source `.tex` file before writing.
-6. Appends the **8 inline math/structure tab-trigger snippets** (`qbox`, `aln`, `frac`, `pmat`, `vmat`, `env`, `thm`, `prf`).
+6. Appends the **12 inline math/structure tab-trigger snippets** (`qbox`, `aln`, `frac`, `pmat`, `vmat`, `env`, `thm`, `def`, `cor`, `claim`, `prop`, `prf`).
 7. Writes the verified `latex.json` to both **VS Code** and **Antigravity IDE** across Windows, macOS, and Linux.
 
 #### Usage Examples
@@ -384,8 +409,8 @@ and every future run of `python scripts/sync-snippets.py` will automatically app
 | 15 | `Exam(English)-Classic` | *(default: `pdflatex (fast)`)* | Latin Modern | Classic cover table, exam rules, double-ruled framed answer boxes |
 | 16 | `Exam(Hebrew)-Modern` | `xelatex (fast)` | `Segoe UI` | RTL dotted `מס׳ ת.ז.` / `מס׳ נבחן/ת` boxes, banner, graph-grid answer area |
 | 17 | `Exam(Hebrew)-Classic` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL `David` cover table, `בהצלחה!!!`, double-ruled answer boxes |
-| 18 | `Summary(English)` | *(default: `pdflatex (fast)`)* | Latin Modern | Compact per-section theorem & definition review sheet |
-| 19 | `Summary(Hebrew)` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | Dense RTL exam theorem reference list |
+| 18 | `Summary(English)` | *(default: `pdflatex (fast)`)* | Latin Modern | Per-section theorem/def/prop/example/remark list, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox` framing, slanted remarks |
+| 19 | `Summary(Hebrew)` | `xelatex (fast)` | `David` (`AutoFakeSlant=0.18`), `Arial`, `LM Roman` | Dense RTL theorem/def/prop/example/remark list, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, fake-slanted `David` remarks |
 | 20 | `FormulaSheet(English)-3Col` | *(default: `pdflatex (fast)`)* | Latin Modern | A4 landscape 3-col (`multicols*`) checkerboard Gray/White floating-header cards |
 | 21 | `FormulaSheet(Hebrew)-3Col` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL A4 landscape 3-col checkerboard Gray/White floating-header cards |
 
@@ -399,7 +424,7 @@ and every future run of `python scripts/sync-snippets.py` will automatically app
 ## Layer 7 — Live 6-Theme GPU PDF.js Viewer & 2× HiDPI Patch
 
 All viewer customization files live in [`scripts/pdf-themes/`](../scripts/pdf-themes/):
-- `doq-themes.css` (300 lines, 100% CSP-safe — zero inline styles)
+- `doq-themes.css` (379 lines, 100% CSP-safe — zero inline styles, includes theme-matched scrollbars)
 - `doq-themes.js` (386 lines, ES module)
 - `install-pdf-themes.ps1` + `install-pdf-themes.bat`
 
@@ -426,6 +451,7 @@ where $(b_R, b_G, b_B)$ is the target background RGB in $[0,1]$ and $(f_R, f_G, 
 | `inverted-bw` | Pure B&W Inverted | `#000000` | `#FFFFFF` | `#000000` | `#2A2A2A` | Manual |
 
 ### 7.3 Extra Viewer Engineering Details
+- **Theme-Matched Scrollbars (`doq-themes.css`):** Custom `--doq-sb-track`, `--doq-sb-thumb`, and `--doq-sb-thumb-hover` CSS variables match every single one of the 6 PDF themes across `#viewerContainer`, `#sidebarContent`, `#thumbnailView`, `#outlineView`, and `#thumbnailsView` (10 px rounded thumbs, hidden arrow buttons, zero bright white scrollbar tracks or corners in dark themes).
 - **2×–3× HiDPI Retina Supersampling:** Patches `pdfjsLib.OutputScale.pixelRatio` to `Math.min(3, Math.max(2, window.devicePixelRatio || 1))` before page 1 renders, making math glyphs razor-sharp even on 1080p monitors.
 - **Zero White-Flash Reload:** Applies the active SVG filter to `.pdfViewer .page .canvasWrapper`, `.thumbnailImage`, **and** LaTeX Workshop's reload snapshot overlay (`.page-loading-mask img`).
 - **Live IDE Light/Dark Auto-Sync:** Polls LaTeX Workshop's local `config.json` endpoint (`cfg.codeColorTheme`) on focus, visibility change, and every 1.2 s so pressing `Ctrl+Alt+T` flips both the editor and the PDF immediately without reloading.
@@ -460,7 +486,7 @@ After rebuilding on a fresh machine, run all 10 checks:
 6. **Hebrew RTL Auto-Switching:** Press **`Ctrl+Alt+N`** → `Homework(Hebrew)-Boxes` → save as `test_he.tex` → confirm `xelatex (fast)` compiles crisp RTL `David` typography automatically.
 7. **Multi-Pass Lecture Notes TOC:** Press **`Ctrl+Alt+N`** → `LectureNotes(English)-Shiri` → save → confirm `latexmk` resolves the Table of Contents automatically.
 8. **Middle-Earth Custom Fonts:** Press **`Ctrl+Alt+N`** → `Homework(English)-MiddleEarth` → save → confirm Aniron prose, Elvish italics, AMS Euler math, and Angerthas runes render cleanly.
-9. **LaTeX-Mode Shortcut Isolation:** Inside `.tex`, verify `Ctrl+Shift+M` (`$ ... $`), `Ctrl+Alt+A` (`\left|...\right|`), `Ctrl+E` (wrap env), `aln`+`Tab`, and `Ctrl+Alt+C` (clean aux). Switch to `README.md` and confirm `Ctrl+Alt+A` still toggles the sidebar.
+9. **LaTeX-Mode Shortcut Isolation & Smart `$`/`$$` Auto-Close:** Inside `.tex`, verify `Ctrl+Shift+M` (`$ ... $`), `Ctrl+Alt+A` (`\left|...\right|`), `Ctrl+E` (wrap env), `aln`/`def`/`prop`+`Tab`, and `Ctrl+Alt+C` (clean aux). Type `$` → confirm `$|$`, press `$` again → confirm `$$|$$`, press `Backspace` → confirm `$|$`. Switch to `README.md` and confirm `Ctrl+Alt+A` still toggles the sidebar.
 10. **PDF Export Cleanliness:** Open any compiled `.pdf` in an external viewer (Edge/Chrome/Adobe) and confirm the file on disk is pure crisp black-on-white regardless of your active IDE PDF reading theme.
 
 ---
@@ -472,6 +498,7 @@ After rebuilding on a fresh machine, run all 10 checks:
 | `latexmk: The script engine could not be found` | Strawberry Perl not installed or editor not restarted after install | Install Strawberry Perl, **fully quit & reopen** VS Code / Antigravity IDE, verify `perl -v`. |
 | `Font "Aniron" cannot be found` in Middle-Earth template | Custom fonts not installed or fontconfig cache stale | Run `scripts\install-fonts.ps1` (which installs fonts + runs `fc-cache -f`). |
 | PDF viewer theme button disappeared | LaTeX Workshop auto-updated to a new extension folder | Double-click `scripts\pdf-themes\install-pdf-themes.bat` and reload window. |
+| Typing `$` stopped auto-closing to `$|$` / `$$|$$` | LaTeX Workshop updated and overwrote `syntax/latex-language-configuration.json` | Double-click `scripts\latex-dollar-autoclose\install-dollar-autoclose.bat` and reload window. |
 | Box fills or 3D `pgfplots` look flat/monochrome in PDF | `pageColorsBackground` / `pageColorsForeground` is non-empty in `settings.json` | Set both light & dark `pageColorsBackground` and `pageColorsForeground` to `""` (empty string) and reload. |
 | Hebrew punctuation or parentheses appear backwards | Unwrapped English word inside Hebrew prose, or `polyglossia` loaded too early | Wrap English words in `\textenglish{...}` and ensure `\usepackage{polyglossia}` is the **last** package in the preamble. |
 | `Ctrl+Alt+N` shows duplicate template names | Old manual entries left in `snippets/latex.json` | Run `python scripts\sync-snippets.py` to regenerate a clean, zero-duplicate `latex.json`. |

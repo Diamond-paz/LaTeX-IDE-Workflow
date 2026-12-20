@@ -9,6 +9,7 @@
   "diffEditor.codeLens": true,
   "security.workspace.trust.untrustedFiles": "open",
   "terminal.integrated.defaultProfile.windows": "Command Prompt",
+  "terminal.integrated.fontSize": 17,
   "editor.tokenColorCustomizations": {
     "textMateRules": [
       {

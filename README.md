@@ -20,7 +20,8 @@ A turnkey, reproducible **mathematical LaTeX environment** for **VS Code** and *
 
 - **One-Key Document Launcher (`Ctrl+Alt+N`):** From *any* tab in your editor, open a brand-new unsaved `.tex` file with a searchable **21-template picker** (zero duplicate entries). Hit `Ctrl+S` to Save As straight into your course folder and auto-compile.
 - **Automatic Engine & Recipe Switching:** Fast single-pass `pdflatex (fast)` by default for English homework/exams; automatic `xelatex (fast)` or multi-pass `latexmk` via line-1 `%!LW recipe=...` magic comments for Hebrew RTL, modern fonts, and lecture notes with TOCs.
-- **6 Non-Destructive Live PDF Themes + 2× HiDPI:** GPU-accelerated SVG `<feColorMatrix>` filters preserve every box fill, parchment tint, and 3D `pgfplots` color while switching instantly between **Original White**, **Nord Light**, **Firefox Sepia**, **Nord Dark**, **Darker (Obsidian)**, and **Pure B&W Inverted** — **never altering the saved `.pdf` on disk**. Pressing **`Ctrl+Alt+T`** flips both IDE and PDF between Light and Dark automatically.
+- **6 Non-Destructive Live PDF Themes + 2× HiDPI + Themed Scrollbars:** GPU-accelerated SVG `<feColorMatrix>` filters preserve every box fill, parchment tint, and 3D `pgfplots` color while switching instantly between **Original White**, **Nord Light**, **Firefox Sepia**, **Nord Dark**, **Darker (Obsidian)**, and **Pure B&W Inverted** — with theme-matched scrollbars (zero white tracks/corners) and **zero alteration to the saved `.pdf` on disk**. Pressing **`Ctrl+Alt+T`** flips both IDE and PDF between Light and Dark automatically.
+- **Smart `$` and `$$` Auto-Closing:** Bundled local extension (`paz-local.latex-dollar-autoclose`) + language config patch gives seamless `$` → `$|$`, `$$` → `$$|$$`, symmetric `Backspace` (`$$|$$` → `$|$`), clean overtyping, and `\$` escape safety.
 - **Conflict-Free "LaTeX Mode" Shortcuts:** Every LaTeX shortcut sits at the bottom of `keybindings.json` gated by `editorTextFocus && editorLangId == latex`, so Python, Java, Markdown, and global shortcuts remain 100% untouched.
 - **Bit-for-Bit Verified Snippet Pipeline:** Edit any `.tex` file in `templates/` and run `python scripts/sync-snippets.py` to regenerate properly escaped `latex.json` for both VS Code and Antigravity IDE with round-trip verification.
 
@@ -50,7 +51,7 @@ cd LaTeX-IDE-Workflow
 # Preview changes first (optional):
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -DryRun
 
-# Install LaTeX settings, keybindings, 21 templates, custom fonts & PDF themes:
+# Install LaTeX settings, keybindings, 21 templates, custom fonts, PDF themes & $ / $$ auto-close:
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1
 
 # Want the exact IDE themes (Better Selenized Light / Catppuccin Macchiato), zoom & UX prefs too?
@@ -105,8 +106,8 @@ Every template has both its `.tex` source and a pre-compiled `.pdf` preview righ
 ### Summaries & 3-Column Formula Sheets (4)
 | Template | Engine | Style | Files |
 | :--- | :--- | :--- | :--- |
-| **`Summary(English)`** | `pdfLaTeX` | Clean per-section theorem & definition review sheet | [`.tex`](templates/Summary(English).tex) · [`.pdf`](templates/Summary(English).pdf) |
-| **`Summary(Hebrew)`** | `XeLaTeX` | Dense Hebrew RTL exam theorem list | [`.tex`](templates/Summary(Hebrew).tex) · [`.pdf`](templates/Summary(Hebrew).pdf) |
+| **`Summary(English)`** | `pdfLaTeX` | Per-section theorem/def/prop/example/remark summary, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox` framing | [`.tex`](templates/Summary(English).tex) · [`.pdf`](templates/Summary(English).pdf) |
+| **`Summary(Hebrew)`** | `XeLaTeX` | Dense Hebrew RTL summary with `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, fake-slanted `David` remarks | [`.tex`](templates/Summary(Hebrew).tex) · [`.pdf`](templates/Summary(Hebrew).pdf) |
 | **`FormulaSheet(English)-3Col`** | `pdfLaTeX` | A4 landscape 3-column checkerboard Gray/White floating-header cards | [`.tex`](templates/FormulaSheet(English)-3Col.tex) · [`.pdf`](templates/FormulaSheet(English)-3Col.pdf) |
 | **`FormulaSheet(Hebrew)-3Col`** | `XeLaTeX` | Hebrew RTL A4 landscape 3-column checkerboard floating-header cards | [`.tex`](templates/FormulaSheet(Hebrew)-3Col.tex) · [`.pdf`](templates/FormulaSheet(Hebrew)-3Col.pdf) |
 
@@ -125,7 +126,7 @@ Hover (or click) the page-theme icon in LaTeX Workshop's PDF toolbar to switch i
 | 5 | **Darker (Obsidian)** | `#181A1F` | `#D0D5DF` | Manual |
 | 6 | **Pure B&W Inverted** | `#000000` | `#FFFFFF` | Manual |
 
-> Whenever a LaTeX Workshop extension update resets `viewer.html`, double-click [`scripts/pdf-themes/install-pdf-themes.bat`](scripts/pdf-themes/install-pdf-themes.bat) to re-apply to both IDEs.
+> Whenever a LaTeX Workshop extension update resets `viewer.html` or `latex-language-configuration.json`, double-click [`scripts/pdf-themes/install-pdf-themes.bat`](scripts/pdf-themes/install-pdf-themes.bat) and [`scripts/latex-dollar-autoclose/install-dollar-autoclose.bat`](scripts/latex-dollar-autoclose/install-dollar-autoclose.bat) to re-apply to both IDEs.
 
 ---
 
@@ -144,7 +145,8 @@ Hover (or click) the page-theme icon in LaTeX Workshop's PDF toolbar to switch i
 | **`Ctrl+Alt+A`** | `.tex` only | Insert / wrap selection in `\left\| ... \right\|` |
 | **`Ctrl+Alt+H`** | `.tex` only | Insert `Homework(English)-Boxes` template |
 
-**Inline math triggers (`prefix` + `Tab`):** `qbox`, `aln`, `frac`, `pmat`, `vmat`, `thm`, `prf`, `env`.  
+**Inline math triggers (12 total — `prefix` + `Tab`):** `qbox`, `aln`, `frac`, `pmat`, `vmat`, `thm`, `def`, `cor`, `claim`, `prop`, `prf`, `env`.  
+**Smart math delimiters:** `$` → `$|$`, `$$` → `$$|$$`, `Backspace` at `$$|$$` → `$|$`, and clean overtype.  
 Full reference: **[docs/KEYBINDINGS_AND_SNIPPETS.md](docs/KEYBINDINGS_AND_SNIPPETS.md)**.
 
 ---
@@ -156,7 +158,7 @@ Full reference: **[docs/KEYBINDINGS_AND_SNIPPETS.md](docs/KEYBINDINGS_AND_SNIPPE
 ├── docs/                       # Exhaustive rebuild guide, keybindings reference & GitHub Pages site
 ├── fonts/                      # Bundled Middle-Earth fonts (Aniron, Elvish Ring NFI, Angerthas, Cirth)
 ├── practice/                   # Hands-on starter exercise (jacobian_exercise/jacobian_exercise.tex)
-├── scripts/                    # One-click installer, font installer, snippet sync & PDF.js theme patch
+├── scripts/                    # One-click installer, font installer, snippet sync, PDF themes & $ auto-close ext
 ├── templates/                  # All 21 .tex templates + 21 pre-compiled preview .pdf files
 ├── LATEX_MASTERY_PLAN.md       # 5-Level LaTeX + keybindings mastery roadmap (books, forums, drills)
 └── README.md                   # You are here

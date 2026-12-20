@@ -67,7 +67,12 @@ html[data-doq-theme="inverted-bw"] .page-loading-mask img {
   filter: url(#doq-filter-inverted-bw);
 }
 
-/* Viewer surround, page background fallback & page border per theme */
+/* Viewer surround, page background fallback, page border & matching scrollbars per theme */
+html[data-doq-theme="original"] {
+  --doq-sb-track: #ececee;
+  --doq-sb-thumb: #b4b4be;
+  --doq-sb-thumb-hover: #8d8d99;
+}
 html[data-doq-theme="original"] #viewerContainer {
   background-color: #2a2a2e !important;
 }
@@ -76,6 +81,11 @@ html[data-doq-theme="original"] .pdfViewer .page {
   border-color: #cccccc !important;
 }
 
+html[data-doq-theme="nord-light"] {
+  --doq-sb-track: #e5e9f0;
+  --doq-sb-thumb: #aeb9ca;
+  --doq-sb-thumb-hover: #81a1c1;
+}
 html[data-doq-theme="nord-light"] #viewerContainer {
   background-color: #2e3440 !important;
 }
@@ -84,6 +94,11 @@ html[data-doq-theme="nord-light"] .pdfViewer .page {
   border-color: #b8c2d1 !important;
 }
 
+html[data-doq-theme="firefox-sepia"] {
+  --doq-sb-track: #ebe1ca;
+  --doq-sb-thumb: #bfa98b;
+  --doq-sb-thumb-hover: #9a8263;
+}
 html[data-doq-theme="firefox-sepia"] #viewerContainer {
   background-color: #2b2620 !important;
 }
@@ -92,6 +107,11 @@ html[data-doq-theme="firefox-sepia"] .pdfViewer .page {
   border-color: #cbbfa4 !important;
 }
 
+html[data-doq-theme="nord-dark"] {
+  --doq-sb-track: #242933;
+  --doq-sb-thumb: #4c566a;
+  --doq-sb-thumb-hover: #616e88;
+}
 html[data-doq-theme="nord-dark"] #viewerContainer {
   background-color: #242933 !important;
 }
@@ -100,6 +120,11 @@ html[data-doq-theme="nord-dark"] .pdfViewer .page {
   border-color: #4c566a !important;
 }
 
+html[data-doq-theme="midnight-dark"] {
+  --doq-sb-track: #111317;
+  --doq-sb-thumb: #323742;
+  --doq-sb-thumb-hover: #484f5e;
+}
 html[data-doq-theme="midnight-dark"] #viewerContainer {
   background-color: #111317 !important;
 }
@@ -108,12 +133,66 @@ html[data-doq-theme="midnight-dark"] .pdfViewer .page {
   border-color: #2d323c !important;
 }
 
+html[data-doq-theme="inverted-bw"] {
+  --doq-sb-track: #000000;
+  --doq-sb-thumb: #333333;
+  --doq-sb-thumb-hover: #595959;
+}
 html[data-doq-theme="inverted-bw"] #viewerContainer {
   background-color: #000000 !important;
 }
 html[data-doq-theme="inverted-bw"] .pdfViewer .page {
   background-color: #000000 !important;
   border-color: #2a2a2a !important;
+}
+
+/* Theme-matched scrollbars (viewer + sidebar panels, zero white track/corner) */
+#viewerContainer::-webkit-scrollbar,
+#sidebarContent::-webkit-scrollbar,
+#thumbnailView::-webkit-scrollbar,
+#outlineView::-webkit-scrollbar,
+#thumbnailsView::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+#viewerContainer::-webkit-scrollbar-track,
+#sidebarContent::-webkit-scrollbar-track,
+#thumbnailView::-webkit-scrollbar-track,
+#outlineView::-webkit-scrollbar-track,
+#thumbnailsView::-webkit-scrollbar-track {
+  background: var(--doq-sb-track, #242933);
+}
+
+#viewerContainer::-webkit-scrollbar-thumb,
+#sidebarContent::-webkit-scrollbar-thumb,
+#thumbnailView::-webkit-scrollbar-thumb,
+#outlineView::-webkit-scrollbar-thumb,
+#thumbnailsView::-webkit-scrollbar-thumb {
+  background: var(--doq-sb-thumb, #4c566a);
+  border-radius: 5px;
+  border: 2px solid var(--doq-sb-track, #242933);
+}
+
+#viewerContainer::-webkit-scrollbar-thumb:hover,
+#sidebarContent::-webkit-scrollbar-thumb:hover,
+#thumbnailView::-webkit-scrollbar-thumb:hover,
+#outlineView::-webkit-scrollbar-thumb:hover,
+#thumbnailsView::-webkit-scrollbar-thumb:hover {
+  background: var(--doq-sb-thumb-hover, #616e88);
+}
+
+#viewerContainer::-webkit-scrollbar-corner,
+#sidebarContent::-webkit-scrollbar-corner,
+#thumbnailView::-webkit-scrollbar-corner,
+#outlineView::-webkit-scrollbar-corner,
+#thumbnailsView::-webkit-scrollbar-corner {
+  background: var(--doq-sb-track, #242933);
+}
+
+#viewerContainer::-webkit-scrollbar-button,
+#sidebarContent::-webkit-scrollbar-button {
+  display: none;
 }
 
 /* Toolbar container & icon button */

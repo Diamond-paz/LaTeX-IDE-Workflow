@@ -36,9 +36,25 @@ All entries below are placed at the **bottom** of `keybindings.json` and gated b
 
 ---
 
-## 3. Inline Math & Structure Snippets (`prefix` + `Tab` inside `.tex`)
+## 3. Smart `$` & `$$` Auto-Closing (`paz-local.latex-dollar-autoclose`)
 
-Defined in [`scripts/sync-snippets.py`](../scripts/sync-snippets.py) and synced automatically into `snippets/latex.json`:
+Active exclusively inside `.tex` files (`onLanguage:latex` + patched `latex-language-configuration.json` + `"editor.autoClosingOvertype": "always"`):
+
+| Action | Result (`|` = cursor) | Notes |
+| :--- | :--- | :--- |
+| Type `$` | `$|$` | Native VS Code pair auto-close |
+| Type a 2nd `$` immediately at `$|$` | `$$|$$` | Local extension atomically upgrades to display math |
+| Press `Backspace` at `$$|$$` | `$|$` | Symmetrically removes one `$` from each side |
+| Type `x^2` then `$` inside `$x^2|$` | `$x^2$|` | Cleanly overtypes closing `$` without doubling |
+| Type `x^2` then `$$` inside `$$x^2|$$` | `$$x^2$$|` | Cleanly overtypes both closing `$`s |
+| Select text and press `$` | `$selected$` | Surrounding pair wraps selection |
+| Type `\$` | `\$|` | Escaped literal dollar never triggers auto-close |
+
+---
+
+## 4. Inline Math & Structure Snippets (`prefix` + `Tab` inside `.tex`)
+
+Defined in [`scripts/sync-snippets.py`](../scripts/sync-snippets.py) (12 triggers total) and synced automatically into `snippets/latex.json`:
 
 | Prefix | Expands To | Tabstops |
 | :--- | :--- | :--- |
@@ -49,11 +65,15 @@ Defined in [`scripts/sync-snippets.py`](../scripts/sync-snippets.py) and synced 
 | `vmat` | 2×2 `\begin{vmatrix} $1 & $2 \\ $3 & $4 \end{vmatrix}$0` | 4 determinant entries → `$0` exit |
 | `env` | Generic `\begin{${1:environment}} $0 \end{${1:environment}}` | Mirrors `$1` in both `\begin` and `\end` |
 | `thm` | `\begin{theorem} $0 \end{theorem}` | Cursor inside theorem |
+| `def` | `\begin{definition} $0 \end{definition}` | Cursor inside definition |
+| `cor` | `\begin{corollary} $0 \end{corollary}` | Cursor inside corollary |
+| `claim` | `\begin{claim} $0 \end{claim}` | Cursor inside claim |
+| `prop` | `\begin{proposition} $0 \end{proposition}` | Cursor inside proposition |
 | `prf` | `\begin{proof} $0 \end{proof}` | Cursor inside proof |
 
 ---
 
-## 4. Shared LaTeX Macros Pre-Loaded in Templates
+## 5. Shared LaTeX Macros & Environments Pre-Loaded in Templates
 
 Most templates pre-define these ergonomic math shortcuts in their preamble:
 
@@ -69,11 +89,14 @@ Most templates pre-define these ergonomic math shortcuts in their preamble:
 | `\pdv{f}{x}` | `\frac{\partial f}{\partial x}` | `$\pdv{\Phi}{r}$` |
 | `\grad` | `\nabla` | `$\grad f(x)$` |
 | `\hebletter` *(Hebrew templates)* | Custom Hebrew counter `א, ב, ג, ..., י` | `\begin{enumerate}[label=\hebletter*.]` |
+| `\term{...}` *(Summary templates)* | Highlighted academic term in `noteblue` (`RGB 27, 79, 145`) | `An \term{open ball} around $x$` |
+| `\begin{notebox}...\end{notebox}` *(Summary)* | Framed box (`\fbox` + `minipage`) for flagship theorems | `\begin{notebox}\begin{theorem}...\end{theorem}\end{notebox}` |
+| `\coloneqq` *(Summary templates)* | Vertically centered `:=` aligned with `=` bars | `$B(x,r) \coloneqq \{...\}$` |
 | `\gold{...}` *(Middle-Earth)* | Rune-gold highlight (`#8C6D3F`) | `\gold{\textit{One Ring}}` |
 
 ---
 
-## 5. High-Leverage Standard Editor Shortcuts for LaTeX
+## 6. High-Leverage Standard Editor Shortcuts for LaTeX
 
 Pair your custom bindings with these built-in VS Code / Antigravity IDE shortcuts:
 

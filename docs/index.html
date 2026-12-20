@@ -301,8 +301,8 @@
         <p>English files build fast via <code>pdflatex (fast)</code>; Hebrew RTL &amp; modern templates auto-switch to <code>XeLaTeX</code> or <code>latexmk</code> via line-1 <code>%!LW recipe=</code>.</p>
       </div>
       <div class="card">
-        <h3>Conflict-Free LaTeX Mode</h3>
-        <p>Every LaTeX shortcut is isolated at the bottom of <code>keybindings.json</code> with <code>editorLangId == latex</code> — Python, Java, and global shortcuts stay untouched.</p>
+        <h3>Conflict-Free Shortcuts &amp; Smart <code>$</code>/<code>$$</code></h3>
+        <p>Every LaTeX shortcut is isolated with <code>editorLangId == latex</code>, paired with a bundled <code>$</code>/<code>$$</code> auto-close extension (<code>$|$</code> &rarr; <code>$$|$$</code> &rarr; clean Backspace &amp; overtype).</p>
       </div>
     </div>
 
@@ -327,7 +327,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
 
     <section id="themes">
       <h2>Interactive Preview: 6 Live GPU PDF Viewer Themes</h2>
-      <p class="sub">Click any swatch to preview the exact color palette rendered by <code>doq-themes.js</code>. Box shading &amp; colors are preserved via SVG <code>&lt;feColorMatrix&gt;</code>; the saved <code>.pdf</code> stays pure white-on-black.</p>
+      <p class="sub">Click any swatch to preview the exact color palette rendered by <code>doq-themes.js</code>. Box shading &amp; colors are preserved via SVG <code>&lt;feColorMatrix&gt;</code>, scrollbars match every theme (zero white tracks), and the saved <code>.pdf</code> stays pure white-on-black.</p>
       <div class="demo-wrap">
         <div class="swatch-list" id="swatchList"></div>
         <div class="pdf-stage" id="pdfStage">
@@ -378,7 +378,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
           <tr><td><kbd>Ctrl+E</kbd></td><td><code>.tex</code> only</td><td>Wrap selection in <code>\begin{...}...\end{...}</code></td></tr>
           <tr><td><kbd>Ctrl+Shift+M</kbd></td><td><code>.tex</code> only</td><td>Insert / wrap selection in inline math <code>$ ... $</code></td></tr>
           <tr><td><kbd>Ctrl+Alt+A</kbd></td><td><code>.tex</code> only</td><td>Insert / wrap selection in <code>\left| ... \right|</code></td></tr>
-          <tr><td><kbd>qbox</kbd>, <kbd>aln</kbd>, <kbd>frac</kbd>, <kbd>pmat</kbd>, <kbd>vmat</kbd>, <kbd>thm</kbd>, <kbd>prf</kbd>, <kbd>env</kbd></td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>Instant math &amp; theorem skeletons</td></tr>
+          <tr><td><kbd>$</kbd> / <kbd>$$</kbd></td><td><code>.tex</code> only</td><td>Smart auto-close (<code>$|$</code> &rarr; <code>$$|$$</code>), symmetric Backspace &amp; clean overtyping</td></tr>
+          <tr><td><kbd>qbox</kbd>, <kbd>aln</kbd>, <kbd>frac</kbd>, <kbd>pmat</kbd>, <kbd>vmat</kbd>, <kbd>thm</kbd>, <kbd>def</kbd>, <kbd>cor</kbd>, <kbd>claim</kbd>, <kbd>prop</kbd>, <kbd>prf</kbd>, <kbd>env</kbd></td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>12 instant math, theorem &amp; proof skeletons</td></tr>
         </tbody>
       </table>
     </section>
@@ -450,8 +451,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
       { name: 'Exam(English)-Classic', cat: 'Exam', lang: 'English', engine: 'pdfLaTeX', desc: 'Classic cover table, rules, double-ruled framed answer boxes.' },
       { name: 'Exam(Hebrew)-Modern', cat: 'Exam', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL dotted ID/seat boxes, banner, graph-grid answer area.' },
       { name: 'Exam(Hebrew)-Classic', cat: 'Exam', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL David cover table, rules, double-ruled answer boxes.' },
-      { name: 'Summary(English)', cat: 'SummaryFormula', lang: 'English', engine: 'pdfLaTeX', desc: 'Clean per-section theorem & definition review summary.' },
-      { name: 'Summary(Hebrew)', cat: 'SummaryFormula', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Dense Hebrew RTL exam theorem reference list.' },
+      { name: 'Summary(English)', cat: 'SummaryFormula', lang: 'English', engine: 'pdfLaTeX', desc: 'Per-section theorem/def/prop/remark list, tikz-cd, centered :=, blue \\term{} & notebox.' },
+      { name: 'Summary(Hebrew)', cat: 'SummaryFormula', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Dense RTL theorem list with tikz-cd, centered :=, blue \\term{}, notebox & slanted David remarks.' },
       { name: 'FormulaSheet(English)-3Col', cat: 'SummaryFormula', lang: 'English', engine: 'pdfLaTeX', desc: 'A4 landscape 3-column checkerboard Gray/White floating-header cards.' },
       { name: 'FormulaSheet(Hebrew)-3Col', cat: 'SummaryFormula', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL A4 landscape 3-column checkerboard floating-header cards.' }
     ];

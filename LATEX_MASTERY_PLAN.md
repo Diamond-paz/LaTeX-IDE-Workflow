@@ -25,7 +25,8 @@ Keep this table visible during Levels 0–2 until every row is pure muscle memor
 | | **`Ctrl+E`** | Wrap selection in `\begin{...}...\end{...}` | Untouched |
 | | **`Ctrl+Alt+H`** | Insert `Homework(English)-Boxes` template into current file | Untouched |
 | **AI Assist** | **`Ctrl+I`** | Inline AI format / send selection to chat (formatting only!) | Editor default |
-| **Inline Triggers (+`Tab`)** | `qbox`, `aln`, `frac`, `pmat`, `vmat`, `thm`, `prf`, `env` | Fast math & proof skeletons | — |
+| **Math Auto-Close** | **`$`** / **`$$`** | Auto-closes `$|$`, upgrades `$|$`+`$` → `$$|$$`, symmetric Backspace & clean overtype | Untouched |
+| **Inline Triggers (+`Tab`)** | `qbox`, `aln`, `frac`, `pmat`, `vmat`, `thm`, `def`, `cor`, `claim`, `prop`, `prf`, `env` | 12 fast math, theorem & proof skeletons | — |
 | **Built-in Macros** | `\R \N \Z \Q \C \E \Prob`, `\eps`, `\dd`, `\grad`, `\abs{}`, `\norm{}`, `\inner{}{}`, `\pdv{}{}` | Ergonomic math shorthand | — |
 
 ---
@@ -41,7 +42,7 @@ Keep this table visible during Levels 0–2 until every row is pure muscle memor
   - Basic superscripts/subscripts (`x_i^2`, `e^{-x^2}` — always brace multi-character scripts!), fractions (`\frac`), roots (`\sqrt`), Greek letters (`\alpha, \varphi, \varepsilon`), and operators (`\sum`, `\int`, `\lim`).
 - **Keybinding & Snippet Drills (10 min/day):**
   1. **The Launch Drill (5× in a row):** Press `Ctrl+Alt+N` → pick `Homework(English)-Boxes` → edit course title → `Ctrl+S` → `Ctrl+Alt+V` → hover the PDF toolbar icon to switch themes → press `Ctrl+Alt+T` to watch Light/Dark auto-sync → `Ctrl+Alt+C`.
-  2. **The Wrapping Drill:** Type `det D_\Phi` in plain text, select it with `Shift+Left/Right`, press **`Ctrl+Alt+A`** (wraps in `\left|...\right|`), then select the whole expression and press **`Ctrl+Shift+M`** (wraps in `$ ... $`).
+  2. **The Wrapping & Dollar Drill:** Type `$x^2$` using native `$` auto-close + overtype, then try `$$` → `$$|$$` + `Backspace` → `$|$`. Next, type `det D_\Phi` in plain text, select it with `Shift+Left/Right`, press **`Ctrl+Alt+A`** (wraps in `\left|...\right|`), then select the whole expression and press **`Ctrl+Shift+M`** (wraps in `$ ... $`).
   3. **The Environment Drill:** Type 3 bullet lines, select them, press **`Ctrl+E`**, type `itemize`, hit Enter.
   4. **The SyncTeX Drill:** Jump back and forth 5 times using **`Alt+Enter`** (code → PDF) and **`Ctrl+Click`** (PDF → code).
 - **Primary Resources for Level 0:**
@@ -109,7 +110,7 @@ Keep this table visible during Levels 0–2 until every row is pure muscle memor
 - **LaTeX Focus:**
   - **Vector math diagrams (`TikZ` & `PGFPlots`):**
     - Study the 3D surface and 2D vector-field `pgfplots` examples already built into `LectureNotes(English)-Modern.tex` and `Homework(English)-Modern.tex`.
-    - Use `tikz-cd` for commutative diagrams in algebra/topology.
+    - Use `tikz-cd` (already pre-loaded in `Summary(English)` and `Summary(Hebrew)`) for commutative diagrams in algebra/topology/differential geometry.
     - Practical visual helpers while learning: [Mathcha.io](https://www.mathcha.io/) and [Quiver](https://q.uiver.app/) export clean TikZ code you can refine by hand.
   - **Bibliographies & presentations:** `biblatex` + `biber` for seminar papers; `beamer` (`metropolis` theme) for math talks.
   - **Workflow upgrades:**

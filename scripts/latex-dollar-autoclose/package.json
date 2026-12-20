@@ -1,0 +1,17 @@
+{
+  "name": "latex-dollar-autoclose",
+  "displayName": "LaTeX Dollar Auto-Close ($ and $$)",
+  "description": "Upgrades $|$ + $ into $$|$$ cleanly in LaTeX files alongside native $ auto-closing.",
+  "version": "1.0.0",
+  "publisher": "paz-local",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:latex"
+  ],
+  "main": "./extension.js"
+}

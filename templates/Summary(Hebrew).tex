@@ -12,17 +12,43 @@
 % =============================================================================
 
 \usepackage{amsmath, amssymb, mathtools}
+% Align \coloneqq dots with the horizontal bars of '='
+\AtBeginDocument{%
+  \renewcommand{\coloneqq}{\mathrel{\vcenter{\baselineskip0.5ex \lineskiplimit0pt
+    \hbox{\scriptsize.}\hbox{\scriptsize.}}\mkern-1.2mu=}}%
+}
 \usepackage{enumitem}
 \usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz-cd}
 \usepackage[a4paper, margin=2.1cm]{geometry}
+
+% --- Colors & Highlighting ---
+\definecolor{noteblue}{RGB}{27, 79, 145}
+\newcommand{\term}[1]{\textcolor{noteblue}{#1}}
+
+% --- Boxed Environment for Important Theorems / Results ---
+\newsavebox{\noteboxsave}
+\newenvironment{notebox}{%
+  \par\vspace{0.55em}\noindent
+  \setlength{\fboxsep}{7pt}%
+  \begin{lrbox}{\noteboxsave}%
+  \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+}{%
+  \end{minipage}%
+  \end{lrbox}%
+  \fbox{\usebox{\noteboxsave}}%
+  \par\vspace{0.35em}%
+}
 
 % --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
 \usepackage{polyglossia}
 \setdefaultlanguage{hebrew}
 \setotherlanguage{english}
-\setmainfont{David}
+\setmainfont[AutoFakeSlant=0.18]{David}
 \setsansfont{Arial}
-\newfontfamily\hebrewfont[Script=Hebrew,Ligatures=TeX]{David}
+\newfontfamily\hebrewfont[Script=Hebrew,Ligatures=TeX,AutoFakeSlant=0.18]{David}
+\newfontfamily\hebrewremarkhdr[Script=Hebrew,Ligatures=TeX,FakeSlant=0.18,FakeBold=0.75]{David}
 \newfontfamily\hebrewfontsf[Script=Hebrew]{Arial}
 \newfontfamily\englishfont{Latin Modern Roman}
 
@@ -37,7 +63,7 @@
   \newenvironment{#1}[1][]{%
     \refstepcounter{thmitem}%
     \par\vspace{0.42em}\noindent\textbf{#2 \thethmitem%
-    \if\relax\detokenize{##1}\relax\else\ (##1)\fi}\quad\ignorespaces
+    \if\relax\detokenize{##1}\relax\else\ (\term{##1})\fi}\quad\ignorespaces
   }{%
     \par\vspace{0.12em}%
   }%
@@ -45,9 +71,25 @@
 \newlistenv{definition}{הגדרה}
 \newlistenv{claim}{טענה}
 \newlistenv{lemma}{למה}
-\newlistenv{theorem}{משפט}
+\newlistenv{proposition}{טענה}
+\newenvironment{theorem}[1][]{%
+  \refstepcounter{thmitem}%
+  \par\vspace{0.42em}\noindent\textbf{משפט \thethmitem%
+  \if\relax\detokenize{#1}\relax\else\ (\term{#1})\fi}%
+  \par\vspace{0.3em}\noindent\ignorespaces
+}{%
+  \par\vspace{0.12em}%
+}
 \newlistenv{corollary}{מסקנה}
-\newlistenv{remark}{הערה}
+\newlistenv{example}{דוגמה}
+\newenvironment{remark}[1][]{%
+  \refstepcounter{thmitem}%
+  \par\vspace{0.42em}\noindent\itshape
+  {\upshape\hebrewremarkhdr הערה \thethmitem%
+  \if\relax\detokenize{#1}\relax\else\ (\term{#1})\fi}\quad\ignorespaces
+}{%
+  \par\vspace{0.12em}%
+}
 
 % --- Math Macros ---
 \newcommand{\R}{\mathbb{R}}
@@ -74,7 +116,7 @@
 \section{חזרה על חדו״א 2 וליניארית 2}
 
 \begin{definition}
-  נגדיר את הנורמה האופרטורית להיות $\norm{A}_{\mathrm{op}} = \sup_{\norm{x}_2 = 1} \norm{Ax}_2$, ואת \textbf{נורמת הילברט־שמידט} להיות $\norm{A}_{\mathrm{HS}} = \sqrt{\sum a_{ij}^2} = \sqrt{\tr(A^t A)}$.
+  נגדיר את \term{הנורמה האופרטורית} להיות $\norm{A}_{\mathrm{op}} \coloneqq \sup_{\norm{x}_2 = 1} \norm{Ax}_2$, ואת \term{נורמת הילברט־שמידט} להיות $\norm{A}_{\mathrm{HS}} \coloneqq \sqrt{\sum a_{ij}^2} = \sqrt{\tr(A^t A)}$.
 \end{definition}
 
 \begin{claim}
@@ -86,18 +128,25 @@
 \end{claim}
 
 \begin{lemma}
-  ב־$\R^n$ מתקיים $\norm{z}_2 \le \norm{z}_1 \le \sqrt{n}\norm{z}_2$ וגם $\norm{z}_\infty \le \norm{z}_2 \le \sqrt{n}\norm{z}_\infty$; בפרט כל הנורמות ב־$\R^n$ שקולות.
+  לכל $z \in \R^n$ מתקיימים אי־השוויונות הבאים:
+  \begin{enumerate}[label=(\arabic*), itemsep=0.2em, topsep=0.3em]
+    \item $\norm{z}_2 \le \norm{z}_1 \le \sqrt{n}\norm{z}_2$,
+    \item $\norm{z}_\infty \le \norm{z}_2 \le \sqrt{n}\norm{z}_\infty$.
+  \end{enumerate}
+  בפרט, כל הנורמות ב־$\R^n$ \term{שקולות}.
 \end{lemma}
 
-\begin{theorem}
-  תהי $A \subseteq \R^n$ קבוצה סגורה וחסומה ותהי $f : A \to \R^m$ רציפה וחד־חד־ערכית. אזי $B = f(A)$ היא סגורה וחסומה וההופכית $f^{-1} : B \to A$ רציפה.
+\begin{notebox}
+\begin{theorem}[רציפות ההופכית על קבוצה קומפקטית]
+  תהי $A \subseteq \R^n$ קבוצה \underline{סגורה וחסומה} ותהי $f : A \to \R^m$ רציפה וחד־חד־ערכית. אזי $B \coloneqq f(A)$ היא סגורה וחסומה וההופכית $f^{-1} : B \to A$ רציפה.
 \end{theorem}
+\end{notebox}
 
 % =============================================================================
 \section{נגזרות בהרבה משתנים}
 
 \begin{definition}
-  תהי $A \subseteq \R^n$ פתוחה, $x_0 \in A$ ו־$f : A \to \R^m$. נאמר ש־$f$ \textbf{דיפרנציאבילית} ב־$x_0$ אם קיימת העתקה ליניארית $A \in L(\R^n, \R^m)$ כך ש־$f(x) = f(x_0) + A(x - x_0) + o(\norm{x - x_0})$, ונסמן אותה $D_f(x_0)$.
+  תהי $A \subseteq \R^n$ פתוחה, $x_0 \in A$ ו־$f : A \to \R^m$. נאמר ש־$f$ \term{דיפרנציאבילית} ב־$x_0$ אם קיימת העתקה ליניארית $A \in L(\R^n, \R^m)$ כך ש־$f(x) = f(x_0) + A(x - x_0) + o(\norm{x - x_0})$, ונסמן אותה $D_f(x_0)$.
 \end{definition}
 
 \begin{corollary}
