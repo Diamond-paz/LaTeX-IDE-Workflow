@@ -1,4 +1,4 @@
-﻿<#
+<#
 .SYNOPSIS
   Installs the bundled local extension `paz-local.latex-dollar-autoclose` AND
   patches LaTeX Workshop's `syntax/latex-language-configuration.json` with

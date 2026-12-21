@@ -23,9 +23,9 @@
   "bundledLocal": [
     {
       "id": "paz-local.latex-dollar-autoclose",
-      "name": "LaTeX Smart Math Helper ($ / $$ Auto-Close & Context-Aware Greek)",
+      "name": "LaTeX Smart Math Helper ($ / $$ Auto-Close & Context-Aware Math)",
       "path": "scripts/latex-dollar-autoclose",
-      "purpose": "v1.2.5: upgrades $|$ + $ into $$|$$, symmetric Backspace, 36 context-aware Greek shortcuts (auto-wrapped in $...$ outside math), and 9 math accent/norm/operator wrappers"
+      "purpose": "v1.3.0: upgrades $|$ + $ into $$|$$, symmetric Backspace, 36 context-aware Greek shortcuts, and 16 math accent/norm/differential-geometry wrappers"
     }
   ],
   "optionalUpgrades": [

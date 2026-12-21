@@ -54,7 +54,7 @@ Active exclusively inside `.tex` files (`onLanguage:latex` + patched `latex-lang
 
 ## 3b. Context-Aware Greek Letters & Math Wrappers (`prefix` + `Tab` inside `.tex`)
 
-Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.2.5** ([`extension.js`](../scripts/latex-dollar-autoclose/extension.js)):
+Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.3.0** ([`extension.js`](../scripts/latex-dollar-autoclose/extension.js)):
 - **Outside math mode** (normal prose or `\text{...}`): automatically wraps in dollar signs — e.g., `lam` → `$\lambda$`, `phi` → `$\varphi$`, `Gamm` → `$\Gamma$`.
 - **Inside math mode** (`$...$`, `$$...$$`, `\(...\)`, `\[...\]`, `equation`, `align*`, `cases`, `pmatrix`, …): inserts the bare LaTeX command — e.g., `lam` → `\lambda`, `phi` → `\varphi`, `Gamm` → `\Gamma`.
 - **Naming rule:** First 3 letters (4 letters for `gamm`/`Gamm` and `thet`/`Thet`; full 2 letters for `mu`, `nu`, `xi`, `pi`); capitalize the first letter for uppercase Greek. Lowercase `phi` expands to `\varphi` (`vphi` → `\phi`); `eps` expands to `\varepsilon` (`veps` → `\epsilon`).
@@ -71,7 +71,7 @@ Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.2.5** ([`extensi
 | `zet` | `\zeta` | `pi` | `\pi` | `psi` | `\psi` | `Phi` / `Psi` | `\Phi` / `\Psi` |
 | `eta` / **`thet`** | `\eta` / `\theta` | `rho` | `\rho` | `ome` | `\omega` | `Ome` | `\Omega` |
 
-### Context-Aware Derivative / Accent / Norm / Inner Product Shortcuts
+### Context-Aware Derivative / Accent / Norm / Differential Geometry Shortcuts (16 Total)
 
 | Prefix | Outside Math Mode | Inside Math Mode | Cursor Flow |
 | :--- | :--- | :--- | :--- |
@@ -79,6 +79,13 @@ Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.2.5** ([`extensi
 | **`ddot`** | `$\ddot{$1}$` | `\ddot{$1}` | Lands inside `{}` → `Tab` exits |
 | **`prime`** | `${$1}'$` | `{$1}'` | Lands inside `{}` → `Tab` exits |
 | **`pprime`** | `${$1}''$` | `{$1}''` | Lands inside `{}` → `Tab` exits |
+| **`bar`** | `$\overline{$1}$` | `\overline{$1}` | Dynamic width over 1+ chars → `Tab` exits |
+| **`tilde`** | `$\widetilde{$1}$` | `\widetilde{$1}` | Dynamic width over 1+ chars → `Tab` exits |
+| **`mfr`** | `$\mathfrak{$1}$` | `\mathfrak{$1}` | Gothic / Fraktur math font (e.g. `\mathfrak{g}`) |
+| **`pard`** | `$\frac{\partial $1}{\partial $2}$` | `\frac{\partial $1}{\partial $2}` | `$1` top → `$2` bottom → `Tab` exits |
+| **`lie`** | `$\mathcal{L}_{$1}$` | `\mathcal{L}_{$1}` | Lie derivative subscript → `Tab` exits |
+| **`nab`** | `$\nabla$` | `\nabla` | Inserts nabla / gradient operator |
+| **`dcov`** | `$\nabla_{$1} $2$` | `\nabla_{$1} $2` | Covariant derivative: `$1` direction → `$2` field |
 | **`norm`** | `$\norm{$1}$` | `\norm{$1}` | Lands inside `{}` → `Tab` exits |
 | **`nnorm`** | `$\left\|\mkern-2mu\left\|\mkern-2mu\left\|$1\right\|\mkern-2mu\right\|\mkern-2mu\right\|$` | `\left\|\mkern-2mu\left\|\mkern-2mu\left\|$1\right\|\mkern-2mu\right\|\mkern-2mu\right\|` | Lands inside `\|\|\|...\|\|\|` → `Tab` exits |
 | **`inn`** | `$\inner{$1}{$2}$` | `\inner{$1}{$2}` | `$1` arg 1 → `$2` arg 2 → `Tab` exits |

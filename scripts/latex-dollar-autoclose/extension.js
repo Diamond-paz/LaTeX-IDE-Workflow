@@ -63,6 +63,14 @@ const MATH_WRAPPERS = [
   { prefix: 'inn',    mathSnippet: '\\\\inner{$1}{$2}$0', textSnippet: '\\$\\\\inner{$1}{$2}\\$$0', detailMath: '⟨u,v⟩  \\inner{}{} (math mode)', detailText: '⟨u,v⟩  $\\inner{}{}$ (auto-wrapped)' },
   { prefix: 'times',  mathSnippet: '\\\\!\\\\cdot\\\\!$0', textSnippet: '\\$\\\\!\\\\cdot\\\\!\\$$0', detailMath: '·  \\!\\cdot\\! (math mode)', detailText: '·  $\\!\\cdot\\!$ (auto-wrapped)' },
   { prefix: 'comp',   mathSnippet: '\\\\!\\\\circ\\\\!$0', textSnippet: '\\$\\\\!\\\\circ\\\\!\\$$0', detailMath: '∘  \\!\\circ\\! (math mode)', detailText: '∘  $\\!\\circ\\!$ (auto-wrapped)' },
+  // Differential geometry & dynamic-width accents/operators
+  { prefix: 'pard',   mathSnippet: '\\\\frac{\\\\partial $1}{\\\\partial $2}$0', textSnippet: '\\$\\\\frac{\\\\partial $1}{\\\\partial $2}\\$$0', detailMath: '∂/∂  \\frac{\\partial}{\\partial} (math mode)', detailText: '∂/∂  $\\frac{\\partial}{\\partial}$ (auto-wrapped)' },
+  { prefix: 'lie',    mathSnippet: '\\\\mathcal{L}_{$1}$0',  textSnippet: '\\$\\\\mathcal{L}_{$1}\\$$0',  detailMath: 'ℒ_X  \\mathcal{L}_{} (math mode)',  detailText: 'ℒ_X  $\\mathcal{L}_{}$ (auto-wrapped)' },
+  { prefix: 'nab',    mathSnippet: '\\\\nabla$0',            textSnippet: '\\$\\\\nabla\\$$0',            detailMath: '∇  \\nabla (math mode)',            detailText: '∇  $\\nabla$ (auto-wrapped)' },
+  { prefix: 'dcov',   mathSnippet: '\\\\nabla_{$1} $2$0',    textSnippet: '\\$\\\\nabla_{$1} $2\\$$0',    detailMath: '∇_X Y  \\nabla_{}{} (math mode)',   detailText: '∇_X Y  $\\nabla_{}{}$ (auto-wrapped)' },
+  { prefix: 'bar',    mathSnippet: '\\\\overline{$1}$0',     textSnippet: '\\$\\\\overline{$1}\\$$0',     detailMath: 'x̄  \\overline{} (math mode)',       detailText: 'x̄  $\\overline{}$ (auto-wrapped)' },
+  { prefix: 'tilde',  mathSnippet: '\\\\widetilde{$1}$0',    textSnippet: '\\$\\\\widetilde{$1}\\$$0',    detailMath: 'x̃  \\widetilde{} (math mode)',      detailText: 'x̃  $\\widetilde{}$ (auto-wrapped)' },
+  { prefix: 'mfr',    mathSnippet: '\\\\mathfrak{$1}$0',     textSnippet: '\\$\\\\mathfrak{$1}\\$$0',     detailMath: '𝔤  \\mathfrak{} (math mode)',        detailText: '𝔤  $\\mathfrak{}$ (auto-wrapped)' },
 ];
 
 const MATH_ENVS = new Set([

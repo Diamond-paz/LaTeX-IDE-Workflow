@@ -1,6 +1,6 @@
 # Complete From-Scratch Rebuild Guide
 
-This document is the **complete, zero-ambiguity engineering specification** for rebuilding this entire LaTeX environment — toolchain, packages, custom fonts, editor extensions, IDE themes & preferences, custom build recipes, conflict-free keybindings, Smart Math Helper (`$`/`$$` auto-close, 36 Greek & 9 math wrappers), `$$...$$` Math Preview patch, all 22 bilingual templates, inline snippets, and the 6-theme GPU-filtered 2× HiDPI PDF.js viewer — on a brand-new machine from scratch.
+This document is the **complete, zero-ambiguity engineering specification** for rebuilding this entire LaTeX environment — toolchain, packages, custom fonts, editor extensions, IDE themes & preferences, custom build recipes, conflict-free keybindings, Smart Math Helper (`$`/`$$` auto-close, 36 Greek & 16 math/diff-geo wrappers), `$$...$$` Math Preview patch, all 22 bilingual templates, inline snippets, and the 6-theme GPU-filtered 2× HiDPI PDF.js viewer — on a brand-new machine from scratch.
 
 > **Two ways to use this guide:**
 > - **Automated (Windows, ~5 minutes):** Install MiKTeX + Strawberry Perl + Python + LaTeX Workshop, then run `scripts/install-all.ps1` (add `-IncludeIdePreferences` to also apply editor themes, zoom, italic keywords, and general shortcuts).
@@ -18,8 +18,8 @@ This document is the **complete, zero-ambiguity engineering specification** for 
 │ Layer 6: 22 Bilingual Templates + 12 Inline Snippets (templates/ & scripts/) │
 │          sync-snippets.py -> TextMate-escaped latex.json (0 duplicates)      │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ Layer 5: Conflict-Free Keybindings + Smart Math Helper v1.2.5 + $$ Preview   │
-│          editorLangId==latex + $/$$ auto-close + 36 Greek + 9 math wrappers  │
+│ Layer 5: Conflict-Free Keybindings + Smart Math Helper v1.3.0 + $$ Preview   │
+│          editorLangId==latex + $/$$ auto-close + 36 Greek + 16 math wrappers │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ Layer 4: Editor Settings, Custom Tools & Recipes (config/settings.*.json)    │
 │          onSave (300 ms), fast single-pass default, per-file %!LW switching  │
@@ -161,7 +161,7 @@ This workflow runs identically in **VS Code** and **Antigravity IDE** (both can 
 | Extension ID | Type | Purpose | Install Method |
 | :--- | :--- | :--- | :--- |
 | `james-yu.latex-workshop` | Marketplace | Compilation engine, recipes, auto-build, PDF.js viewer, bidirectional SyncTeX, env wrapping, aux cleanup | `code --install-extension james-yu.latex-workshop` |
-| `paz-local.latex-dollar-autoclose` | Bundled local (`scripts/latex-dollar-autoclose/`, v1.2.5) | **LaTeX Smart Math Helper:** `$`/`$$` auto-close, symmetric Backspace, 36 context-aware Greek shortcuts, and 9 context-aware math accent/norm/operator wrappers | Run `scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1` |
+| `paz-local.latex-dollar-autoclose` | Bundled local (`scripts/latex-dollar-autoclose/`, v1.3.0) | **LaTeX Smart Math Helper:** `$`/`$$` auto-close, symmetric Backspace, 36 context-aware Greek shortcuts, and 16 context-aware math/differential-geometry wrappers | Run `scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1` |
 
 ### 3.2 Recommended Editor Theme Extensions (Auto-Synced with PDF Viewer!)
 
@@ -328,7 +328,7 @@ every LaTeX shortcut overrides conflicting global bindings **only while typing i
 
 See [`config/keybindings.latex.json`](../config/keybindings.latex.json) (core LaTeX) and [`config/keybindings.ide-extras.json`](../config/keybindings.ide-extras.json) (general UX + Antigravity IDE `Ctrl+I` chat bindings), or read the full breakdown with conflict table in [`docs/KEYBINDINGS_AND_SNIPPETS.md`](KEYBINDINGS_AND_SNIPPETS.md).
 
-### 5.3 LaTeX Smart Math Helper (`scripts/latex-dollar-autoclose/`, v1.2.5)
+### 5.3 LaTeX Smart Math Helper (`scripts/latex-dollar-autoclose/`, v1.3.0)
 
 This bundled local extension (`paz-local.latex-dollar-autoclose`, activating exclusively on `onLanguage:latex`) combines three productivity features into one lightweight zero-dependency package:
 
@@ -340,8 +340,11 @@ This bundled local extension (`paz-local.latex-dollar-autoclose`, activating exc
    - Uses a dedicated LaTeX math-context scanner (`isInMathModeFromText`) tracking `$...$`, `$$...$$`, `\(...\)`, `\[...\]`, 25 math environments (`equation`, `align*`, `cases`, `pmatrix`, …), `%` comments, escaped chars, and nested `\text{...}`/`\textenglish{...}`/`\texthebrew{...}` boxes.
    - **Outside math mode:** auto-wraps in dollar signs (`lam` + `Tab` → `$\lambda$`).
    - **Inside math mode:** inserts the bare LaTeX command (`lam` + `Tab` → `\lambda`), never producing duplicate `$`s.
-3. **9 Context-Aware Math Accent / Derivative / Norm / Operator Wrappers:**
-   - `dot` (`\dot{$1}`), `ddot` (`\ddot{$1}`), `prime` (`{$1}'`), `pprime` (`{$1}''`), `norm` (`\norm{$1}`), `nnorm` (`|||...|||`), `inn` (`\inner{$1}{$2}`), `times` (`\!\cdot\!`), `comp` (`\!\circ\!`) — all auto-wrapped in `$...$` outside math mode and bare inside math mode.
+3. **16 Context-Aware Math Accent / Derivative / Differential Geometry Wrappers:**
+   - Accents & fonts: `dot` (`\dot{$1}`), `ddot` (`\ddot{$1}`), `prime` (`{$1}'`), `pprime` (`{$1}''`), `bar` (`\overline{$1}`), `tilde` (`\widetilde{$1}`), `mfr` (`\mathfrak{$1}`).
+   - Differential geometry: `pard` (`\frac{\partial $1}{\partial $2}`), `lie` (`\mathcal{L}_{$1}`), `nab` (`\nabla`), `dcov` (`\nabla_{$1} $2`).
+   - Norms & operators: `norm` (`\norm{$1}`), `nnorm` (`|||...|||`), `inn` (`\inner{$1}{$2}`), `times` (`\!\cdot\!`), `comp` (`\!\circ\!`).
+   - All 16 auto-wrap in `$...$` outside math mode and stay bare inside math mode.
 
 #### Automated Install & Maintenance
 ```powershell

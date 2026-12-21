@@ -1,8 +1,8 @@
 {
   "name": "latex-dollar-autoclose",
-  "displayName": "LaTeX Smart Math Helper ($ / $$ Auto-Close & Context-Aware Greek)",
-  "description": "Upgrades $|$ + $ into $$|$$ cleanly and provides math-context-aware Greek letter shortcuts (auto-wraps in $...$ outside math mode).",
-  "version": "1.2.5",
+  "displayName": "LaTeX Smart Math Helper ($ / $$ Auto-Close & Context-Aware Math)",
+  "description": "Upgrades $|$ + $ into $$|$$ cleanly and provides math-context-aware Greek letter & differential geometry shortcuts (auto-wraps in $...$ outside math mode).",
+  "version": "1.3.0",
   "publisher": "paz-local",
   "engines": {
     "vscode": "^1.75.0"
