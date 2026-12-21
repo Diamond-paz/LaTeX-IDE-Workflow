@@ -264,7 +264,7 @@
       <div class="nav-links">
         <a href="#quickstart">Quick Start</a>
         <a href="#themes">6 PDF Themes</a>
-        <a href="#templates">21 Templates</a>
+        <a href="#templates">22 Templates</a>
         <a href="#shortcuts">Shortcuts</a>
         <a href="REBUILD_FROM_SCRATCH.md">Rebuild Guide</a>
         <a href="../LATEX_MASTERY_PLAN.md">Mastery Plan</a>
@@ -276,12 +276,14 @@
 
   <main>
     <div class="hero">
-      <span class="hero-badge">VS Code &amp; Antigravity IDE · English + Hebrew RTL · 21 Templates</span>
+      <span class="hero-badge">VS Code &amp; Antigravity IDE · English + Hebrew RTL · 22 Templates</span>
       <h1>A Complete, Reproducible Mathematical LaTeX Environment</h1>
       <p>
-        Built on MiKTeX + Strawberry Perl + LaTeX Workshop with 21 verified bilingual templates,
-        fast single-pass &amp; multi-pass recipes, conflict-free LaTeX-mode keybindings, 2&times; HiDPI rendering,
-        and a 6-theme GPU PDF viewer that auto-syncs with your IDE theme without ever touching your exported PDF.
+        Built on MiKTeX + Strawberry Perl + LaTeX Workshop with 22 verified bilingual templates,
+        fast single-pass &amp; multi-pass recipes, conflict-free LaTeX-mode keybindings, Smart Math Helper
+        (<code>$</code>/<code>$$</code> auto-close, 36 context-aware Greek letters &amp; 9 math wrappers),
+        live <code>$$...$$</code> Math Preview, 2&times; HiDPI rendering, and a 6-theme GPU PDF viewer
+        that auto-syncs with your IDE theme without ever touching your exported PDF.
       </p>
       <div class="cta-row">
         <a class="btn primary" href="#quickstart">5-Minute Setup</a>
@@ -294,15 +296,15 @@
     <div class="grid-3">
       <div class="card">
         <h3>1-Key Template Launcher</h3>
-        <p>Press <kbd>Ctrl+Alt+N</kbd> anywhere to open a fresh unsaved <code>.tex</code> tab with all 21 templates (zero duplicates). Hit <kbd>Ctrl+S</kbd> to Save As &amp; auto-compile.</p>
+        <p>Press <kbd>Ctrl+Alt+N</kbd> anywhere to open a fresh unsaved <code>.tex</code> tab with all 22 templates (zero duplicates). Hit <kbd>Ctrl+S</kbd> to Save As &amp; auto-compile.</p>
       </div>
       <div class="card">
         <h3>Automatic Bilingual Engines</h3>
         <p>English files build fast via <code>pdflatex (fast)</code>; Hebrew RTL &amp; modern templates auto-switch to <code>XeLaTeX</code> or <code>latexmk</code> via line-1 <code>%!LW recipe=</code>.</p>
       </div>
       <div class="card">
-        <h3>Conflict-Free Shortcuts &amp; Smart <code>$</code>/<code>$$</code></h3>
-        <p>Every LaTeX shortcut is isolated with <code>editorLangId == latex</code>, paired with a bundled <code>$</code>/<code>$$</code> auto-close extension (<code>$|$</code> &rarr; <code>$$|$$</code> &rarr; clean Backspace &amp; overtype).</p>
+        <h3>Smart Math Helper &amp; Live <code>$$</code> Preview</h3>
+        <p>Conflict-free LaTeX shortcuts paired with a bundled extension for <code>$</code>/<code>$$</code> auto-close, 36 context-aware Greek shortcuts, 9 math wrappers, and live <code>$$...$$</code> Math Preview.</p>
       </div>
     </div>
 
@@ -347,15 +349,15 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
     </section>
 
     <section id="templates">
-      <h2>21 Bilingual Templates</h2>
+      <h2>22 Bilingual Templates</h2>
       <p class="sub">Browse all templates included in <code>templates/</code>. Every template pairs a verified <code>.tex</code> source with a pre-compiled <code>.pdf</code> preview.</p>
       <div class="filters" id="tplFilters">
-        <button class="filter-btn active" data-filter="all" type="button">All (21)</button>
-        <button class="filter-btn" data-filter="Homework" type="button">Homework (6)</button>
+        <button class="filter-btn active" data-filter="all" type="button">All (22)</button>
+        <button class="filter-btn" data-filter="Homework" type="button">Homework (7)</button>
         <button class="filter-btn" data-filter="LectureNotes" type="button">Lecture Notes (7)</button>
         <button class="filter-btn" data-filter="Exam" type="button">Exams (4)</button>
         <button class="filter-btn" data-filter="SummaryFormula" type="button">Summaries &amp; 3-Col (4)</button>
-        <button class="filter-btn" data-filter="Hebrew" type="button">Hebrew RTL (10)</button>
+        <button class="filter-btn" data-filter="Hebrew" type="button">Hebrew RTL (11)</button>
         <button class="filter-btn" data-filter="English" type="button">English (11)</button>
       </div>
       <div class="tpl-grid" id="tplGrid"></div>
@@ -369,7 +371,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
           <tr><th>Shortcut</th><th>Scope</th><th>Action</th></tr>
         </thead>
         <tbody>
-          <tr><td><kbd>Ctrl+Alt+N</kbd></td><td>Global</td><td>New unsaved <code>.tex</code> tab + 21-template picker</td></tr>
+          <tr><td><kbd>Ctrl+Alt+N</kbd></td><td>Global</td><td>New unsaved <code>.tex</code> tab + 22-template picker</td></tr>
           <tr><td><kbd>Ctrl+Alt+T</kbd></td><td>Global</td><td>Toggle Light/Dark IDE theme (auto-syncs PDF Nord Light &harr; Nord Dark)</td></tr>
           <tr><td><kbd>Ctrl+S</kbd> / <kbd>Ctrl+Enter</kbd></td><td><code>.tex</code> only</td><td>Auto-compile on save (300 ms) / Manual build</td></tr>
           <tr><td><kbd>Ctrl+Alt+V</kbd></td><td><code>.tex</code> only</td><td>Open / focus split PDF preview</td></tr>
@@ -378,7 +380,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
           <tr><td><kbd>Ctrl+E</kbd></td><td><code>.tex</code> only</td><td>Wrap selection in <code>\begin{...}...\end{...}</code></td></tr>
           <tr><td><kbd>Ctrl+Shift+M</kbd></td><td><code>.tex</code> only</td><td>Insert / wrap selection in inline math <code>$ ... $</code></td></tr>
           <tr><td><kbd>Ctrl+Alt+A</kbd></td><td><code>.tex</code> only</td><td>Insert / wrap selection in <code>\left| ... \right|</code></td></tr>
-          <tr><td><kbd>$</kbd> / <kbd>$$</kbd></td><td><code>.tex</code> only</td><td>Smart auto-close (<code>$|$</code> &rarr; <code>$$|$$</code>), symmetric Backspace &amp; clean overtyping</td></tr>
+          <tr><td><kbd>$</kbd> / <kbd>$$</kbd></td><td><code>.tex</code> only</td><td>Smart auto-close (<code>$|$</code> &rarr; <code>$$|$$</code>), symmetric Backspace, overtype &amp; live <code>$$...$$</code> Math Preview</td></tr>
+          <tr><td><kbd>alp</kbd>, <kbd>gamm</kbd>, <kbd>lam</kbd>, <kbd>phi</kbd>, <kbd>thet</kbd>, <kbd>Gamm</kbd>, &hellip;</td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>36 context-aware Greek shortcuts (auto-wrapped in <code>$...$</code> outside math, bare inside math)</td></tr>
+          <tr><td><kbd>dot</kbd>, <kbd>ddot</kbd>, <kbd>prime</kbd>, <kbd>pprime</kbd>, <kbd>norm</kbd>, <kbd>nnorm</kbd>, <kbd>inn</kbd>, <kbd>times</kbd>, <kbd>comp</kbd></td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>9 context-aware accent, norm, inner-product &amp; operator wrappers</td></tr>
           <tr><td><kbd>qbox</kbd>, <kbd>aln</kbd>, <kbd>frac</kbd>, <kbd>pmat</kbd>, <kbd>vmat</kbd>, <kbd>thm</kbd>, <kbd>def</kbd>, <kbd>cor</kbd>, <kbd>claim</kbd>, <kbd>prop</kbd>, <kbd>prf</kbd>, <kbd>env</kbd></td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>12 instant math, theorem &amp; proof skeletons</td></tr>
         </tbody>
       </table>
@@ -435,10 +439,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
 
     const TEMPLATES = [
       { name: 'Homework(English)-Boxes', cat: 'Homework', lang: 'English', engine: 'pdfLaTeX', desc: 'Floating-tab darker gray question + white notebox cards.' },
-      { name: 'Homework(English)-Classic', cat: 'Homework', lang: 'English', engine: 'pdfLaTeX', desc: 'Clean unboxed Problem + Solution.' },
+      { name: 'Homework(English)-Classic', cat: 'Homework', lang: 'English', engine: 'pdfLaTeX', desc: 'Clean unboxed Problem + bold-slanted Solution, tikz-cd, centered :=, blue \\term{}, notebox & \\colmat.' },
       { name: 'Homework(English)-Modern', cat: 'Homework', lang: 'English', engine: 'XeLaTeX', desc: 'Modern Segoe UI sans-serif + dividers + TikZ/pgfplots graphs.' },
       { name: 'Homework(English)-MiddleEarth', cat: 'Homework', lang: 'English', engine: 'XeLaTeX', desc: 'Aniron text, AMS Euler math, Elvish italics & 60 cycling Angerthas runes.' },
       { name: 'Homework(Hebrew)-Boxes', cat: 'Homework', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL David + floating-tab cards + Hebrew letter counter.' },
+      { name: 'Homework(Hebrew)-Classic', cat: 'Homework', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Clean unboxed RTL David Problem + bold-slanted Solution, tikz-cd, centered :=, blue \\term{}, notebox & \\colmat.' },
       { name: 'Homework(Hebrew)-Modern', cat: 'Homework', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL Segoe UI + dividers + TikZ/pgfplots graphs.' },
       { name: 'LectureNotes(English)-Boxes', cat: 'LectureNotes', lang: 'English', engine: 'latexmk', desc: 'Double-rule title + TOC + violet/gray callout boxes.' },
       { name: 'LectureNotes(English)-Classic', cat: 'LectureNotes', lang: 'English', engine: 'latexmk', desc: 'Clean unboxed academic notes (Title Page, TOC, shared counters).' },

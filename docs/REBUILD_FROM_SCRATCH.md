@@ -1,6 +1,6 @@
 # Complete From-Scratch Rebuild Guide
 
-This document is the **complete, zero-ambiguity engineering specification** for rebuilding this entire LaTeX environment — toolchain, packages, custom fonts, editor extensions, IDE themes & preferences, custom build recipes, conflict-free keybindings, all 21 bilingual templates, inline snippets, and the 6-theme GPU-filtered 2× HiDPI PDF.js viewer — on a brand-new machine from scratch.
+This document is the **complete, zero-ambiguity engineering specification** for rebuilding this entire LaTeX environment — toolchain, packages, custom fonts, editor extensions, IDE themes & preferences, custom build recipes, conflict-free keybindings, Smart Math Helper (`$`/`$$` auto-close, 36 Greek & 9 math wrappers), `$$...$$` Math Preview patch, all 22 bilingual templates, inline snippets, and the 6-theme GPU-filtered 2× HiDPI PDF.js viewer — on a brand-new machine from scratch.
 
 > **Two ways to use this guide:**
 > - **Automated (Windows, ~5 minutes):** Install MiKTeX + Strawberry Perl + Python + LaTeX Workshop, then run `scripts/install-all.ps1` (add `-IncludeIdePreferences` to also apply editor themes, zoom, italic keywords, and general shortcuts).
@@ -15,11 +15,11 @@ This document is the **complete, zero-ambiguity engineering specification** for 
 │ Layer 7: GPU-Filtered 6-Theme PDF.js Viewer + 2× HiDPI + Themed Scrollbars   │
 │          SVG <feColorMatrix> affine mapping + OutputScale + custom scrollbars│
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ Layer 6: 21 Bilingual Templates + 12 Inline Snippets (templates/ & scripts/) │
+│ Layer 6: 22 Bilingual Templates + 12 Inline Snippets (templates/ & scripts/) │
 │          sync-snippets.py -> TextMate-escaped latex.json (0 duplicates)      │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ Layer 5: Conflict-Free Keybindings + Smart $ / $$ Auto-Close Extension       │
-│          editorLangId==latex rules + paz-local.latex-dollar-autoclose        │
+│ Layer 5: Conflict-Free Keybindings + Smart Math Helper v1.2.5 + $$ Preview   │
+│          editorLangId==latex + $/$$ auto-close + 36 Greek + 9 math wrappers  │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ Layer 4: Editor Settings, Custom Tools & Recipes (config/settings.*.json)    │
 │          onSave (300 ms), fast single-pass default, per-file %!LW switching  │
@@ -95,7 +95,7 @@ Every package used across all 21 templates is tracked in [`config/miktex-package
 | `polyglossia` | Native Hebrew RTL + bidirectional English (`\textenglish{...}`) under `XeLaTeX` |
 | `tcolorbox` | Rounded callout boxes, `keybox`, and framed theorem cards |
 | `tikz` | Custom floating-tab cards (`Shiri`, `Boxes`, `3Col`), exam grids, Middle-Earth borders |
-| `tikz-cd` | Commutative diagrams in `Summary(English)` and `Summary(Hebrew)` |
+| `tikz-cd` | Commutative diagrams in `Summary` & `Homework-Classic` (EN & HE) |
 | `xcolor` | Exact hex color palettes (`\definecolor{...}{HTML}{...}`) |
 
 To pre-install all 20 packages up front (optional when `AutoInstall=1` is active):
@@ -161,7 +161,7 @@ This workflow runs identically in **VS Code** and **Antigravity IDE** (both can 
 | Extension ID | Type | Purpose | Install Method |
 | :--- | :--- | :--- | :--- |
 | `james-yu.latex-workshop` | Marketplace | Compilation engine, recipes, auto-build, PDF.js viewer, bidirectional SyncTeX, env wrapping, aux cleanup | `code --install-extension james-yu.latex-workshop` |
-| `paz-local.latex-dollar-autoclose` | Bundled local (`scripts/latex-dollar-autoclose/`) | Upgrades `$|$` + `$` → `$$|$$` cleanly, symmetric Backspace `$$|$$` → `$|$`, and clean overtype | Run `scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1` |
+| `paz-local.latex-dollar-autoclose` | Bundled local (`scripts/latex-dollar-autoclose/`, v1.2.5) | **LaTeX Smart Math Helper:** `$`/`$$` auto-close, symmetric Backspace, 36 context-aware Greek shortcuts, and 9 context-aware math accent/norm/operator wrappers | Run `scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1` |
 
 ### 3.2 Recommended Editor Theme Extensions (Auto-Synced with PDF Viewer!)
 
@@ -328,37 +328,47 @@ every LaTeX shortcut overrides conflicting global bindings **only while typing i
 
 See [`config/keybindings.latex.json`](../config/keybindings.latex.json) (core LaTeX) and [`config/keybindings.ide-extras.json`](../config/keybindings.ide-extras.json) (general UX + Antigravity IDE `Ctrl+I` chat bindings), or read the full breakdown with conflict table in [`docs/KEYBINDINGS_AND_SNIPPETS.md`](KEYBINDINGS_AND_SNIPPETS.md).
 
-### 5.3 Smart `$` and `$$` Auto-Closing System (`scripts/latex-dollar-autoclose/`)
+### 5.3 LaTeX Smart Math Helper (`scripts/latex-dollar-autoclose/`, v1.2.5)
 
-Out of the box, LaTeX Workshop disables `$` auto-closing in `latex-language-configuration.json`, and naive `$` auto-closing breaks when you try to type display math `$$...$$`. This workflow solves both cleanly via 3 cooperating pieces:
+This bundled local extension (`paz-local.latex-dollar-autoclose`, activating exclusively on `onLanguage:latex`) combines three productivity features into one lightweight zero-dependency package:
 
-1. **LaTeX Workshop language configuration patch** (`syntax/latex-language-configuration.json` in both VS Code and Antigravity IDE):
-   - Adds `["\\$", ""]` (so escaped literal `\$` never auto-closes) and `["$", "$"]` to `autoClosingPairs`.
-   - Adds `["$", "$"]` to `surroundingPairs` (selecting text and pressing `$` wraps it in `$...$`).
-   - Appends `$` to `autoCloseBefore` (`";:.,={}])>\\` \n\t$"`).
-2. **`settings.json` (`[latex]` scope):** `"editor.autoClosingOvertype": "always"` so typing `$` or `$$` before the closing delimiter(s) steps over them cleanly.
-3. **Bundled Local Extension (`paz-local.latex-dollar-autoclose@1.0.0`):** Located in [`scripts/latex-dollar-autoclose/`](../scripts/latex-dollar-autoclose/) (`package.json` + `extension.js`), activating exclusively on `onLanguage:latex`:
-   - Type `$` → native `$|$`.
-   - Immediately press a 2nd `$` at `$|$` → atomically upgrades to `$$|$$` with the cursor centered.
-   - Press `Backspace` at `$$|$$` → symmetrically deletes one pair back to `$|$`.
-   - Type math then `$` (at `$x^2|$`) or `$$` (at `$$x^2|$$`) → cleanly overtypes without stray `$` characters.
+1. **Smart `$` and `$$` Auto-Closing:**
+   - **LaTeX Workshop language configuration patch** (`syntax/latex-language-configuration.json` in both VS Code and Antigravity IDE): adds `["\\$", ""]` (escaped `\$` never auto-closes), `["$", "$"]` to `autoClosingPairs` & `surroundingPairs`, and `$` to `autoCloseBefore`.
+   - **`settings.json` (`[latex]` scope):** `"editor.autoClosingOvertype": "always"` so typing `$` or `$$` steps over closing delimiter(s) cleanly.
+   - **Extension logic:** `$` → `$|$`; immediate 2nd `$` at `$|$` → `$$|$$`; `Backspace` at `$$|$$` → `$|$`.
+2. **36 Context-Aware Greek Letter Shortcuts** (`alp`, `bet`, `gamm`, `del`, `eps`, `veps`, `thet`, `phi`→`\varphi`, `vphi`→`\phi`, `Gamm`, `Thet`, …):
+   - Uses a dedicated LaTeX math-context scanner (`isInMathModeFromText`) tracking `$...$`, `$$...$$`, `\(...\)`, `\[...\]`, 25 math environments (`equation`, `align*`, `cases`, `pmatrix`, …), `%` comments, escaped chars, and nested `\text{...}`/`\textenglish{...}`/`\texthebrew{...}` boxes.
+   - **Outside math mode:** auto-wraps in dollar signs (`lam` + `Tab` → `$\lambda$`).
+   - **Inside math mode:** inserts the bare LaTeX command (`lam` + `Tab` → `\lambda`), never producing duplicate `$`s.
+3. **9 Context-Aware Math Accent / Derivative / Norm / Operator Wrappers:**
+   - `dot` (`\dot{$1}`), `ddot` (`\ddot{$1}`), `prime` (`{$1}'`), `pprime` (`{$1}''`), `norm` (`\norm{$1}`), `nnorm` (`|||...|||`), `inn` (`\inner{$1}{$2}`), `times` (`\!\cdot\!`), `comp` (`\!\circ\!`) — all auto-wrapped in `$...$` outside math mode and bare inside math mode.
 
 #### Automated Install & Maintenance
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1
 ```
-*(Or double-click `scripts/latex-dollar-autoclose/install-dollar-autoclose.bat`. Backups are saved as `latex-language-configuration.json.dollar.bak`. Re-run after any LaTeX Workshop extension update and reload the window.)*
+*(Or double-click `scripts/latex-dollar-autoclose/install-dollar-autoclose.bat`. Dynamically reads the version from `package.json`, cleans older versions, and backs up `latex-language-configuration.json.dollar.bak`. Re-run after any LaTeX Workshop extension update and reload the window.)*
+
+### 5.4 Live `$$...$$` Math Preview Patch (`scripts/patch-math-preview.py`)
+
+By default, LaTeX Workshop's Math Preview panel/hover recognizes `\[...\]` and `$...$` but ignores `$$...$$` display math blocks. [`scripts/patch-math-preview.py`](../scripts/patch-math-preview.py) safely patches `out/src/parse/find.js` in both VS Code and Antigravity IDE:
+- Injects `findDoubleDollarMath(document, position)` into `findMath(...)`, respecting `latex-workshop.hover.preview.maxLines` and skipping comments/escaped `\$`.
+- Creates a one-time backup (`find.js.orig.bak`), verifies valid JS syntax via `node -c` (rolling back automatically on error), and is completely idempotent.
+- Run manually anytime (especially after a LaTeX Workshop update):
+  ```powershell
+  python scripts\patch-math-preview.py
+  ```
 
 ---
 
-## Layer 6 — All 21 Templates, 12 Snippets & Automated Sync Pipeline
+## Layer 6 — All 22 Templates, 12 Snippets & Automated Sync Pipeline
 
 ### 6.1 How `scripts/sync-snippets.py` Works
 
 Editing raw JSON strings for 21 multi-hundred-line LaTeX templates by hand is error-prone because VS Code's TextMate snippet parser treats `\` and `$` as special characters (`\\` becomes `\`, `$1` becomes a tabstop, and `$x$` gets corrupted!).
 
 [`scripts/sync-snippets.py`](../scripts/sync-snippets.py) solves this cleanly:
-1. Reads all **21 standalone `.tex` files** from [`templates/`](../templates/) as the single source of truth.
+1. Reads all **22 standalone `.tex` files** from [`templates/`](../templates/) as the single source of truth.
 2. Optionally personalizes author/email strings using `config/user.local.json` (gitignored; copy from [`config/user.example.json`](../config/user.example.json)) or CLI flags (`--author-en`, `--author-he`, `--email`).
 3. Escapes every `\` → `\\` and `$` → `\$` automatically.
 4. Gives each template a **single clean `prefix`** matching its name and `"isFileTemplate": true` — guaranteeing **zero duplicate entries** in the `Ctrl+Alt+N` dropdown.
@@ -388,31 +398,32 @@ Or create `config/user.local.json` (automatically ignored by Git):
 ```
 and every future run of `python scripts/sync-snippets.py` will automatically apply your identity!
 
-### 6.2 Complete 21-Template Technical Matrix
+### 6.2 Complete 22-Template Technical Matrix
 
 | # | Template (`Ctrl+Alt+N` Name) | Recipe (`%!LW recipe=`) | Primary Fonts | Key Visual & Structural Features |
 | :-: | :--- | :--- | :--- | :--- |
 | 1 | `Homework(English)-Boxes` | *(default: `pdflatex (fast)`)* | Latin Modern | Floating-tab darker gray `question` + white `questionwhite` / `notebox` TikZ cards |
-| 2 | `Homework(English)-Classic` | *(default: `pdflatex (fast)`)* | Latin Modern | Clean unboxed Problem + Solution with QED `$\blacksquare$` |
+| 2 | `Homework(English)-Classic` | *(default: `pdflatex (fast)`)* | Latin Modern | Clean unboxed Problem + bold-slanted `Solution.`, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, `\colmat`, slanted remarks |
 | 3 | `Homework(English)-Modern` | `xelatex (fast)` | `Segoe UI` | Sans-serif headers, rule dividers, `TikZ`/`pgfplots` graph support |
 | 4 | `Homework(English)-MiddleEarth` | `xelatex (fast)` | `Aniron`, `Elvish Ring NFI`, `Angerthas`, `eulervm` | Parchment cards, rune-gold `\gold{}`, AMS Euler math, 60 auto-cycling Angerthas QED runes |
-| 5 | `Homework(Hebrew)-Boxes` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | Hebrew RTL floating-tab cards + `\hebletter` (א–י) enumerator |
-| 6 | `Homework(Hebrew)-Modern` | `xelatex (fast)` | `Segoe UI` | Modern Hebrew RTL sans-serif + dividers + `TikZ`/`pgfplots` graphs |
-| 7 | `LectureNotes(English)-Boxes` | `latexmk` | Latin Modern | Double-rule title, TOC, violet/gray `tcolorbox` callouts |
-| 8 | `LectureNotes(English)-Classic` | `latexmk` | Latin Modern | Classic unboxed academic title page, TOC, shared theorem counters |
-| 9 | `LectureNotes(English)-Modern` | `latexmk (xelatex)` | `Segoe UI`, `Georgia` | Bold sans headings, Georgia prose, 3D surface + 2D vector-field `pgfplots` |
-| 10 | `LectureNotes(English)-Shiri` | `latexmk` | Latin Modern | Floating white title pills on white & gray boxes, `[1.1]` equation tags, header/footer rules |
-| 11 | `LectureNotes(Hebrew)-Boxes` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Hebrew RTL double-rule title, `תוכן העניינים`, violet `keybox` |
-| 12 | `LectureNotes(Hebrew)-Modern` | `latexmk (xelatex)` | `Segoe UI`, `David` | Modern RTL lecture notes with 3D surface & 2D vector-field `pgfplots` |
-| 13 | `LectureNotes(Hebrew)-Shiri` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Classic unboxed RTL title page, TOC, shared Hebrew counters |
-| 14 | `Exam(English)-Modern` | `xelatex (fast)` | `Segoe UI` | Dotted ID/Seat boxes, golden banner, rules, graph-grid answer area |
-| 15 | `Exam(English)-Classic` | *(default: `pdflatex (fast)`)* | Latin Modern | Classic cover table, exam rules, double-ruled framed answer boxes |
-| 16 | `Exam(Hebrew)-Modern` | `xelatex (fast)` | `Segoe UI` | RTL dotted `מס׳ ת.ז.` / `מס׳ נבחן/ת` boxes, banner, graph-grid answer area |
-| 17 | `Exam(Hebrew)-Classic` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL `David` cover table, `בהצלחה!!!`, double-ruled answer boxes |
-| 18 | `Summary(English)` | *(default: `pdflatex (fast)`)* | Latin Modern | Per-section theorem/def/prop/example/remark list, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox` framing, slanted remarks |
-| 19 | `Summary(Hebrew)` | `xelatex (fast)` | `David` (`AutoFakeSlant=0.18`), `Arial`, `LM Roman` | Dense RTL theorem/def/prop/example/remark list, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, fake-slanted `David` remarks |
-| 20 | `FormulaSheet(English)-3Col` | *(default: `pdflatex (fast)`)* | Latin Modern | A4 landscape 3-col (`multicols*`) checkerboard Gray/White floating-header cards |
-| 21 | `FormulaSheet(Hebrew)-3Col` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL A4 landscape 3-col checkerboard Gray/White floating-header cards |
+| 5 | `Homework(Hebrew)-Boxes` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | Hebrew RTL floating-tab cards + `\hebletter` (א–ת) enumerator |
+| 6 | `Homework(Hebrew)-Classic` | `xelatex (fast)` | `David` (`AutoFakeSlant=0.18`), `Arial`, `LM Roman` | Clean unboxed RTL `שאלה` + bold-slanted `פתרון.`, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, `\colmat`, `\hebletter` |
+| 7 | `Homework(Hebrew)-Modern` | `xelatex (fast)` | `Segoe UI` | Modern Hebrew RTL sans-serif + dividers + `TikZ`/`pgfplots` graphs |
+| 8 | `LectureNotes(English)-Boxes` | `latexmk` | Latin Modern | Double-rule title, TOC, violet/gray `tcolorbox` callouts |
+| 9 | `LectureNotes(English)-Classic` | `latexmk` | Latin Modern | Classic unboxed academic title page, TOC, shared theorem counters |
+| 10 | `LectureNotes(English)-Modern` | `latexmk (xelatex)` | `Segoe UI`, `Georgia` | Bold sans headings, Georgia prose, 3D surface + 2D vector-field `pgfplots` |
+| 11 | `LectureNotes(English)-Shiri` | `latexmk` | Latin Modern | Floating white title pills on white & gray boxes, `[1.1]` equation tags, header/footer rules |
+| 12 | `LectureNotes(Hebrew)-Boxes` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Hebrew RTL double-rule title, `תוכן העניינים`, violet `keybox` |
+| 13 | `LectureNotes(Hebrew)-Modern` | `latexmk (xelatex)` | `Segoe UI`, `David` | Modern RTL lecture notes with 3D surface & 2D vector-field `pgfplots` |
+| 14 | `LectureNotes(Hebrew)-Shiri` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Classic unboxed RTL title page, TOC, shared Hebrew counters |
+| 15 | `Exam(English)-Modern` | `xelatex (fast)` | `Segoe UI` | Dotted ID/Seat boxes, golden banner, rules, graph-grid answer area |
+| 16 | `Exam(English)-Classic` | *(default: `pdflatex (fast)`)* | Latin Modern | Classic cover table, exam rules, double-ruled framed answer boxes |
+| 17 | `Exam(Hebrew)-Modern` | `xelatex (fast)` | `Segoe UI` | RTL dotted `מס׳ ת.ז.` / `מס׳ נבחן/ת` boxes, banner, graph-grid answer area |
+| 18 | `Exam(Hebrew)-Classic` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL `David` cover table, `בהצלחה!!!`, double-ruled answer boxes |
+| 19 | `Summary(English)` | *(default: `pdflatex (fast)`)* | Latin Modern | Per-section theorem/def/prop/example/remark list, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox` framing, slanted remarks |
+| 20 | `Summary(Hebrew)` | `xelatex (fast)` | `David` (`AutoFakeSlant=0.18`), `Arial`, `LM Roman` | Dense RTL theorem/def/prop/example/remark list, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, fake-slanted `David` remarks |
+| 21 | `FormulaSheet(English)-3Col` | *(default: `pdflatex (fast)`)* | Latin Modern | A4 landscape 3-col (`multicols*`) checkerboard Gray/White floating-header cards |
+| 22 | `FormulaSheet(Hebrew)-3Col` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL A4 landscape 3-col checkerboard Gray/White floating-header cards |
 
 ### 6.3 Critical Hebrew RTL Rules (When Editing Hebrew Templates)
 1. **Load `polyglossia` LAST** in the preamble — strictly after `amsmath`, `tcolorbox`, `tikz`, `geometry`, `fancyhdr`, and (if enabled) `hyperref`, because `polyglossia` loads `bidi`, which patches other packages.
@@ -478,7 +489,7 @@ What it does:
 
 After rebuilding on a fresh machine, run all 10 checks:
 
-1. **Global Template Launcher:** From a non-`.tex` tab, press **`Ctrl+Alt+N`**. Confirm an unsaved LaTeX tab opens and shows exactly **21** templates with zero duplicates.
+1. **Global Template Launcher:** From a non-`.tex` tab, press **`Ctrl+Alt+N`**. Confirm an unsaved LaTeX tab opens and shows exactly **22** templates with zero duplicates.
 2. **Fast English Compile:** Choose `Homework(English)-Boxes`, press **`Ctrl+S`**, save as `test_en.tex`, and confirm `pdflatex (fast)` builds in ~1 second.
 3. **Live Preview & HiDPI:** Press **`Ctrl+Alt+V`**. Confirm the split PDF renders razor-sharp with the hover-open theme button in the top-right toolbar.
 4. **6 PDF Themes & IDE Sync:** Hover the toolbar icon and cycle all 6 themes. Then press **`Ctrl+Alt+T`** and confirm the PDF auto-switches between **Nord Light** and **Nord Dark**.
@@ -486,7 +497,7 @@ After rebuilding on a fresh machine, run all 10 checks:
 6. **Hebrew RTL Auto-Switching:** Press **`Ctrl+Alt+N`** → `Homework(Hebrew)-Boxes` → save as `test_he.tex` → confirm `xelatex (fast)` compiles crisp RTL `David` typography automatically.
 7. **Multi-Pass Lecture Notes TOC:** Press **`Ctrl+Alt+N`** → `LectureNotes(English)-Shiri` → save → confirm `latexmk` resolves the Table of Contents automatically.
 8. **Middle-Earth Custom Fonts:** Press **`Ctrl+Alt+N`** → `Homework(English)-MiddleEarth` → save → confirm Aniron prose, Elvish italics, AMS Euler math, and Angerthas runes render cleanly.
-9. **LaTeX-Mode Shortcut Isolation & Smart `$`/`$$` Auto-Close:** Inside `.tex`, verify `Ctrl+Shift+M` (`$ ... $`), `Ctrl+Alt+A` (`\left|...\right|`), `Ctrl+E` (wrap env), `aln`/`def`/`prop`+`Tab`, and `Ctrl+Alt+C` (clean aux). Type `$` → confirm `$|$`, press `$` again → confirm `$$|$$`, press `Backspace` → confirm `$|$`. Switch to `README.md` and confirm `Ctrl+Alt+A` still toggles the sidebar.
+9. **Shortcut Isolation, Smart Math Helper & `$$...$$` Preview:** Inside `.tex`, verify `Ctrl+Shift+M`, `Ctrl+Alt+A`, `Ctrl+E`, `aln`/`def`/`prop`+`Tab`, and `Ctrl+Alt+C`. Type `$` → `$|$`, `$` → `$$|$$`, `Backspace` → `$|$`. Test `lam`+`Tab` outside math (`$\lambda$`) vs. inside math (`\lambda`), and `dot`+`Tab` (`$\dot{}$` vs. `\dot{}`). Put cursor inside `$$x^2$$` and confirm Math Preview renders it. Switch to `README.md` and confirm `Ctrl+Alt+A` still toggles the sidebar.
 10. **PDF Export Cleanliness:** Open any compiled `.pdf` in an external viewer (Edge/Chrome/Adobe) and confirm the file on disk is pure crisp black-on-white regardless of your active IDE PDF reading theme.
 
 ---
@@ -499,6 +510,7 @@ After rebuilding on a fresh machine, run all 10 checks:
 | `Font "Aniron" cannot be found` in Middle-Earth template | Custom fonts not installed or fontconfig cache stale | Run `scripts\install-fonts.ps1` (which installs fonts + runs `fc-cache -f`). |
 | PDF viewer theme button disappeared | LaTeX Workshop auto-updated to a new extension folder | Double-click `scripts\pdf-themes\install-pdf-themes.bat` and reload window. |
 | Typing `$` stopped auto-closing to `$|$` / `$$|$$` | LaTeX Workshop updated and overwrote `syntax/latex-language-configuration.json` | Double-click `scripts\latex-dollar-autoclose\install-dollar-autoclose.bat` and reload window. |
+| `$$...$$` blocks don't appear in Math Preview panel | LaTeX Workshop updated and overwrote `out/src/parse/find.js` | Run `python scripts\patch-math-preview.py` and reload window. |
 | Box fills or 3D `pgfplots` look flat/monochrome in PDF | `pageColorsBackground` / `pageColorsForeground` is non-empty in `settings.json` | Set both light & dark `pageColorsBackground` and `pageColorsForeground` to `""` (empty string) and reload. |
 | Hebrew punctuation or parentheses appear backwards | Unwrapped English word inside Hebrew prose, or `polyglossia` loaded too early | Wrap English words in `\textenglish{...}` and ensure `\usepackage{polyglossia}` is the **last** package in the preamble. |
 | `Ctrl+Alt+N` shows duplicate template names | Old manual entries left in `snippets/latex.json` | Run `python scripts\sync-snippets.py` to regenerate a clean, zero-duplicate `latex.json`. |

@@ -8,7 +8,7 @@ Every keyboard shortcut, `when`-clause isolation rule, tab-trigger snippet, and 
 
 | Shortcut | Command | Purpose |
 | :--- | :--- | :--- |
-| **`Ctrl+Alt+N`** | `runCommands` (`newUntitledFile` `latex` + `populateFileFromSnippet`) | Open a brand-new **unsaved** `.tex` tab and immediately pop open the **21-template picker**. Pressing `Ctrl+S` opens Save As into any subject folder and compiles automatically. |
+| **`Ctrl+Alt+N`** | `runCommands` (`newUntitledFile` `latex` + `populateFileFromSnippet`) | Open a brand-new **unsaved** `.tex` tab and immediately pop open the **22-template picker**. Pressing `Ctrl+S` opens Save As into any subject folder and compiles automatically. |
 | **`Ctrl+Alt+T`** | `workbench.action.toggleLightDarkThemes` | Toggle IDE Light/Dark theme (`Better Selenized Light` ↔ `Catppuccin Macchiato`). The PDF viewer detects this automatically and switches between **Nord Light** and **Nord Dark**. |
 | **`Ctrl+Alt+A`** | `workbench.action.toggleSidebarVisibility` | Toggle the Explorer sidebar (outside `.tex` files; `Ctrl+B` is unbound). |
 | **`Ctrl+Shift+A`** | `workbench.action.toggleActivityBarVisibility` | Toggle the Activity Bar for distraction-free writing. |
@@ -52,6 +52,41 @@ Active exclusively inside `.tex` files (`onLanguage:latex` + patched `latex-lang
 
 ---
 
+## 3b. Context-Aware Greek Letters & Math Wrappers (`prefix` + `Tab` inside `.tex`)
+
+Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.2.5** ([`extension.js`](../scripts/latex-dollar-autoclose/extension.js)):
+- **Outside math mode** (normal prose or `\text{...}`): automatically wraps in dollar signs — e.g., `lam` → `$\lambda$`, `phi` → `$\varphi$`, `Gamm` → `$\Gamma$`.
+- **Inside math mode** (`$...$`, `$$...$$`, `\(...\)`, `\[...\]`, `equation`, `align*`, `cases`, `pmatrix`, …): inserts the bare LaTeX command — e.g., `lam` → `\lambda`, `phi` → `\varphi`, `Gamm` → `\Gamma`.
+- **Naming rule:** First 3 letters (4 letters for `gamm`/`Gamm` and `thet`/`Thet`; full 2 letters for `mu`, `nu`, `xi`, `pi`); capitalize the first letter for uppercase Greek. Lowercase `phi` expands to `\varphi` (`vphi` → `\phi`); `eps` expands to `\varepsilon` (`veps` → `\epsilon`).
+- **Live `$$...$$` Math Preview:** [`scripts/patch-math-preview.py`](../scripts/patch-math-preview.py) patches LaTeX Workshop's `find.js` so hover/panel Math Preview renders `$$...$$` display blocks identically to `\[...\]`.
+
+| Lowercase | Command | Lowercase | Command | Lowercase | Command | Uppercase | Command |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `alp` | `\alpha` | `iot` | `\iota` | `sig` | `\sigma` | `Gamm` | `\Gamma` |
+| `bet` | `\beta` | `kap` | `\kappa` | `tau` | `\tau` | `Del` | `\Delta` |
+| `gamm` | `\gamma` | `lam` | `\lambda` | `ups` | `\upsilon` | **`Thet`** | `\Theta` |
+| `del` | `\delta` | `mu` | `\mu` | **`phi`** | **`\varphi`** | `Lam` | `\Lambda` |
+| `eps` | `\varepsilon` | `nu` | `\nu` | `vphi` | `\phi` | `Xi` / `Pi` | `\Xi` / `\Pi` |
+| `veps` | `\epsilon` | `xi` | `\xi` | `chi` | `\chi` | `Sig` / `Ups` | `\Sigma` / `\Upsilon` |
+| `zet` | `\zeta` | `pi` | `\pi` | `psi` | `\psi` | `Phi` / `Psi` | `\Phi` / `\Psi` |
+| `eta` / **`thet`** | `\eta` / `\theta` | `rho` | `\rho` | `ome` | `\omega` | `Ome` | `\Omega` |
+
+### Context-Aware Derivative / Accent / Norm / Inner Product Shortcuts
+
+| Prefix | Outside Math Mode | Inside Math Mode | Cursor Flow |
+| :--- | :--- | :--- | :--- |
+| **`dot`** | `$\dot{$1}$` | `\dot{$1}` | Lands inside `{}` → `Tab` exits |
+| **`ddot`** | `$\ddot{$1}$` | `\ddot{$1}` | Lands inside `{}` → `Tab` exits |
+| **`prime`** | `${$1}'$` | `{$1}'` | Lands inside `{}` → `Tab` exits |
+| **`pprime`** | `${$1}''$` | `{$1}''` | Lands inside `{}` → `Tab` exits |
+| **`norm`** | `$\norm{$1}$` | `\norm{$1}` | Lands inside `{}` → `Tab` exits |
+| **`nnorm`** | `$\left\|\mkern-2mu\left\|\mkern-2mu\left\|$1\right\|\mkern-2mu\right\|\mkern-2mu\right\|$` | `\left\|\mkern-2mu\left\|\mkern-2mu\left\|$1\right\|\mkern-2mu\right\|\mkern-2mu\right\|` | Lands inside `\|\|\|...\|\|\|` → `Tab` exits |
+| **`inn`** | `$\inner{$1}{$2}$` | `\inner{$1}{$2}` | `$1` arg 1 → `$2` arg 2 → `Tab` exits |
+| **`times`** | `$\!\cdot\!$` | `\!\cdot\!` | Inserts tight dot product operator |
+| **`comp`** | `$\!\circ\!$` | `\!\circ\!` | Inserts tight composition operator |
+
+---
+
 ## 4. Inline Math & Structure Snippets (`prefix` + `Tab` inside `.tex`)
 
 Defined in [`scripts/sync-snippets.py`](../scripts/sync-snippets.py) (12 triggers total) and synced automatically into `snippets/latex.json`:
@@ -89,9 +124,10 @@ Most templates pre-define these ergonomic math shortcuts in their preamble:
 | `\pdv{f}{x}` | `\frac{\partial f}{\partial x}` | `$\pdv{\Phi}{r}$` |
 | `\grad` | `\nabla` | `$\grad f(x)$` |
 | `\hebletter` *(Hebrew templates)* | Custom Hebrew counter `א, ב, ג, ..., י` | `\begin{enumerate}[label=\hebletter*.]` |
-| `\term{...}` *(Summary templates)* | Highlighted academic term in `noteblue` (`RGB 27, 79, 145`) | `An \term{open ball} around $x$` |
-| `\begin{notebox}...\end{notebox}` *(Summary)* | Framed box (`\fbox` + `minipage`) for flagship theorems | `\begin{notebox}\begin{theorem}...\end{theorem}\end{notebox}` |
-| `\coloneqq` *(Summary templates)* | Vertically centered `:=` aligned with `=` bars | `$B(x,r) \coloneqq \{...\}$` |
+| `\term{...}` *(Summary & Classic HW)* | Highlighted academic term in `noteblue` (`RGB 27, 79, 145`) | `An \term{open ball} around $x$` |
+| `\begin{notebox}...\end{notebox}` *(Summary & Classic HW)* | Framed box (`\fbox` + `minipage`) for flagship theorems / answers | `\begin{notebox}\begin{theorem}...\end{theorem}\end{notebox}` |
+| `\coloneqq` *(Summary & Classic HW)* | Vertically centered `:=` aligned with `=` bars | `$B(x,r) \coloneqq \{...\}$` |
+| `\colmat{u}{v}` *(Classic HW)* | Compact inline 2-column vector matrix with vertical emphasis ticks | `$\kappa(t) = \det\colmat{v(t)}{\dot{v}(t)}$` |
 | `\gold{...}` *(Middle-Earth)* | Rune-gold highlight (`#8C6D3F`) | `\gold{\textit{One Ring}}` |
 
 ---

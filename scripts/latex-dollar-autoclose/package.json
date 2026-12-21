@@ -1,8 +1,8 @@
 {
   "name": "latex-dollar-autoclose",
-  "displayName": "LaTeX Dollar Auto-Close ($ and $$)",
-  "description": "Upgrades $|$ + $ into $$|$$ cleanly in LaTeX files alongside native $ auto-closing.",
-  "version": "1.0.0",
+  "displayName": "LaTeX Smart Math Helper ($ / $$ Auto-Close & Context-Aware Greek)",
+  "description": "Upgrades $|$ + $ into $$|$$ cleanly and provides math-context-aware Greek letter shortcuts (auto-wraps in $...$ outside math mode).",
+  "version": "1.2.5",
   "publisher": "paz-local",
   "engines": {
     "vscode": "^1.75.0"

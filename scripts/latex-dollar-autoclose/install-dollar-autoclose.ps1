@@ -10,7 +10,8 @@
 
 $ErrorActionPreference = 'Stop'
 $srcDir = $PSScriptRoot
-$extFolderName = 'paz-local.latex-dollar-autoclose-1.0.0'
+$pkg = Get-Content -LiteralPath (Join-Path $srcDir 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$extFolderName = "$($pkg.publisher).$($pkg.name)-$($pkg.version)"
 
 $roots = @(
     @{ Name = 'VS Code';         Path = Join-Path $env:USERPROFILE '.vscode\extensions' },
@@ -44,7 +45,10 @@ cfg_path.write_text(json.dumps(data, indent='\t', ensure_ascii=False) + '\n', en
 foreach ($r in $roots) {
     if (-not (Test-Path $r.Path)) { continue }
 
-    # 1. Install / update the local extension folder
+    # 1. Remove older versions and install / update the local extension folder
+    Get-ChildItem -Path $r.Path -Directory -Filter "$($pkg.publisher).$($pkg.name)-*" -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -ne $extFolderName } |
+        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     $destExt = Join-Path $r.Path $extFolderName
     New-Item -ItemType Directory -Force -Path $destExt | Out-Null
     Copy-Item -LiteralPath (Join-Path $srcDir 'package.json') -Destination (Join-Path $destExt 'package.json') -Force

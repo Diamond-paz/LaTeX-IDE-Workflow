@@ -2,14 +2,14 @@
 
 ![Platform](https://img.shields.io/badge/OS-Windows%20(macOS%2FLinux%20manual)-0078D4?style=flat-square)
 ![Editors](https://img.shields.io/badge/IDE-VS%20Code%20%26%20Antigravity%20IDE-6E56CF?style=flat-square)
-![Templates](https://img.shields.io/badge/Templates-21%20(EN%20%2B%20HE%20RTL)-2E8555?style=flat-square)
+![Templates](https://img.shields.io/badge/Templates-22%20(EN%20%2B%20HE%20RTL)-2E8555?style=flat-square)
 ![PDF Themes](https://img.shields.io/badge/PDF%20Viewer-6%20GPU%20Themes%20%2B%202x%20HiDPI-5E81AC?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-gray?style=flat-square)
 
-A turnkey, reproducible **mathematical LaTeX environment** for **VS Code** and **Antigravity IDE** supporting both **English (`pdfLaTeX` / `XeLaTeX`)** and **Hebrew RTL (`XeLaTeX` + `polyglossia`)** — complete with **21 styled templates + compiled preview PDFs**, **conflict-free LaTeX-mode keybindings**, **fast single-pass & multi-pass recipes**, **2× HiDPI rendering**, and a **non-destructive 6-theme GPU PDF viewer switcher** that auto-syncs with your IDE's Light/Dark mode.
+A turnkey, reproducible **mathematical LaTeX environment** for **VS Code** and **Antigravity IDE** supporting both **English (`pdfLaTeX` / `XeLaTeX`)** and **Hebrew RTL (`XeLaTeX` + `polyglossia`)** — complete with **22 styled templates + compiled preview PDFs**, **conflict-free LaTeX-mode keybindings**, **Smart Math Helper (`$`/`$$` auto-close, 36 context-aware Greek letters & 9 math wrappers)**, **live `$$...$$` Math Preview**, **fast single-pass & multi-pass recipes**, **2× HiDPI rendering**, and a **non-destructive 6-theme GPU PDF viewer switcher** that auto-syncs with your IDE's Light/Dark mode.
 
 > **Live Showcase & Documentation:**
-> - **[Interactive Showcase & Template Browser (GitHub Pages)](https://diamond-paz.github.io/LaTeX-IDE-Workflow/)** — Try all 6 PDF reading themes live & filter all 21 templates.
+> - **[Interactive Showcase & Template Browser (GitHub Pages)](https://diamond-paz.github.io/LaTeX-IDE-Workflow/)** — Try all 6 PDF reading themes live & filter all 22 templates.
 > - **[Complete From-Scratch Rebuild Guide](docs/REBUILD_FROM_SCRATCH.md)** — Every binary, package, font, setting, recipe, keybinding, snippet, and PDF.js patch explained down to the last key.
 > - **[Keybindings & Snippets Reference](docs/KEYBINDINGS_AND_SNIPPETS.md)** — Every shortcut, `when`-clause, tab trigger, and built-in math macro.
 > - **[5-Level LaTeX + Keybindings Mastery Plan](LATEX_MASTERY_PLAN.md)** — Progressive training roadmap with drills, curated books, and communities.
@@ -18,10 +18,10 @@ A turnkey, reproducible **mathematical LaTeX environment** for **VS Code** and *
 
 ## Highlights
 
-- **One-Key Document Launcher (`Ctrl+Alt+N`):** From *any* tab in your editor, open a brand-new unsaved `.tex` file with a searchable **21-template picker** (zero duplicate entries). Hit `Ctrl+S` to Save As straight into your course folder and auto-compile.
+- **One-Key Document Launcher (`Ctrl+Alt+N`):** From *any* tab in your editor, open a brand-new unsaved `.tex` file with a searchable **22-template picker** (zero duplicate entries). Hit `Ctrl+S` to Save As straight into your course folder and auto-compile.
 - **Automatic Engine & Recipe Switching:** Fast single-pass `pdflatex (fast)` by default for English homework/exams; automatic `xelatex (fast)` or multi-pass `latexmk` via line-1 `%!LW recipe=...` magic comments for Hebrew RTL, modern fonts, and lecture notes with TOCs.
 - **6 Non-Destructive Live PDF Themes + 2× HiDPI + Themed Scrollbars:** GPU-accelerated SVG `<feColorMatrix>` filters preserve every box fill, parchment tint, and 3D `pgfplots` color while switching instantly between **Original White**, **Nord Light**, **Firefox Sepia**, **Nord Dark**, **Darker (Obsidian)**, and **Pure B&W Inverted** — with theme-matched scrollbars (zero white tracks/corners) and **zero alteration to the saved `.pdf` on disk**. Pressing **`Ctrl+Alt+T`** flips both IDE and PDF between Light and Dark automatically.
-- **Smart `$` and `$$` Auto-Closing:** Bundled local extension (`paz-local.latex-dollar-autoclose`) + language config patch gives seamless `$` → `$|$`, `$$` → `$$|$$`, symmetric `Backspace` (`$$|$$` → `$|$`), clean overtyping, and `\$` escape safety.
+- **LaTeX Smart Math Helper (v1.2.5) + Live `$$...$$` Math Preview:** Bundled local extension (`paz-local.latex-dollar-autoclose`) provides `$` → `$|$`, `$$` → `$$|$$`, symmetric `Backspace` (`$$|$$` → `$|$`), **36 context-aware Greek shortcuts** (`lam` → `$\lambda$` in prose vs. `\lambda` in math), and **9 math wrappers** (`dot`, `ddot`, `prime`, `pprime`, `norm`, `nnorm`, `inn`, `times`, `comp`). Paired with `scripts/patch-math-preview.py` so LaTeX Workshop's Math Preview renders `$$...$$` display blocks natively.
 - **Conflict-Free "LaTeX Mode" Shortcuts:** Every LaTeX shortcut sits at the bottom of `keybindings.json` gated by `editorTextFocus && editorLangId == latex`, so Python, Java, Markdown, and global shortcuts remain 100% untouched.
 - **Bit-for-Bit Verified Snippet Pipeline:** Edit any `.tex` file in `templates/` and run `python scripts/sync-snippets.py` to regenerate properly escaped `latex.json` for both VS Code and Antigravity IDE with round-trip verification.
 
@@ -51,7 +51,7 @@ cd LaTeX-IDE-Workflow
 # Preview changes first (optional):
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -DryRun
 
-# Install LaTeX settings, keybindings, 21 templates, custom fonts, PDF themes & $ / $$ auto-close:
+# Install LaTeX settings, keybindings, 22 templates, custom fonts, PDF themes, Smart Math Helper & $$ preview:
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1
 
 # Want the exact IDE themes (Better Selenized Light / Catppuccin Macchiato), zoom & UX prefs too?
@@ -70,18 +70,19 @@ Then reload your editor (`Ctrl+Shift+P` → `Developer: Reload Window`) and pres
 
 ---
 
-## Template Catalog (`Ctrl+Alt+N` — 21 Templates + Previews)
+## Template Catalog (`Ctrl+Alt+N` — 22 Templates + Previews)
 
 Every template has both its `.tex` source and a pre-compiled `.pdf` preview right in [`templates/`](templates/).
 
-### Homework (6)
+### Homework (7)
 | Template | Engine | Style | Files |
 | :--- | :--- | :--- | :--- |
 | **`Homework(English)-Boxes`** | `pdfLaTeX` | Floating-tab darker gray `question` + white `questionwhite` / `notebox` cards | [`.tex`](templates/Homework(English)-Boxes.tex) · [`.pdf`](templates/Homework(English)-Boxes.pdf) |
-| **`Homework(English)-Classic`** | `pdfLaTeX` | Clean unboxed Problem + Solution | [`.tex`](templates/Homework(English)-Classic.tex) · [`.pdf`](templates/Homework(English)-Classic.pdf) |
+| **`Homework(English)-Classic`** | `pdfLaTeX` | Clean unboxed Problem + bold-slanted `Solution.`, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, `\colmat` | [`.tex`](templates/Homework(English)-Classic.tex) · [`.pdf`](templates/Homework(English)-Classic.pdf) |
 | **`Homework(English)-Modern`** | `XeLaTeX` | Sans-serif `Segoe UI` + dividers + `TikZ`/`pgfplots` graphs | [`.tex`](templates/Homework(English)-Modern.tex) · [`.pdf`](templates/Homework(English)-Modern.pdf) |
 | **`Homework(English)-MiddleEarth`** | `XeLaTeX` | **Aniron** prose, **AMS Euler** math, **Elvish Ring NFI** italics, `\gold{}`, 60 cycling **Angerthas** QED runes | [`.tex`](templates/Homework(English)-MiddleEarth.tex) · [`.pdf`](templates/Homework(English)-MiddleEarth.pdf) |
-| **`Homework(Hebrew)-Boxes`** | `XeLaTeX` | Hebrew RTL `David` + floating-tab cards + `\hebletter` (א–י) | [`.tex`](templates/Homework(Hebrew)-Boxes.tex) · [`.pdf`](templates/Homework(Hebrew)-Boxes.pdf) |
+| **`Homework(Hebrew)-Boxes`** | `XeLaTeX` | Hebrew RTL `David` + floating-tab cards + `\hebletter` (א–ת) | [`.tex`](templates/Homework(Hebrew)-Boxes.tex) · [`.pdf`](templates/Homework(Hebrew)-Boxes.pdf) |
+| **`Homework(Hebrew)-Classic`** | `XeLaTeX` | Hebrew RTL unboxed `David` `שאלה` + bold-slanted `פתרון.`, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, `\colmat` | [`.tex`](templates/Homework(Hebrew)-Classic.tex) · [`.pdf`](templates/Homework(Hebrew)-Classic.pdf) |
 | **`Homework(Hebrew)-Modern`** | `XeLaTeX` | Hebrew RTL `Segoe UI` + dividers + `TikZ`/`pgfplots` graphs | [`.tex`](templates/Homework(Hebrew)-Modern.tex) · [`.pdf`](templates/Homework(Hebrew)-Modern.pdf) |
 
 ### Lecture Notes (7)
@@ -126,7 +127,7 @@ Hover (or click) the page-theme icon in LaTeX Workshop's PDF toolbar to switch i
 | 5 | **Darker (Obsidian)** | `#181A1F` | `#D0D5DF` | Manual |
 | 6 | **Pure B&W Inverted** | `#000000` | `#FFFFFF` | Manual |
 
-> Whenever a LaTeX Workshop extension update resets `viewer.html` or `latex-language-configuration.json`, double-click [`scripts/pdf-themes/install-pdf-themes.bat`](scripts/pdf-themes/install-pdf-themes.bat) and [`scripts/latex-dollar-autoclose/install-dollar-autoclose.bat`](scripts/latex-dollar-autoclose/install-dollar-autoclose.bat) to re-apply to both IDEs.
+> Whenever a LaTeX Workshop extension update resets `viewer.html`, `latex-language-configuration.json`, or `find.js`, re-run [`scripts/pdf-themes/install-pdf-themes.bat`](scripts/pdf-themes/install-pdf-themes.bat), [`scripts/latex-dollar-autoclose/install-dollar-autoclose.bat`](scripts/latex-dollar-autoclose/install-dollar-autoclose.bat), and `python scripts/patch-math-preview.py`.
 
 ---
 
@@ -134,7 +135,7 @@ Hover (or click) the page-theme icon in LaTeX Workshop's PDF toolbar to switch i
 
 | Shortcut | Scope | Action |
 | :--- | :--- | :--- |
-| **`Ctrl+Alt+N`** | Global | New unsaved `.tex` tab + 21-template picker |
+| **`Ctrl+Alt+N`** | Global | New unsaved `.tex` tab + 22-template picker |
 | **`Ctrl+Alt+T`** | Global | Toggle IDE Light/Dark (auto-switches PDF Nord Light ↔ Nord Dark) |
 | **`Ctrl+S`** / **`Ctrl+Enter`** | `.tex` only | Auto-build on save / Manual build |
 | **`Ctrl+Alt+V`** | `.tex` only | Open / focus live PDF preview |
@@ -146,7 +147,8 @@ Hover (or click) the page-theme icon in LaTeX Workshop's PDF toolbar to switch i
 | **`Ctrl+Alt+H`** | `.tex` only | Insert `Homework(English)-Boxes` template |
 
 **Inline math triggers (12 total — `prefix` + `Tab`):** `qbox`, `aln`, `frac`, `pmat`, `vmat`, `thm`, `def`, `cor`, `claim`, `prop`, `prf`, `env`.  
-**Smart math delimiters:** `$` → `$|$`, `$$` → `$$|$$`, `Backspace` at `$$|$$` → `$|$`, and clean overtype.  
+**Context-aware Greek (36) & math wrappers (9) (`prefix` + `Tab`):** `alp`, `bet`, `gamm`, `lam`, `phi` (`\varphi`), `thet`, `Gamm`, `Thet`, … + `dot`, `ddot`, `prime`, `pprime`, `norm`, `nnorm`, `inn`, `times`, `comp` (auto-wrapped in `$...$` outside math mode, bare inside math!).  
+**Smart math delimiters & `$$...$$` preview:** `$` → `$|$`, `$$` → `$$|$$`, `Backspace` at `$$|$$` → `$|$`, clean overtype, and live Math Preview on `$$...$$`.  
 Full reference: **[docs/KEYBINDINGS_AND_SNIPPETS.md](docs/KEYBINDINGS_AND_SNIPPETS.md)**.
 
 ---
@@ -158,8 +160,8 @@ Full reference: **[docs/KEYBINDINGS_AND_SNIPPETS.md](docs/KEYBINDINGS_AND_SNIPPE
 ├── docs/                       # Exhaustive rebuild guide, keybindings reference & GitHub Pages site
 ├── fonts/                      # Bundled Middle-Earth fonts (Aniron, Elvish Ring NFI, Angerthas, Cirth)
 ├── practice/                   # Hands-on starter exercise (jacobian_exercise/jacobian_exercise.tex)
-├── scripts/                    # One-click installer, font installer, snippet sync, PDF themes & $ auto-close ext
-├── templates/                  # All 21 .tex templates + 21 pre-compiled preview .pdf files
+├── scripts/                    # Installer, fonts, snippet sync, PDF themes, Smart Math Helper & $$ preview patch
+├── templates/                  # All 22 .tex templates + 22 pre-compiled preview .pdf files
 ├── LATEX_MASTERY_PLAN.md       # 5-Level LaTeX + keybindings mastery roadmap (books, forums, drills)
 └── README.md                   # You are here
 ```

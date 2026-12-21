@@ -7,10 +7,11 @@
     1. MiKTeX auto-install setting ([MPM]AutoInstall=1)
     2. LaTeX Workshop settings (merged cleanly into settings.json with backup)
     3. Conflict-free LaTeX-Mode keybindings (appended at bottom of keybindings.json with backup)
-    4. All 21 templates + 12 inline snippets (via scripts/sync-snippets.py)
+    4. All 22 templates + 12 inline snippets (via scripts/sync-snippets.py)
     5. Bundled Middle-Earth fonts (via scripts/install-fonts.ps1)
     6. Live 6-theme GPU PDF.js viewer patch + 2x HiDPI + themed scrollbars (via scripts/pdf-themes/install-pdf-themes.ps1)
-    7. Smart $ and $$ auto-closing local extension + language config patch (via scripts/latex-dollar-autoclose/install-dollar-autoclose.ps1)
+    7. LaTeX Smart Math Helper local extension ($/$$ auto-close, 36 Greek & 9 math wrappers) + language config patch
+    8. LaTeX Workshop $$...$$ Math Preview patch (via scripts/patch-math-preview.py)
 
 .PARAMETER Target
   Which IDE(s) to configure: Both (default), VSCode, or Antigravity.
@@ -26,7 +27,10 @@
   Skip patching LaTeX Workshop's built-in PDF.js viewer.
 
 .PARAMETER SkipDollarAutoClose
-  Skip installing the local $ / $$ auto-close extension and language-configuration patch.
+  Skip installing the local Smart Math Helper ($/$$ auto-close & Greek) extension and language-configuration patch.
+
+.PARAMETER SkipMathPreviewPatch
+  Skip patching LaTeX Workshop's find.js for $$...$$ Math Preview support.
 
 .PARAMETER DryRun
   Print what would be changed without modifying any files.
@@ -39,6 +43,7 @@ param(
     [switch]$SkipFonts,
     [switch]$SkipPdfThemes,
     [switch]$SkipDollarAutoClose,
+    [switch]$SkipMathPreviewPatch,
     [switch]$DryRun
 )
 
@@ -52,7 +57,7 @@ Write-Host "Repo root: $repoRoot"
 Write-Host "Target IDE(s): $Target | IncludeIdePreferences: $IncludeIdePreferences | DryRun: $DryRun`n"
 
 # --- 1. Check Toolchain Prerequisites ---
-Write-Host "[1/7] Checking local TeX & script toolchain..." -ForegroundColor Yellow
+Write-Host "[1/8] Checking local TeX & script toolchain..." -ForegroundColor Yellow
 $requiredCmds = @('pdflatex', 'xelatex', 'latexmk', 'perl', 'python')
 $missing = @()
 foreach ($cmd in $requiredCmds) {
@@ -138,7 +143,7 @@ target_path.write_text(json.dumps(base, indent=4, ensure_ascii=False) + '\n', en
 }
 
 # --- 2 & 3. Merge settings.json & keybindings.json ---
-Write-Host "`n[2/7] Merging settings.json..." -ForegroundColor Yellow
+Write-Host "`n[2/8] Merging settings.json..." -ForegroundColor Yellow
 $settingsSources = @(Join-Path $configDir 'settings.latex.json')
 if ($IncludeIdePreferences) {
     $settingsSources += (Join-Path $configDir 'settings.ide-preferences.json')
@@ -161,7 +166,7 @@ foreach ($ide in $ideTargets) {
     }
 }
 
-Write-Host "`n[3/7] Installing conflict-free LaTeX-Mode keybindings..." -ForegroundColor Yellow
+Write-Host "`n[3/8] Installing conflict-free LaTeX-Mode keybindings..." -ForegroundColor Yellow
 foreach ($ide in $ideTargets) {
     if (-not (Test-Path $ide.UserDir) -and $Target -eq 'Both') { continue }
     $kbFile = Join-Path $ide.UserDir 'keybindings.json'
@@ -183,8 +188,8 @@ foreach ($ide in $ideTargets) {
     }
 }
 
-# --- 4. Sync Snippets (21 templates + 12 inline triggers) ---
-Write-Host "`n[4/7] Syncing 21 templates + 12 math snippets (sync-snippets.py)..." -ForegroundColor Yellow
+# --- 4. Sync Snippets (22 templates + 12 inline triggers) ---
+Write-Host "`n[4/8] Syncing 22 templates + 12 math snippets (sync-snippets.py)..." -ForegroundColor Yellow
 $syncScript = Join-Path $PSScriptRoot 'sync-snippets.py'
 $syncTarget = switch ($Target) { 'VSCode' { 'vscode' }; 'Antigravity' { 'antigravity' }; default { 'both' } }
 if ($DryRun) {
@@ -194,7 +199,7 @@ if ($DryRun) {
 }
 
 # --- 5. Install Bundled Middle-Earth Fonts ---
-Write-Host "`n[5/7] Installing bundled custom fonts..." -ForegroundColor Yellow
+Write-Host "`n[5/8] Installing bundled custom fonts..." -ForegroundColor Yellow
 if ($SkipFonts) {
     Write-Host "  [SKIP] -SkipFonts specified." -ForegroundColor DarkGray
 } elseif ($DryRun) {
@@ -204,7 +209,7 @@ if ($SkipFonts) {
 }
 
 # --- 6. Patch LaTeX Workshop PDF.js Viewer with 6 GPU Themes + 2x HiDPI + Themed Scrollbars ---
-Write-Host "`n[6/7] Patching LaTeX Workshop PDF.js viewer (doq-themes)..." -ForegroundColor Yellow
+Write-Host "`n[6/8] Patching LaTeX Workshop PDF.js viewer (doq-themes)..." -ForegroundColor Yellow
 if ($SkipPdfThemes) {
     Write-Host "  [SKIP] -SkipPdfThemes specified." -ForegroundColor DarkGray
 } elseif ($DryRun) {
@@ -213,8 +218,8 @@ if ($SkipPdfThemes) {
     & (Join-Path $PSScriptRoot 'pdf-themes\install-pdf-themes.ps1')
 }
 
-# --- 7. Install Smart $ / $$ Auto-Close Local Extension & Language Config Patch ---
-Write-Host "`n[7/7] Installing smart `$ / `$`$ auto-close extension..." -ForegroundColor Yellow
+# --- 7. Install Smart Math Helper Local Extension & Language Config Patch ---
+Write-Host "`n[7/8] Installing Smart Math Helper (`$ / `$`$ auto-close & Greek) extension..." -ForegroundColor Yellow
 if ($SkipDollarAutoClose) {
     Write-Host "  [SKIP] -SkipDollarAutoClose specified." -ForegroundColor DarkGray
 } elseif ($DryRun) {
@@ -223,8 +228,18 @@ if ($SkipDollarAutoClose) {
     & (Join-Path $PSScriptRoot 'latex-dollar-autoclose\install-dollar-autoclose.ps1')
 }
 
+# --- 8. Patch LaTeX Workshop Math Preview for $$...$$ Display Math ---
+Write-Host "`n[8/8] Patching LaTeX Workshop Math Preview for `$`$...`$`$ blocks..." -ForegroundColor Yellow
+if ($SkipMathPreviewPatch) {
+    Write-Host "  [SKIP] -SkipMathPreviewPatch specified." -ForegroundColor DarkGray
+} elseif ($DryRun) {
+    Write-Host "  [DRY-RUN] Would run: python scripts/patch-math-preview.py"
+} else {
+    python (Join-Path $PSScriptRoot 'patch-math-preview.py')
+}
+
 Write-Host "`n=== Done! ===" -ForegroundColor Cyan
 Write-Host "Next steps:"
 Write-Host "  1. Ensure the LaTeX Workshop extension (james-yu.latex-workshop) is installed."
 Write-Host "  2. Reload VS Code / Antigravity IDE (Ctrl+Shift+P -> Developer: Reload Window)."
-Write-Host "  3. Press Ctrl+Alt+N from anywhere to test your 21-template launcher!"
+Write-Host "  3. Press Ctrl+Alt+N from anywhere to test your 22-template launcher!"

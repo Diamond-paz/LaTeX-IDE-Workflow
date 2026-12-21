@@ -2,7 +2,8 @@
 
 % =============================================================================
 % Template: Homework(English)-Classic
-% Style: Clean unboxed academic homework (bold Problem + italic Solution)
+% Style: Clean unboxed academic homework (bold Problem + bold-slanted Solution,
+%        centered \coloneqq, tikz-cd, blue \term{}, notebox, slanted remarks)
 % Engine: pdfLaTeX (default)
 % =============================================================================
 
@@ -10,10 +11,21 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath, amssymb, mathtools}
+% Align \coloneqq dots with the horizontal bars of '='
+\AtBeginDocument{%
+  \renewcommand{\coloneqq}{\mathrel{\vcenter{\baselineskip0.5ex \lineskiplimit0pt
+    \hbox{\scriptsize.}\hbox{\scriptsize.}}\mkern-1.2mu=}}%
+}
 \usepackage{enumitem}
 \usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz-cd}
 \usepackage[a4paper, margin=1in, headheight=14pt]{geometry}
 \usepackage{fancyhdr}
+
+% --- Colors & Highlighting ---
+\definecolor{noteblue}{RGB}{27, 79, 145}
+\newcommand{\term}[1]{\textcolor{noteblue}{#1}}
 
 % --- Metadata ---
 \newcommand{\courseTitle}{Linear Algebra 2}
@@ -33,20 +45,46 @@
 \newenvironment{problem}[1][]{%
   \refstepcounter{problem}%
   \par\vspace{1.1em}\noindent\textbf{Problem \theproblem%
-  \if\relax\detokenize{#1}\relax.\else\ (#1).\fi}\quad\ignorespaces
+  \if\relax\detokenize{#1}\relax.\else\ (\term{#1}).\fi}\quad\ignorespaces
 }{%
   \par\vspace{0.5em}
 }
 
 \newenvironment{solution}{%
-  \par\noindent\textit{Solution.}\quad\ignorespaces
+  \par\noindent{\fontseries{b}\slshape Solution.}\quad\ignorespaces
 }{%
   \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.8em}
 }
 
+% --- Boxed Environment for Final Answers / Key Results ---
+\newsavebox{\noteboxsave}
+\newenvironment{notebox}{%
+  \par\vspace{0.55em}\noindent
+  \setlength{\fboxsep}{7pt}%
+  \begin{lrbox}{\noteboxsave}%
+  \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+}{%
+  \end{minipage}%
+  \end{lrbox}%
+  \fbox{\usebox{\noteboxsave}}%
+  \par\vspace{0.35em}%
+}
+
+% --- Theorem & Helper Environments ---
+\newtheorem{definition}{Definition}
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{claim}[theorem]{Claim}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{example}[theorem]{Example}
+\newenvironment{remark}[1][]{%
+  \par\vspace{0.45em}\noindent\itshape
+  {\fontseries{b}\slshape Remark.}%
+  \if\relax\detokenize{#1}\relax\else\ {\fontseries{b}\slshape(\term{#1}).}\fi\ \ignorespaces
+}{%
+  \par\vspace{0.35em}%
+}
 \newenvironment{proof}[1][Proof]{\par\noindent\textit{#1.}\quad\ignorespaces}{\par\nopagebreak\hfill$\square$\par\vspace{0.6em}}
 
 % --- Math Macros ---
@@ -62,6 +100,13 @@
 \newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
 \newcommand{\pdv}[2]{\frac{\partial #1}{\partial #2}}
 \newcommand{\grad}{\nabla}
+\newcommand{\colvec}[1]{%
+  \mathord{\vcenter{\offinterlineskip\halign{\hfil$##$\hfil\cr
+    \rule{0.45pt}{2.8pt}\cr\noalign{\vskip 1.4pt}
+    \vphantom{\dot{v}()}#1\cr\noalign{\vskip 1.5pt}
+    \rule{0.45pt}{2.8pt}\cr}}}%
+}
+\newcommand{\colmat}[2]{\Bigl(\,\colvec{#1}\;\colvec{#2}\,\Bigr)}
 
 \begin{document}
 
@@ -75,22 +120,24 @@
 \vspace{0.8em}
 
 \begin{problem}[Trace of a Matrix Derivative]
-  Let $f : M_{n\times n}(\R) \to \R$ be defined by $f(A) = \det(A)$. Prove that $f$ is differentiable at the identity matrix $I$ and that $D_I f(A) = \operatorname{tr}(A)$ for every $A \in M_{n\times n}(\R)$.
+  Let $f : M_{n\times n}(\R) \to \R$ be defined by $f(A) \coloneqq \det(A)$. Prove that $f$ is \term{differentiable} at the identity matrix $I$ and that $D_I f(A) = \operatorname{tr}(A)$ for every $A \in M_{n\times n}(\R)$.
 \end{problem}
 
 \begin{solution}
-  Consider the characteristic polynomial $p_A(\lambda) = \det(A - \lambda I)$. Expanding $\det(I + \eps A)$ in powers of $\eps$ gives
+  Consider the \term{characteristic polynomial} $p_A(\lambda) \coloneqq \det(A - \lambda I)$. Expanding $\det(I + \eps A)$ in powers of $\eps$ gives
   \[
     \det(I + \eps A) = 1 + \eps \operatorname{tr}(A) + O(\eps^2).
   \]
   Hence,
-  \[
-    D_I f(A) = \lim_{\eps \to 0} \frac{\det(I + \eps A) - \det(I)}{\eps} = \operatorname{tr}(A).
-  \]
+  \begin{notebox}
+    \[
+      D_I f(A) = \lim_{\eps \to 0} \frac{\det(I + \eps A) - \det(I)}{\eps} = \operatorname{tr}(A).
+    \]
+  \end{notebox}
 \end{solution}
 
 \begin{problem}
-  Show that if $T : V \to V$ is a self-adjoint operator on a finite-dimensional inner product space, then all eigenvalues of $T$ are real.
+  Show that if $T : V \to V$ is a \term{self-adjoint} operator on a finite-dimensional inner product space, then all eigenvalues of $T$ are real.
 \end{problem}
 
 \begin{solution}

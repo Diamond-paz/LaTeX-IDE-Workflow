@@ -1,0 +1,175 @@
+%!LW recipe=xelatex (fast)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: Homework(Hebrew)-Classic
+% Style: Clean unboxed Hebrew RTL academic homework (David, bold שאלה +
+%        bold-slanted פתרון, centered \coloneqq, tikz-cd, blue \term{}, notebox)
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+% Align \coloneqq dots with the horizontal bars of '='
+\AtBeginDocument{%
+  \renewcommand{\coloneqq}{\mathrel{\vcenter{\baselineskip0.5ex \lineskiplimit0pt
+    \hbox{\scriptsize.}\hbox{\scriptsize.}}\mkern-1.2mu=}}%
+}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz-cd}
+\usepackage[a4paper, margin=2.1cm, headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Colors & Highlighting ---
+\definecolor{noteblue}{RGB}{27, 79, 145}
+\newcommand{\term}[1]{\textcolor{noteblue}{#1}}
+
+% --- Boxed Environment for Final Answers / Key Results ---
+\newsavebox{\noteboxsave}
+\newenvironment{notebox}{%
+  \par\vspace{0.55em}\noindent
+  \setlength{\fboxsep}{7pt}%
+  \begin{lrbox}{\noteboxsave}%
+  \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+}{%
+  \end{minipage}%
+  \end{lrbox}%
+  \fbox{\usebox{\noteboxsave}}%
+  \par\vspace{0.35em}%
+}
+
+% --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\setmainfont[AutoFakeSlant=0.18]{David}
+\setsansfont{Arial}
+\newfontfamily\hebrewfont[Script=Hebrew,Ligatures=TeX,AutoFakeSlant=0.18]{David}
+\newfontfamily\hebrewremarkhdr[Script=Hebrew,Ligatures=TeX,FakeSlant=0.18,FakeBold=0.75]{David}
+\newfontfamily\hebrewfontsf[Script=Hebrew]{Arial}
+\newfontfamily\englishfont{Latin Modern Roman}
+
+% --- Hebrew Sub-item Letters (א. ב. ג. ...) ---
+\makeatletter
+\newcommand*{\hebletter}[1]{\expandafter\@hebletter\csname c@#1\endcsname}
+\newcommand*{\@hebletter}[1]{%
+  \ifcase#1\or א\or ב\or ג\or ד\or ה\or ו\or ז\or ח\or ט\or י\or כ\or ל\or מ\or נ\or ס\or ע\or פ\or צ\or ק\or ר\or ש\or ת\fi
+}
+\AddEnumerateCounter{\hebletter}{\@hebletter}{ת}
+\makeatother
+
+% --- Metadata ---
+\newcommand{\courseTitle}{אלגברה ליניארית 2}
+\newcommand{\hwSubtitle}{תרגיל בית 1}
+\newcommand{\studentName}{פז דיאמונד}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\courseTitle}
+\lhead{\hwSubtitle\ --- \studentName}
+\cfoot{עמוד \thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- Classic Unboxed Problem & Solution ---
+\newcounter{problem}
+\newenvironment{problem}[1][]{%
+  \refstepcounter{problem}%
+  \par\vspace{1.1em}\noindent\textbf{שאלה \theproblem%
+  \if\relax\detokenize{#1}\relax.\else\ (\term{#1}).\fi}\quad\ignorespaces
+}{%
+  \par\vspace{0.5em}
+}
+
+\newenvironment{solution}{%
+  \par\noindent{\upshape\hebrewremarkhdr פתרון.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.8em}
+}
+
+% --- Theorem & Helper Environments ---
+\newtheorem{definition}{הגדרה}
+\newtheorem{theorem}{משפט}
+\newtheorem{lemma}[theorem]{למה}
+\newtheorem{claim}[theorem]{טענה}
+\newtheorem{proposition}[theorem]{טענה}
+\newtheorem{corollary}[theorem]{מסקנה}
+\newtheorem{example}[theorem]{דוגמה}
+\newenvironment{remark}[1][]{%
+  \par\vspace{0.45em}\noindent\itshape
+  {\upshape\hebrewremarkhdr הערה.}%
+  \if\relax\detokenize{#1}\relax\else\ {\upshape\hebrewremarkhdr(\term{#1}).}\fi\ \ignorespaces
+}{%
+  \par\vspace{0.35em}%
+}
+\newenvironment{proof}[1][הוכחה]{\par\noindent\textbf{#1.}\quad\ignorespaces}{\par\nopagebreak\hfill$\square$\par\vspace{0.6em}}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\pdv}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\grad}{\nabla}
+\newcommand{\colvec}[1]{%
+  \mathord{\vcenter{\offinterlineskip\halign{\hfil$##$\hfil\cr
+    \rule{0.45pt}{2.8pt}\cr\noalign{\vskip 1.4pt}
+    \vphantom{\dot{v}()}#1\cr\noalign{\vskip 1.5pt}
+    \rule{0.45pt}{2.8pt}\cr}}}%
+}
+\newcommand{\colmat}[2]{\Bigl(\,\colvec{#1}\;\colvec{#2}\,\Bigr)}
+\DeclareMathOperator{\tr}{tr}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries \courseTitle\ --- \hwSubtitle}\par\vspace{0.4em}
+  {\large \studentName}\par\vspace{0.2em}
+  {\normalsize \today}
+\end{center}
+\vspace{0.4em}
+\hrule
+\vspace{0.8em}
+
+\begin{problem}[נגזרת הדטרמיננטה בזהות]
+  תהי $f : M_{n\times n}(\R) \to \R$ המוגדרת על ידי $f(A) \coloneqq \det(A)$. הוכיחו כי $f$ \term{דיפרנציאבילית} במטריצת היחידה $I$ וכי לכל $A \in M_{n\times n}(\R)$ מתקיים $D_I f(A) = \tr(A)$.
+\end{problem}
+
+\begin{solution}
+  נתבונן ב\term{פולינום האופייני} $p_A(\lambda) \coloneqq \det(A - \lambda I)$. מפיתוח $\det(I + \eps A)$ בחזקות של $\eps$ מתקבל
+  \[
+    \det(I + \eps A) = 1 + \eps \tr(A) + O(\eps^2).
+  \]
+  לכן,
+  \begin{notebox}
+    \[
+      D_I f(A) = \lim_{\eps \to 0} \frac{\det(I + \eps A) - \det(I)}{\eps} = \tr(A).
+    \]
+  \end{notebox}
+\end{solution}
+
+\begin{problem}
+  הוכיחו שאם $T : V \to V$ הוא אופרטור \term{צמוד לעצמו} במרחב מכפלה פנימית סוף־ממדי, אזי כל הערכים העצמיים של $T$ ממשיים.
+\end{problem}
+
+\begin{solution}
+  נניח כי $Tv = \lambda v$ עבור $v \neq 0$. אזי
+  \begin{align*}
+    \lambda \inner{v}{v} &= \inner{\lambda v}{v} = \inner{Tv}{v} \\
+                         &= \inner{v}{Tv} = \inner{v}{\lambda v} = \overline{\lambda}\inner{v}{v}.
+  \end{align*}
+  מאחר ש־$\inner{v}{v} > 0$, נובע כי $\lambda = \overline{\lambda}$, ולכן $\lambda \in \R$.
+\end{solution}
+
+\end{document}

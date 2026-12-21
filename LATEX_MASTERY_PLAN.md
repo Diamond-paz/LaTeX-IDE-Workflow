@@ -1,6 +1,6 @@
 # LaTeX + Custom Keybindings Mastery Plan
 
-A structured, **5-Level roadmap** designed to take you from *"the environment works, now I want to fly in it"* to effortless mathematical typesetting in English and Hebrew — integrating **LaTeX fundamentals**, **your exact custom shortcuts & 21-template workflow**, **curated books**, and **the best communities & forums**.
+A structured, **5-Level roadmap** designed to take you from *"the environment works, now I want to fly in it"* to effortless mathematical typesetting in English and Hebrew — integrating **LaTeX fundamentals**, **your exact custom shortcuts & 22-template workflow**, **curated books**, and **the best communities & forums**.
 
 > For the complete keybindings & snippets lookup table, see [docs/KEYBINDINGS_AND_SNIPPETS.md](docs/KEYBINDINGS_AND_SNIPPETS.md).
 
@@ -12,7 +12,7 @@ Keep this table visible during Levels 0–2 until every row is pure muscle memor
 
 | Category | Key / Trigger | What It Does (Inside `.tex`) | Outside `.tex` |
 | :--- | :--- | :--- | :--- |
-| **Launch & Theme** | **`Ctrl+Alt+N`** | New unsaved LaTeX tab + **21-template picker** | Works globally |
+| **Launch & Theme** | **`Ctrl+Alt+N`** | New unsaved LaTeX tab + **22-template picker** | Works globally |
 | | **`Ctrl+Alt+T`** | Toggle IDE Light/Dark (auto-switches PDF Nord Light ↔ Nord Dark) | Works globally |
 | **Build & View** | **`Ctrl+S`** | Save & auto-compile (300 ms, fast single-pass or `latexmk`) | Normal save |
 | | **`Ctrl+Enter`** | Manual build | Untouched |
@@ -26,6 +26,8 @@ Keep this table visible during Levels 0–2 until every row is pure muscle memor
 | | **`Ctrl+Alt+H`** | Insert `Homework(English)-Boxes` template into current file | Untouched |
 | **AI Assist** | **`Ctrl+I`** | Inline AI format / send selection to chat (formatting only!) | Editor default |
 | **Math Auto-Close** | **`$`** / **`$$`** | Auto-closes `$|$`, upgrades `$|$`+`$` → `$$|$$`, symmetric Backspace & clean overtype | Untouched |
+| **Smart Greek (+`Tab`)** | `alp`, `bet`, `gamm`, `lam`, `phi` (`\varphi`), `thet`, `Gamm`, `Thet`, … | **Context-aware Greek (36 shortcuts):** auto-wraps in `$\lambda$` outside math, plain `\lambda` inside math | — |
+| **Math Wrappers (+`Tab`)** | `dot`, `ddot`, `prime`, `pprime`, `norm`, `nnorm`, `inn`, `times`, `comp` | **Context-aware accents, norms & operators (9 shortcuts):** auto-wrapped in `$...$` outside math, bare inside math | — |
 | **Inline Triggers (+`Tab`)** | `qbox`, `aln`, `frac`, `pmat`, `vmat`, `thm`, `def`, `cor`, `claim`, `prop`, `prf`, `env` | 12 fast math, theorem & proof skeletons | — |
 | **Built-in Macros** | `\R \N \Z \Q \C \E \Prob`, `\eps`, `\dd`, `\grad`, `\abs{}`, `\norm{}`, `\inner{}{}`, `\pdv{}{}` | Ergonomic math shorthand | — |
 
@@ -42,7 +44,7 @@ Keep this table visible during Levels 0–2 until every row is pure muscle memor
   - Basic superscripts/subscripts (`x_i^2`, `e^{-x^2}` — always brace multi-character scripts!), fractions (`\frac`), roots (`\sqrt`), Greek letters (`\alpha, \varphi, \varepsilon`), and operators (`\sum`, `\int`, `\lim`).
 - **Keybinding & Snippet Drills (10 min/day):**
   1. **The Launch Drill (5× in a row):** Press `Ctrl+Alt+N` → pick `Homework(English)-Boxes` → edit course title → `Ctrl+S` → `Ctrl+Alt+V` → hover the PDF toolbar icon to switch themes → press `Ctrl+Alt+T` to watch Light/Dark auto-sync → `Ctrl+Alt+C`.
-  2. **The Wrapping & Dollar Drill:** Type `$x^2$` using native `$` auto-close + overtype, then try `$$` → `$$|$$` + `Backspace` → `$|$`. Next, type `det D_\Phi` in plain text, select it with `Shift+Left/Right`, press **`Ctrl+Alt+A`** (wraps in `\left|...\right|`), then select the whole expression and press **`Ctrl+Shift+M`** (wraps in `$ ... $`).
+  2. **The Wrapping, Dollar & Smart-Greek Drill:** Type `$x^2$` using native `$` auto-close + overtype, then try `$$` → `$$|$$` + `Backspace` → `$|$`. In plain prose, type `Let lam and phi be` using `lam` + `Tab` (`$\lambda$`) and `phi` + `Tab` (`$\varphi$`), then inside `$...$` type `Gamm` + `Tab` (`\Gamma`), `thet` + `Tab` (`\theta`), and `dot` + `Tab` (`\dot{}`) — notice no duplicate `$`s! Next, select `det D_\Phi`, press **`Ctrl+Alt+A`** (`\left|...\right|`), then **`Ctrl+Shift+M`** (`$ ... $`).
   3. **The Environment Drill:** Type 3 bullet lines, select them, press **`Ctrl+E`**, type `itemize`, hit Enter.
   4. **The SyncTeX Drill:** Jump back and forth 5 times using **`Alt+Enter`** (code → PDF) and **`Ctrl+Click`** (PDF → code).
 - **Primary Resources for Level 0:**

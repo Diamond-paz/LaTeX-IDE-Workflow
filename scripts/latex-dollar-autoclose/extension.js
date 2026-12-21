@@ -1,18 +1,238 @@
 const vscode = require('vscode');
 
+// ============================================================================
+// Context-Aware Greek Letter Shortcuts (36 total)
+// - First 3 letters (4 letters for theta -> thet / Thet; 2 for mu, nu, xi, pi)
+// - Capitalized first letter for uppercase LaTeX Greek (Gam -> \Gamma, etc.)
+// - Lowercase `phi` -> \varphi (`vphi` -> \phi); `Phi` -> \Phi
+// - Outside math mode: inserts `$\lambda$` (auto-wrapped in dollar signs!)
+// - Inside math mode ($..$, $$..$$, \(..\), \[..\], align/equation/etc.):
+//   inserts plain `\lambda` (no extra dollar signs!)
+// ============================================================================
+const GREEK_LETTERS = [
+  // Lowercase (23 + var variants)
+  ['alp',  'alpha',      'α'],
+  ['bet',  'beta',       'β'],
+  ['gamm', 'gamma',      'γ'],
+  ['del',  'delta',      'δ'],
+  ['eps',  'varepsilon', 'ε'],
+  ['veps', 'epsilon',    'ϵ'],
+  ['zet',  'zeta',       'ζ'],
+  ['eta',  'eta',        'η'],
+  ['thet', 'theta',      'θ'],
+  ['iot',  'iota',       'ι'],
+  ['kap',  'kappa',      'κ'],
+  ['lam',  'lambda',     'λ'],
+  ['mu',   'mu',         'μ'],
+  ['nu',   'nu',         'ν'],
+  ['xi',   'xi',         'ξ'],
+  ['pi',   'pi',         'π'],
+  ['rho',  'rho',        'ρ'],
+  ['sig',  'sigma',      'σ'],
+  ['tau',  'tau',        'τ'],
+  ['ups',  'upsilon',    'υ'],
+  ['phi',  'varphi',     'φ'],
+  ['vphi', 'phi',        'ϕ'],
+  ['chi',  'chi',        'χ'],
+  ['psi',  'psi',        'ψ'],
+  ['ome',  'omega',      'ω'],
+  // Uppercase (all 11 valid LaTeX uppercase Greek commands)
+  ['Gamm', 'Gamma',      'Γ'],
+  ['Del',  'Delta',      'Δ'],
+  ['Thet', 'Theta',      'Θ'],
+  ['Lam',  'Lambda',     'Λ'],
+  ['Xi',   'Xi',         'Ξ'],
+  ['Pi',   'Pi',         'Π'],
+  ['Sig',  'Sigma',      'Σ'],
+  ['Ups',  'Upsilon',    'Υ'],
+  ['Phi',  'Phi',        'Φ'],
+  ['Psi',  'Psi',        'Ψ'],
+  ['Ome',  'Omega',      'Ω'],
+];
+
+// Context-Aware Math Accent / Derivative Shortcuts
+// - Outside math mode: wraps in $...$ with cursor ($1) inside {}
+// - Inside math mode: bare LaTeX with cursor ($1) inside {}
+const MATH_WRAPPERS = [
+  { prefix: 'dot',    mathSnippet: '\\\\dot{$1}$0',   textSnippet: '\\$\\\\dot{$1}\\$$0',   detailMath: 'ẋ  \\dot{} (math mode)',     detailText: 'ẋ  $\\dot{}$ (auto-wrapped)' },
+  { prefix: 'ddot',   mathSnippet: '\\\\ddot{$1}$0',  textSnippet: '\\$\\\\ddot{$1}\\$$0',  detailMath: 'ẍ  \\ddot{} (math mode)',    detailText: 'ẍ  $\\ddot{}$ (auto-wrapped)' },
+  { prefix: 'prime',  mathSnippet: '{$1}\'$0',        textSnippet: '\\${$1}\'\\$$0',        detailMath: "x′  {}' (math mode)",        detailText: "x′  ${}'$ (auto-wrapped)" },
+  { prefix: 'pprime', mathSnippet: '{$1}\'\'$0',      textSnippet: '\\${$1}\'\'\\$$0',      detailMath: "x″  {}'' (math mode)",       detailText: "x″  ${}''$ (auto-wrapped)" },
+  { prefix: 'norm',   mathSnippet: '\\\\norm{$1}$0',  textSnippet: '\\$\\\\norm{$1}\\$$0',  detailMath: '‖x‖  \\norm{} (math mode)',   detailText: '‖x‖  $\\norm{}$ (auto-wrapped)' },
+  { prefix: 'nnorm',  mathSnippet: '\\\\left|\\\\mkern-2mu\\\\left|\\\\mkern-2mu\\\\left|$1\\\\right|\\\\mkern-2mu\\\\right|\\\\mkern-2mu\\\\right|$0', textSnippet: '\\$\\\\left|\\\\mkern-2mu\\\\left|\\\\mkern-2mu\\\\left|$1\\\\right|\\\\mkern-2mu\\\\right|\\\\mkern-2mu\\\\right|\\$$0', detailMath: '⦀x⦀  |||x||| (math mode)', detailText: '⦀x⦀  $|||x|||$ (auto-wrapped)' },
+  { prefix: 'inn',    mathSnippet: '\\\\inner{$1}{$2}$0', textSnippet: '\\$\\\\inner{$1}{$2}\\$$0', detailMath: '⟨u,v⟩  \\inner{}{} (math mode)', detailText: '⟨u,v⟩  $\\inner{}{}$ (auto-wrapped)' },
+  { prefix: 'times',  mathSnippet: '\\\\!\\\\cdot\\\\!$0', textSnippet: '\\$\\\\!\\\\cdot\\\\!\\$$0', detailMath: '·  \\!\\cdot\\! (math mode)', detailText: '·  $\\!\\cdot\\!$ (auto-wrapped)' },
+  { prefix: 'comp',   mathSnippet: '\\\\!\\\\circ\\\\!$0', textSnippet: '\\$\\\\!\\\\circ\\\\!\\$$0', detailMath: '∘  \\!\\circ\\! (math mode)', detailText: '∘  $\\!\\circ\\!$ (auto-wrapped)' },
+];
+
+const MATH_ENVS = new Set([
+  'math', 'displaymath',
+  'equation', 'equation*',
+  'align', 'align*', 'alignat', 'alignat*',
+  'flalign', 'flalign*', 'gather', 'gather*',
+  'multline', 'multline*', 'eqnarray', 'eqnarray*',
+  'split', 'cases', 'dcases', 'rcases',
+  'matrix', 'pmatrix', 'bmatrix', 'Bmatrix', 'vmatrix', 'Vmatrix', 'smallmatrix',
+]);
+
+const TEXT_IN_MATH_CMDS = /^\\(?:text|textrm|textbf|textit|textsf|texttt|mbox|textenglish|texthebrew)\s*\{/;
+
 /**
- * Complements native `["$", "$"]` autoClosingPairs in latex-language-configuration.json:
- * - Typing `$` inserts `$|$` natively.
- * - Immediately typing a second `$` at `$|$` upgrades it to `$$|$$` (cursor in the middle).
- * - Pressing Backspace at `$$|$$` cleanly deletes one symmetric pair back to `$|$`.
- * - Typing `x^2` then `$$` inside `$$x^2|$$` cleanly overtypes without adding extra `$`s.
+ * Determine whether `offset` in raw LaTeX `text` is inside a math context
+ * (and NOT inside a nested `\text{...}` box inside math).
+ * Exported for standalone unit testing.
+ * @param {string} text
+ * @returns {boolean}
  */
+function isInMathModeFromText(text) {
+  /** @type {Array<{ type: 'inline-dollar'|'display-dollar'|'paren'|'bracket'|'env'|'text', env?: string, braceDepth?: number }>} */
+  const stack = [];
+  const inMath = () => stack.length > 0 && stack[stack.length - 1].type !== 'text';
+
+  let i = 0;
+  const n = text.length;
+  while (i < n) {
+    const ch = text[i];
+
+    // 1. Comment: skip until newline
+    if (ch === '%') {
+      while (i < n && text[i] !== '\n') i++;
+      continue;
+    }
+
+    // 2. Backslash sequences
+    if (ch === '\\') {
+      const next = text[i + 1];
+      if (next === undefined) break;
+
+      // Escaped special char (\\, \$, \%, \{, \}, etc.)
+      if (next === '\\' || next === '$' || next === '%' || next === '{' || next === '}') {
+        i += 2;
+        continue;
+      }
+
+      // \( ... \) and \[ ... \]
+      if (next === '(') {
+        if (!inMath()) stack.push({ type: 'paren' });
+        i += 2;
+        continue;
+      }
+      if (next === ')') {
+        if (stack.length > 0 && stack[stack.length - 1].type === 'paren') stack.pop();
+        i += 2;
+        continue;
+      }
+      if (next === '[') {
+        if (!inMath()) stack.push({ type: 'bracket' });
+        i += 2;
+        continue;
+      }
+      if (next === ']') {
+        if (stack.length > 0 && stack[stack.length - 1].type === 'bracket') stack.pop();
+        i += 2;
+        continue;
+      }
+
+      // \begin{env} / \end{env}
+      if (text.startsWith('\\begin{', i)) {
+        const close = text.indexOf('}', i + 7);
+        if (close !== -1) {
+          const env = text.slice(i + 7, close).trim();
+          if (MATH_ENVS.has(env)) {
+            stack.push({ type: 'env', env });
+          }
+          i = close + 1;
+          continue;
+        }
+      }
+      if (text.startsWith('\\end{', i)) {
+        const close = text.indexOf('}', i + 5);
+        if (close !== -1) {
+          const env = text.slice(i + 5, close).trim();
+          if (MATH_ENVS.has(env)) {
+            for (let k = stack.length - 1; k >= 0; k--) {
+              if (stack[k].type === 'env' && stack[k].env === env) {
+                stack.splice(k, 1);
+                break;
+              }
+            }
+          }
+          i = close + 1;
+          continue;
+        }
+      }
+
+      // \text{...} inside math temporarily switches back to text mode!
+      if (inMath()) {
+        const mText = TEXT_IN_MATH_CMDS.exec(text.slice(i));
+        if (mText) {
+          stack.push({ type: 'text', braceDepth: 1 });
+          i += mText[0].length;
+          continue;
+        }
+      }
+
+      i += 2;
+      continue;
+    }
+
+    // 3. Track braces when inside a \text{...} block nested in math
+    if (stack.length > 0 && stack[stack.length - 1].type === 'text') {
+      if (ch === '{') {
+        stack[stack.length - 1].braceDepth++;
+        i++;
+        continue;
+      }
+      if (ch === '}') {
+        stack[stack.length - 1].braceDepth--;
+        if (stack[stack.length - 1].braceDepth <= 0) stack.pop();
+        i++;
+        continue;
+      }
+    }
+
+    // 4. Dollar delimiters: $$ vs $
+    if (ch === '$') {
+      const isDouble = text[i + 1] === '$';
+      const top = stack[stack.length - 1];
+      if (top && top.type === 'display-dollar') {
+        if (isDouble) {
+          stack.pop();
+          i += 2;
+        } else {
+          // Single $ inside $$...$$ (incomplete close)
+          i += 1;
+        }
+      } else if (top && top.type === 'inline-dollar') {
+        stack.pop();
+        i += 1;
+      } else {
+        if (isDouble) {
+          stack.push({ type: 'display-dollar' });
+          i += 2;
+        } else {
+          stack.push({ type: 'inline-dollar' });
+          i += 1;
+        }
+      }
+      continue;
+    }
+
+    i++;
+  }
+
+  return inMath();
+}
+
 function activate(context) {
+  // --------------------------------------------------------------------------
+  // Part 1: Double-dollar $$|$$ auto-close + smart symmetric Backspace
+  // --------------------------------------------------------------------------
   /** @type {{ uri: string, line: number, col: number, version: number } | null} */
   let lastAutoClosedSingle = null;
   let internalEdit = false;
 
-  const disposable = vscode.workspace.onDidChangeTextDocument(async (event) => {
+  const docDisposable = vscode.workspace.onDidChangeTextDocument(async (event) => {
     if (internalEdit) return;
     const doc = event.document;
     if (doc.languageId !== 'latex') return;
@@ -28,10 +248,10 @@ function activate(context) {
       return;
     }
 
-    // 1. Detect native VS Code single `$` auto-close: inserts `$$` in one atomic edit (empty range)
+    // 1. Native VS Code single `$` auto-close inserts `$$` atomically
     if (change.rangeLength === 0 && change.text === '$$') {
       const line = change.range.start.line;
-      const col = change.range.start.character + 1; // cursor sits between `$` and `$`
+      const col = change.range.start.character + 1;
       lastAutoClosedSingle = {
         uri: doc.uri.toString(),
         line,
@@ -41,8 +261,7 @@ function activate(context) {
       return;
     }
 
-    // 2. Detect immediate 2nd `$` pressed right at `$|$`:
-    //    VS Code overtypes the closing `$` (rangeLength === 1, text === '$', at exact col).
+    // 2. Immediate 2nd `$` at `$|$` upgrades to `$$|$$`
     if (
       lastAutoClosedSingle &&
       lastAutoClosedSingle.uri === doc.uri.toString() &&
@@ -52,10 +271,9 @@ function activate(context) {
       change.text === '$'
     ) {
       const targetLine = change.range.start.line;
-      const insertCol = change.range.start.character + 1; // right after `$$`
+      const insertCol = change.range.start.character + 1;
       lastAutoClosedSingle = null;
 
-      // Double-check the line currently has `$$` immediately before insertCol
       const lineText = doc.lineAt(targetLine).text;
       if (insertCol >= 2 && lineText.slice(insertCol - 2, insertCol) === '$$') {
         internalEdit = true;
@@ -65,7 +283,6 @@ function activate(context) {
             (eb) => eb.insert(insertPos, '$$'),
             { undoStopBefore: false, undoStopAfter: true }
           );
-          // Place cursor cleanly between `$$` and `$$` -> `$$|$$`
           editor.selection = new vscode.Selection(insertPos, insertPos);
         } finally {
           internalEdit = false;
@@ -74,12 +291,11 @@ function activate(context) {
       return;
     }
 
-    // 3. Smart Backspace at `$$|$$`: deleting the 2nd `$` also removes one closing `$` -> `$|$`
+    // 3. Smart Backspace at `$$|$$` -> `$|$`
     if (change.rangeLength === 1 && change.text === '') {
       const delLine = change.range.start.line;
       const delCol = change.range.start.character;
       const lineText = doc.lineAt(delLine).text;
-      // After deleting one `$` from `$$|$$`, we have `$|$$` (char before is `$`, next two are `$$`)
       if (
         delCol >= 1 &&
         lineText.charAt(delCol - 1) === '$' &&
@@ -110,7 +326,6 @@ function activate(context) {
     lastAutoClosedSingle = null;
   });
 
-  // Also clear state if cursor moves away manually
   const selDisposable = vscode.window.onDidChangeTextEditorSelection((e) => {
     if (!lastAutoClosedSingle || internalEdit) return;
     const sel = e.selections[0];
@@ -125,9 +340,57 @@ function activate(context) {
     }
   });
 
-  context.subscriptions.push(disposable, selDisposable);
+  // --------------------------------------------------------------------------
+  // Part 2: Context-Aware Greek Letter Completion Provider
+  // --------------------------------------------------------------------------
+  const greekProvider = vscode.languages.registerCompletionItemProvider('latex', {
+    provideCompletionItems(document, position) {
+      const linePrefix = document.lineAt(position.line).text.slice(0, position.character);
+      const wordMatch = /([A-Za-z]+)$/.exec(linePrefix);
+      if (!wordMatch) return undefined;
+
+      const wordStart = position.character - wordMatch[1].length;
+      // Don't interfere if the user is already typing a backslash command like `\lam`
+      if (wordStart > 0 && linePrefix[wordStart - 1] === '\\') {
+        return undefined;
+      }
+
+      const replaceRange = new vscode.Range(position.line, wordStart, position.line, position.character);
+      const textBeforeWord = document.getText(new vscode.Range(0, 0, position.line, wordStart));
+      const inMath = isInMathModeFromText(textBeforeWord);
+
+      const greekItems = GREEK_LETTERS.map(([prefix, cmd, glyph]) => {
+        const item = new vscode.CompletionItem(prefix, vscode.CompletionItemKind.Snippet);
+        item.range = replaceRange;
+        item.filterText = prefix;
+        item.sortText = `0_greek_${prefix}`;
+        if (inMath) {
+          item.insertText = new vscode.SnippetString(`\\\\${cmd}$0`);
+          item.detail = `${glyph}  \\${cmd} (math mode)`;
+        } else {
+          item.insertText = new vscode.SnippetString(`\\$\\\\${cmd}\\$$0`);
+          item.detail = `${glyph}  $\\${cmd}$ (auto-wrapped)`;
+        }
+        return item;
+      });
+
+      const wrapperItems = MATH_WRAPPERS.map((w) => {
+        const item = new vscode.CompletionItem(w.prefix, vscode.CompletionItemKind.Snippet);
+        item.range = replaceRange;
+        item.filterText = w.prefix;
+        item.sortText = `0_math_${w.prefix}`;
+        item.insertText = new vscode.SnippetString(inMath ? w.mathSnippet : w.textSnippet);
+        item.detail = inMath ? w.detailMath : w.detailText;
+        return item;
+      });
+
+      return greekItems.concat(wrapperItems);
+    },
+  });
+
+  context.subscriptions.push(docDisposable, selDisposable, greekProvider);
 }
 
 function deactivate() {}
 
-module.exports = { activate, deactivate };
+module.exports = { activate, deactivate, isInMathModeFromText, GREEK_LETTERS, MATH_WRAPPERS };
