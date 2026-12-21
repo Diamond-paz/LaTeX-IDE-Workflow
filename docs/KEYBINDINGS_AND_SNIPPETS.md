@@ -83,7 +83,7 @@ Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.3.0** ([`extensi
 | **`tilde`** | `$\widetilde{$1}$` | `\widetilde{$1}` | Dynamic width over 1+ chars → `Tab` exits |
 | **`mfr`** | `$\mathfrak{$1}$` | `\mathfrak{$1}` | Gothic / Fraktur math font (e.g. `\mathfrak{g}`) |
 | **`pard`** | `$\frac{\partial $1}{\partial $2}$` | `\frac{\partial $1}{\partial $2}` | `$1` top → `$2` bottom → `Tab` exits |
-| **`lie`** | `$\mathcal{L}_{$1}$` | `\mathcal{L}_{$1}` | Lie derivative subscript → `Tab` exits |
+| **`lid`** | `$\mathcal{L}_{$1}$` | `\mathcal{L}_{$1}` | Lie derivative subscript → `Tab` exits |
 | **`nab`** | `$\nabla$` | `\nabla` | Inserts nabla / gradient operator |
 | **`dcov`** | `$\nabla_{$1} $2$` | `\nabla_{$1} $2` | Covariant derivative: `$1` direction → `$2` field |
 | **`norm`** | `$\norm{$1}$` | `\norm{$1}` | Lands inside `{}` → `Tab` exits |

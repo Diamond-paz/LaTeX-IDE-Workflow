@@ -342,7 +342,7 @@ This bundled local extension (`paz-local.latex-dollar-autoclose`, activating exc
    - **Inside math mode:** inserts the bare LaTeX command (`lam` + `Tab` → `\lambda`), never producing duplicate `$`s.
 3. **16 Context-Aware Math Accent / Derivative / Differential Geometry Wrappers:**
    - Accents & fonts: `dot` (`\dot{$1}`), `ddot` (`\ddot{$1}`), `prime` (`{$1}'`), `pprime` (`{$1}''`), `bar` (`\overline{$1}`), `tilde` (`\widetilde{$1}`), `mfr` (`\mathfrak{$1}`).
-   - Differential geometry: `pard` (`\frac{\partial $1}{\partial $2}`), `lie` (`\mathcal{L}_{$1}`), `nab` (`\nabla`), `dcov` (`\nabla_{$1} $2`).
+   - Differential geometry: `pard` (`\frac{\partial $1}{\partial $2}`), `lid` (`\mathcal{L}_{$1}`), `nab` (`\nabla`), `dcov` (`\nabla_{$1} $2`).
    - Norms & operators: `norm` (`\norm{$1}`), `nnorm` (`|||...|||`), `inn` (`\inner{$1}{$2}`), `times` (`\!\cdot\!`), `comp` (`\!\circ\!`).
    - All 16 auto-wrap in `$...$` outside math mode and stay bare inside math mode.
 

@@ -65,7 +65,7 @@ const MATH_WRAPPERS = [
   { prefix: 'comp',   mathSnippet: '\\\\!\\\\circ\\\\!$0', textSnippet: '\\$\\\\!\\\\circ\\\\!\\$$0', detailMath: '∘  \\!\\circ\\! (math mode)', detailText: '∘  $\\!\\circ\\!$ (auto-wrapped)' },
   // Differential geometry & dynamic-width accents/operators
   { prefix: 'pard',   mathSnippet: '\\\\frac{\\\\partial $1}{\\\\partial $2}$0', textSnippet: '\\$\\\\frac{\\\\partial $1}{\\\\partial $2}\\$$0', detailMath: '∂/∂  \\frac{\\partial}{\\partial} (math mode)', detailText: '∂/∂  $\\frac{\\partial}{\\partial}$ (auto-wrapped)' },
-  { prefix: 'lie',    mathSnippet: '\\\\mathcal{L}_{$1}$0',  textSnippet: '\\$\\\\mathcal{L}_{$1}\\$$0',  detailMath: 'ℒ_X  \\mathcal{L}_{} (math mode)',  detailText: 'ℒ_X  $\\mathcal{L}_{}$ (auto-wrapped)' },
+  { prefix: 'lid',    mathSnippet: '\\\\mathcal{L}_{$1}$0',  textSnippet: '\\$\\\\mathcal{L}_{$1}\\$$0',  detailMath: 'ℒ_X  \\mathcal{L}_{} (math mode)',  detailText: 'ℒ_X  $\\mathcal{L}_{}$ (auto-wrapped)' },
   { prefix: 'nab',    mathSnippet: '\\\\nabla$0',            textSnippet: '\\$\\\\nabla\\$$0',            detailMath: '∇  \\nabla (math mode)',            detailText: '∇  $\\nabla$ (auto-wrapped)' },
   { prefix: 'dcov',   mathSnippet: '\\\\nabla_{$1} $2$0',    textSnippet: '\\$\\\\nabla_{$1} $2\\$$0',    detailMath: '∇_X Y  \\nabla_{}{} (math mode)',   detailText: '∇_X Y  $\\nabla_{}{}$ (auto-wrapped)' },
   { prefix: 'bar',    mathSnippet: '\\\\overline{$1}$0',     textSnippet: '\\$\\\\overline{$1}\\$$0',     detailMath: 'x̄  \\overline{} (math mode)',       detailText: 'x̄  $\\overline{}$ (auto-wrapped)' },
@@ -367,11 +367,13 @@ function activate(context) {
       const textBeforeWord = document.getText(new vscode.Range(0, 0, position.line, wordStart));
       const inMath = isInMathModeFromText(textBeforeWord);
 
+      const typed = wordMatch[1];
       const greekItems = GREEK_LETTERS.map(([prefix, cmd, glyph]) => {
         const item = new vscode.CompletionItem(prefix, vscode.CompletionItemKind.Snippet);
         item.range = replaceRange;
         item.filterText = prefix;
         item.sortText = `0_greek_${prefix}`;
+        if (prefix === typed) item.preselect = true;
         if (inMath) {
           item.insertText = new vscode.SnippetString(`\\\\${cmd}$0`);
           item.detail = `${glyph}  \\${cmd} (math mode)`;
@@ -387,6 +389,7 @@ function activate(context) {
         item.range = replaceRange;
         item.filterText = w.prefix;
         item.sortText = `0_math_${w.prefix}`;
+        if (w.prefix === typed) item.preselect = true;
         item.insertText = new vscode.SnippetString(inMath ? w.mathSnippet : w.textSnippet);
         item.detail = inMath ? w.detailMath : w.detailText;
         return item;

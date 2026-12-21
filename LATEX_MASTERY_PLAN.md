@@ -27,7 +27,7 @@ Keep this table visible during Levels 0–2 until every row is pure muscle memor
 | **AI Assist** | **`Ctrl+I`** | Inline AI format / send selection to chat (formatting only!) | Editor default |
 | **Math Auto-Close** | **`$`** / **`$$`** | Auto-closes `$|$`, upgrades `$|$`+`$` → `$$|$$`, symmetric Backspace & clean overtype | Untouched |
 | **Smart Greek (+`Tab`)** | `alp`, `bet`, `gamm`, `lam`, `phi` (`\varphi`), `thet`, `Gamm`, `Thet`, … | **Context-aware Greek (36 shortcuts):** auto-wraps in `$\lambda$` outside math, plain `\lambda` inside math | — |
-| **Math Wrappers (+`Tab`)** | `pard`, `lie`, `nab`, `dcov`, `bar`, `tilde`, `mfr`, `dot`, `ddot`, `prime`, `pprime`, `norm`, `nnorm`, `inn`, `times`, `comp` | **Context-aware diff-geo, accents, norms & operators (16 shortcuts):** auto-wrapped in `$...$` outside math, bare inside math | — |
+| **Math Wrappers (+`Tab`)** | `pard`, `lid`, `nab`, `dcov`, `bar`, `tilde`, `mfr`, `dot`, `ddot`, `prime`, `pprime`, `norm`, `nnorm`, `inn`, `times`, `comp` | **Context-aware diff-geo, accents, norms & operators (16 shortcuts):** auto-wrapped in `$...$` outside math, bare inside math | — |
 | **Inline Triggers (+`Tab`)** | `qbox`, `aln`, `frac`, `pmat`, `vmat`, `thm`, `def`, `cor`, `claim`, `prop`, `prf`, `env` | 12 fast math, theorem & proof skeletons | — |
 | **Built-in Macros** | `\R \N \Z \Q \C \E \Prob`, `\eps`, `\dd`, `\grad`, `\abs{}`, `\norm{}`, `\inner{}{}`, `\pdv{}{}` | Ergonomic math shorthand | — |
 
