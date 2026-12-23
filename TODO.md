@@ -5,7 +5,8 @@ A living backlog of optional upgrades, experiments, and workflow ideas that came
 ---
 
 ## 1. Standalone PDF Reader & Viewer Evolution
-- [ ] **Standalone dedicated PDF Reader app:** Extract and package all PDF viewer features built here — 6 live GPU reading themes, silky Okular-style smooth dragging & 1%-precision cursor zoom, seamless continuous scrolling, dynamic shrinkable Pages sidebar, GPU `<canvas>` Wacom/stylus vector ink, and live `_annotated.pdf` saving — into a lightweight standalone desktop PDF reader (e.g., Tauri or Electron + PDF.js) that can open any PDF outside VS Code.
+- [ ] **Standalone dedicated PDF Reader app:** Extract and package all PDF viewer features built here — 6 live GPU-baked reading themes, silky Okular-style smooth dragging & 1%-precision cursor zoom, seamless continuous scrolling, dynamic shrinkable Pages sidebar, GPU `<canvas>` Wacom/stylus vector ink, and live `_annotated.pdf` saving — into a lightweight standalone desktop PDF reader (e.g., Tauri or Electron + PDF.js) that can open any PDF outside VS Code.
+- [ ] **Further Pen Tool Fast-Handwriting Upgrade:** Eliminate remaining slight lag when writing very rapidly (e.g., explore OffscreenCanvas worker / WebGL stroke pipeline, corner-safe tip prediction, and fine-tuned Wacom/touchpad stylus pressure & latency profiling).
 - [ ] **Partial / Segment Eraser & `Alt+Drag` Live Eraser Resize:** Revisit and polish partial stroke trimming and live `Alt+Drag` eraser sizing once the core pen/touchpad feel is finalized.
 
 ## 2. Partial Rendering & Build Performance

@@ -2,7 +2,7 @@
   "name": "latex-dollar-autoclose",
   "displayName": "LaTeX Smart Math Helper ($ / $$ Auto-Close & Context-Aware Math)",
   "description": "Upgrades $|$ + $ into $$|$$ cleanly, provides math-context-aware shortcuts, syncs Full-Screen + Compact Mode, and runs the loopback PDF ink annotation exporter.",
-  "version": "1.4.3",
+  "version": "1.4.4",
   "publisher": "paz-local",
   "engines": {
     "vscode": "^1.75.0"

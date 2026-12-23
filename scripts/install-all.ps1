@@ -205,14 +205,15 @@ if (Test-Path $localUserCfg) {
 } elseif ($DryRun) {
     Write-Host "  [DRY-RUN] Would prompt once to create $localUserCfg (gitignored)"
 } elseif (-not $SkipUserPrompt) {
+    $exampleCfg = Get-Content -LiteralPath (Join-Path $configDir 'user.example.json') -Raw -Encoding UTF8 | ConvertFrom-Json
     Write-Host "  First-time setup: enter your name once to auto-fill all 22 template snippets (saved to gitignored config/user.local.json)." -ForegroundColor Cyan
-    $inEn    = Read-Host "  English author name [default: Your Name]"
-    $inHe    = Read-Host "  Hebrew author name  [default: השם שלך]"
-    $inEmail = Read-Host "  Email for footers   [default: your.email@university.edu]"
+    $inEn    = Read-Host "  English author name [default: $($exampleCfg.authorEn)]"
+    $inHe    = Read-Host "  Hebrew author name  [press Enter to keep placeholder]"
+    $inEmail = Read-Host "  Email for footers   [default: $($exampleCfg.email)]"
     $profileObj = [ordered]@{
-        authorEn = if ([string]::IsNullOrWhiteSpace($inEn))    { 'Your Name' } else { $inEn.Trim() }
-        authorHe = if ([string]::IsNullOrWhiteSpace($inHe))    { 'השם שלך' } else { $inHe.Trim() }
-        email    = if ([string]::IsNullOrWhiteSpace($inEmail)) { 'your.email@university.edu' } else { $inEmail.Trim() }
+        authorEn = if ([string]::IsNullOrWhiteSpace($inEn))    { $exampleCfg.authorEn } else { $inEn.Trim() }
+        authorHe = if ([string]::IsNullOrWhiteSpace($inHe))    { $exampleCfg.authorHe } else { $inHe.Trim() }
+        email    = if ([string]::IsNullOrWhiteSpace($inEmail)) { $exampleCfg.email }    else { $inEmail.Trim() }
     }
     $profileJson = ($profileObj | ConvertTo-Json -Depth 2) + "`n"
     [System.IO.File]::WriteAllText($localUserCfg, $profileJson, (New-Object System.Text.UTF8Encoding $false))

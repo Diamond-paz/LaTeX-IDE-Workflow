@@ -65,7 +65,19 @@ let draftSyncTimer = null;
 let hasLoadedFromDisk = false;
 let inkInitialized = false;
 
+/** @type {Map<string, File>} */
+const pendingDroppedFiles = new Map();
 const cursorCache = new Map();
+
+function arrayBufferToBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  const chunk = 0x8000;
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return window.btoa(binary);
+}
 
 function toast(msg, ms = 900) {
   if (typeof globalThis.__doqShowToast === 'function') {
@@ -319,7 +331,22 @@ function ensureWebSocket(onOpenCb) {
             toast(`Saved ${msg.exportedFile}`, 1200);
           }
         } else if (msg.type === 'opened_pdf') {
+          pendingDroppedFiles.clear();
           toast(`Opened ${msg.name}`, 1100);
+        } else if (msg.type === 'need_pdf_bytes' && msg.name) {
+          const file = pendingDroppedFiles.get(msg.name) || Array.from(pendingDroppedFiles.values())[0];
+          if (file && file.size <= 35 * 1024 * 1024) {
+            file.arrayBuffer().then((buf) => {
+              const base64 = arrayBufferToBase64(buf);
+              ensureWebSocket((s) => {
+                s.send(JSON.stringify({ type: 'open_pdf_bytes', name: file.name, base64 }));
+              });
+            }).catch(() => {
+              toast('Could not read dropped PDF', 1500);
+            });
+          } else {
+            toast('Dropped PDF is too large (>35 MB) for direct stream', 1800);
+          }
         } else if (msg.type === 'error') {
           toast(msg.message || 'Ink action failed', 2000);
         }
@@ -1461,12 +1488,17 @@ function initInkModule() {
 
   document.addEventListener('doq:open-dropped-pdf', (evt) => {
     const detail = evt?.detail || {};
+    pendingDroppedFiles.clear();
+    for (const f of (detail.files || [])) {
+      if (f && f.name) pendingDroppedFiles.set(f.name, f);
+    }
     ensureWebSocket((sock) => {
       sock.send(JSON.stringify({
         type: 'open_pdf',
         currentPdfUri: PDF_URI,
         targets: detail.targets || [],
         names: detail.names || [],
+        fileMeta: detail.fileMeta || [],
       }));
     });
   });

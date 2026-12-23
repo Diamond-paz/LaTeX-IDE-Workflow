@@ -430,12 +430,32 @@ function activate(context) {
     getWorkspaceDirs() {
       return (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath);
     },
+    async findWorkspacePdf(name, expectedSize) {
+      const matches = await vscode.workspace.findFiles(`**/${name}`, '**/node_modules/**', 8);
+      if (!matches || matches.length === 0) return null;
+      if (typeof expectedSize === 'number') {
+        for (const u of matches) {
+          try {
+            const st = await vscode.workspace.fs.stat(u);
+            if (st.size === expectedSize) return u.fsPath;
+          } catch (_) { /* ignore */ }
+        }
+      }
+      return matches[0].fsPath;
+    },
     async onOpenPdf(pdfPath) {
       const uri = vscode.Uri.file(pdfPath);
-      await vscode.commands.executeCommand('vscode.open', uri, {
-        viewColumn: vscode.ViewColumn.Active,
-        preview: false,
-      });
+      try {
+        await vscode.commands.executeCommand('vscode.openWith', uri, 'latex-workshop-pdf-hook', {
+          viewColumn: vscode.ViewColumn.Active,
+          preview: false,
+        });
+      } catch (_) {
+        await vscode.commands.executeCommand('vscode.open', uri, {
+          viewColumn: vscode.ViewColumn.Active,
+          preview: false,
+        });
+      }
     },
     async onUnsavedClose(pdfPath, strokesByPage) {
       // Silently flush any stroke made within the last 800 ms autosave window on close

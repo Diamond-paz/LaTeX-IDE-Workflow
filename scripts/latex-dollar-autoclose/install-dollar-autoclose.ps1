@@ -6,7 +6,7 @@
   with native `$` auto-closing pairs for both VS Code and Antigravity IDE.
 
 .DESCRIPTION
-  Safe & idempotent — re-run this script anytime LaTeX Workshop updates or on a new PC.
+  Safe & idempotent -- re-run this script anytime LaTeX Workshop updates or on a new PC.
 #>
 
 $ErrorActionPreference = 'Stop'
@@ -25,7 +25,7 @@ if (-not (Test-Path (Join-Path $srcDir 'node_modules\pdf-lib'))) {
             Pop-Location
         }
     } else {
-        Write-Warning "npm not found — PDF ink _annotated.pdf export requires Node.js/npm (npm install in scripts/latex-dollar-autoclose)."
+        Write-Warning "npm not found -- PDF ink _annotated.pdf export requires Node.js/npm (npm install in scripts/latex-dollar-autoclose)."
     }
 }
 

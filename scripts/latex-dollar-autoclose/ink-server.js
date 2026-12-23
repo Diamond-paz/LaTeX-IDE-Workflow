@@ -159,28 +159,141 @@ async function saveInkFiles(pdfPath, strokesByPage, exportPdf = true) {
   return { annotatedPages, exportedFile };
 }
 
-function resolveDroppedPdfPath(targets, names, currentPdfPath, workspaceDirs = []) {
-  for (const t of (targets || [])) {
-    const p = pdfUriToLocalPath(t);
-    if (p && fs.existsSync(p)) return p;
-    if (typeof t === 'string' && /\.pdf$/i.test(t) && fs.existsSync(t)) return path.resolve(t);
+function normalizeCandidatePath(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  let p = raw.trim();
+  if (!p) return null;
+  // Handle vscode-file://vscode-app/... or file://... URIs
+  if (/^vscode-file:\/\//i.test(p)) {
+    p = p.replace(/^vscode-file:\/\/[^/]*/i, 'file://');
   }
-  const searchDirs = [];
-  if (currentPdfPath) searchDirs.push(path.dirname(currentPdfPath));
-  for (const d of workspaceDirs) searchDirs.push(d);
-  searchDirs.push(path.join(os.homedir(), 'Desktop'));
-  searchDirs.push(path.join(os.homedir(), 'Downloads'));
+  if (/^file:\/\//i.test(p)) {
+    try {
+      p = fileURLToPath(p);
+    } catch (_) {
+      return null;
+    }
+  } else {
+    try {
+      p = decodeURIComponent(p);
+    } catch (_) { /* ignore */ }
+  }
+  // Strip query/hash fragments
+  p = p.replace(/[?#].*$/, '');
+  if (!/\.pdf$/i.test(p)) return null;
+  return path.resolve(p);
+}
 
-  for (const name of (names || [])) {
-    if (!name || typeof name !== 'string') continue;
-    const base = path.basename(name);
-    for (const dir of searchDirs) {
-      if (!dir) continue;
-      const cand = path.join(dir, base);
-      if (fs.existsSync(cand)) return cand;
+const SKIP_SEARCH_DIRS = new Set([
+  'node_modules', '.git', '.vscode', '.antigravity-ide', 'AppData',
+  '$Recycle.Bin', 'System Volume Information', 'Windows', 'Program Files',
+]);
+
+function boundedFindPdfOnDisk(roots, targetNamesLower, sizeHints) {
+  const visited = new Set();
+  const queue = [];
+  for (const r of roots) {
+    if (!r) continue;
+    const norm = path.resolve(r);
+    if (!visited.has(norm.toLowerCase()) && fs.existsSync(norm)) {
+      visited.add(norm.toLowerCase());
+      queue.push({ dir: norm, depth: 0 });
     }
   }
-  return null;
+
+  let fallbackMatch = null;
+  let dirsScanned = 0;
+  const MAX_DIRS = 200;
+  const MAX_DEPTH = 4;
+
+  while (queue.length > 0 && dirsScanned < MAX_DIRS) {
+    const { dir, depth } = queue.shift();
+    dirsScanned++;
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (_) {
+      continue;
+    }
+    for (const ent of entries) {
+      if (ent.isFile()) {
+        const lower = ent.name.toLowerCase();
+        if (targetNamesLower.has(lower)) {
+          const full = path.join(dir, ent.name);
+          const wantedSize = sizeHints.get(lower);
+          if (wantedSize !== undefined) {
+            try {
+              if (fs.statSync(full).size === wantedSize) return full;
+            } catch (_) { /* ignore */ }
+          }
+          if (!fallbackMatch) fallbackMatch = full;
+        }
+      } else if (ent.isDirectory() && depth < MAX_DEPTH && !SKIP_SEARCH_DIRS.has(ent.name) && !ent.name.startsWith('.')) {
+        const sub = path.join(dir, ent.name);
+        const key = sub.toLowerCase();
+        if (!visited.has(key)) {
+          visited.add(key);
+          queue.push({ dir: sub, depth: depth + 1 });
+        }
+      }
+    }
+  }
+  return fallbackMatch;
+}
+
+async function resolveDroppedPdfPath(targets, names, fileMeta, currentPdfPath, workspaceDirs = [], findWorkspacePdf = null) {
+  // Tier 1: Direct URI / filesystem path
+  for (const t of (targets || [])) {
+    const p = normalizeCandidatePath(t);
+    if (p && fs.existsSync(p)) return p;
+  }
+
+  const cleanNames = [];
+  const sizeHints = new Map();
+  for (const m of (fileMeta || [])) {
+    if (m && typeof m.name === 'string' && /\.pdf$/i.test(m.name)) {
+      const base = path.basename(m.name);
+      cleanNames.push(base);
+      if (typeof m.size === 'number') sizeHints.set(base.toLowerCase(), m.size);
+    }
+  }
+  for (const n of (names || [])) {
+    if (typeof n === 'string' && /\.pdf$/i.test(n)) {
+      const base = path.basename(n);
+      if (!cleanNames.includes(base)) cleanNames.push(base);
+    }
+  }
+  if (cleanNames.length === 0) return null;
+
+  // Tier 2: Fast VS Code workspace index search
+  if (typeof findWorkspacePdf === 'function') {
+    for (const base of cleanNames) {
+      try {
+        const found = await findWorkspacePdf(base, sizeHints.get(base.toLowerCase()));
+        if (found && fs.existsSync(found)) return found;
+      } catch (_) { /* ignore */ }
+    }
+  }
+
+  // Tier 3: Fast bounded BFS across current dir, parent dir, workspace + sibling dirs, Desktop/Downloads/Documents
+  const searchRoots = [];
+  if (currentPdfPath) {
+    const curDir = path.dirname(currentPdfPath);
+    searchRoots.push(curDir);
+    searchRoots.push(path.dirname(curDir));
+  }
+  for (const d of (workspaceDirs || [])) {
+    if (!d) continue;
+    searchRoots.push(d);
+    searchRoots.push(path.dirname(d));
+  }
+  const home = os.homedir();
+  searchRoots.push(path.join(home, 'Desktop'));
+  searchRoots.push(path.join(home, 'Downloads'));
+  searchRoots.push(path.join(home, 'Documents'));
+
+  const targetNamesLower = new Set(cleanNames.map((n) => n.toLowerCase()));
+  return boundedFindPdfOnDisk(searchRoots, targetNamesLower, sizeHints);
 }
 
 /* ==========================================================================
@@ -228,12 +341,44 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
     if (msg.type === 'open_pdf') {
       const curPath = pdfUriToLocalPath(msg.currentPdfUri);
       const wsDirs = typeof hooks.getWorkspaceDirs === 'function' ? hooks.getWorkspaceDirs() : [];
-      const resolved = resolveDroppedPdfPath(msg.targets, msg.names, curPath, wsDirs);
+      const resolved = await resolveDroppedPdfPath(
+        msg.targets,
+        msg.names,
+        msg.fileMeta,
+        curPath,
+        wsDirs,
+        hooks.findWorkspacePdf
+      );
       if (resolved && typeof hooks.onOpenPdf === 'function') {
         await hooks.onOpenPdf(resolved);
         return { type: 'opened_pdf', name: path.basename(resolved) };
       }
-      return { type: 'error', message: 'Drop PDF onto the VS Code tab bar to open' };
+      // Tier 4 fallback: ask webview to stream the dropped File's bytes so ANY folder on disk works!
+      const fallbackName = (msg.fileMeta && msg.fileMeta[0]?.name) || (msg.names && msg.names[0]);
+      if (fallbackName) {
+        return { type: 'need_pdf_bytes', name: fallbackName };
+      }
+      return { type: 'error', message: 'Could not open dropped PDF' };
+    }
+
+    if (msg.type === 'open_pdf_bytes') {
+      const safeName = path.basename(String(msg.name || 'dropped.pdf')).replace(/[<>:"/\\|?*]/g, '_');
+      if (!/\.pdf$/i.test(safeName) || typeof msg.base64 !== 'string') {
+        return { type: 'error', message: 'Invalid PDF payload' };
+      }
+      const bytes = Buffer.from(msg.base64, 'base64');
+      if (bytes.length === 0 || bytes.length > 40 * 1024 * 1024) {
+        return { type: 'error', message: 'Dropped PDF exceeds 40 MB limit' };
+      }
+      const tmpDir = path.join(os.tmpdir(), 'paz-dropped-pdfs');
+      await fs.promises.mkdir(tmpDir, { recursive: true });
+      const outPath = path.join(tmpDir, safeName);
+      await fs.promises.writeFile(outPath, bytes);
+      if (typeof hooks.onOpenPdf === 'function') {
+        await hooks.onOpenPdf(outPath);
+        return { type: 'opened_pdf', name: safeName };
+      }
+      return { type: 'error', message: 'PDF opener unavailable' };
     }
 
     const pdfPath = pdfUriToLocalPath(msg.pdfUri);

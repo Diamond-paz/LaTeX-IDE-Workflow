@@ -25,7 +25,7 @@ const MIN_SCALE = 0.1;
 const MAX_SCALE = 10.0;
 const ZOOM_DRAW_DELAY_MS = 110;
 const PAGE_CACHE_MIN_SIZE = 64;
-const DRAG_SENSITIVITY = 1.31; // Exact 131% drag sensitivity tuning
+const DRAG_SENSITIVITY = 1.05; // Tuned -20% from 1.31 for crisp, controlled Okular-style drag
 
 let isInteracting = false; // Suppresses background pre-renders during active drag/scroll/coast!
 
@@ -788,7 +788,10 @@ function scheduleScrollbarContactCheck(delayMs = 140) {
 }
 
 /* ==========================================================================
-   Drag-and-Drop PDF Protection
+   Drag-and-Drop PDF Opener (Opens Dropped PDF Directly in a New Tab!)
+   - Reads ALL dataTransfer MIME types (including VS Code's vnd.code.uri-list)
+   - Captures File metadata + File handles so even Windows Explorer drops where
+     Electron hides File.path resolve on disk or stream cleanly to a new tab!
    ========================================================================== */
 function mountDragDropProtection() {
   const isExternalFileDrag = (e) => {
@@ -803,7 +806,9 @@ function mountDragDropProtection() {
       types.includes('Files') ||
       types.includes('text/uri-list') ||
       types.includes('resourceurls') ||
-      types.includes('codefiles')
+      types.includes('codefiles') ||
+      types.includes('application/vnd.code.uri-list') ||
+      types.includes('application/vnd.code.tree.explorer')
     );
   };
 
@@ -822,43 +827,74 @@ function mountDragDropProtection() {
     const dt = e.dataTransfer;
     const candidates = [];
 
-    for (const mime of ['resourceurls', 'codefiles', 'text/uri-list', 'text/plain']) {
+    // Inspect EVERY available MIME type (covers VS Code Explorer, Windows Explorer, browsers)
+    const mimeSet = new Set([
+      'application/vnd.code.uri-list',
+      'resourceurls',
+      'codefiles',
+      'text/uri-list',
+      'text/plain',
+      ...Array.from(dt.types || []).filter((t) => t !== 'Files'),
+    ]);
+
+    const pushStrings = (val) => {
+      if (typeof val === 'string') {
+        for (const line of val.split(/\r?\n/)) {
+          const trimmed = line.trim();
+          if (trimmed && !trimmed.startsWith('#')) candidates.push(trimmed);
+        }
+      } else if (Array.isArray(val)) {
+        for (const item of val) pushStrings(item);
+      } else if (val && typeof val === 'object') {
+        for (const k of ['path', 'fsPath', 'external', 'uri', 'url']) {
+          if (typeof val[k] === 'string') candidates.push(val[k]);
+        }
+      }
+    };
+
+    for (const mime of mimeSet) {
       try {
         const raw = dt.getData(mime);
         if (!raw) continue;
-        if (raw.trim().startsWith('[')) {
-          const arr = JSON.parse(raw);
-          if (Array.isArray(arr)) {
-            for (const item of arr) {
-              if (typeof item === 'string') candidates.push(item);
-            }
-          }
-        } else {
-          for (const line of raw.split(/\r?\n/)) {
-            const trimmed = line.trim();
-            if (trimmed && !trimmed.startsWith('#')) candidates.push(trimmed);
-          }
+        const t = raw.trim();
+        if (t.startsWith('[') || t.startsWith('{')) {
+          try {
+            pushStrings(JSON.parse(t));
+            continue;
+          } catch (_) { /* fall through to line split */ }
         }
+        pushStrings(raw);
       } catch (_) { /* ignore */ }
     }
 
     const fileNames = [];
+    const fileMeta = [];
+    const droppedPdfFiles = [];
     if (dt.files && dt.files.length > 0) {
       for (const f of dt.files) {
         if (f.path) candidates.push(f.path);
-        else if (f.name) fileNames.push(f.name);
+        if (f.name && /\.pdf$/i.test(f.name)) {
+          fileNames.push(f.name);
+          fileMeta.push({ name: f.name, size: f.size, lastModified: f.lastModified });
+          droppedPdfFiles.push(f);
+        }
       }
     }
 
-    const pdfTargets = candidates.filter((c) => /\.pdf(?:$|\?|#)/i.test(c));
-    const pdfNames = fileNames.filter((n) => /\.pdf$/i.test(n));
+    const pdfTargets = Array.from(new Set(candidates.filter((c) => /\.pdf(?:$|\?|#)/i.test(c))));
+    const pdfNames = Array.from(new Set(fileNames));
 
     if (pdfTargets.length > 0 || pdfNames.length > 0) {
       document.dispatchEvent(new CustomEvent('doq:open-dropped-pdf', {
-        detail: { targets: pdfTargets, names: pdfNames },
+        detail: {
+          targets: pdfTargets,
+          names: pdfNames,
+          fileMeta,
+          files: droppedPdfFiles,
+        },
       }));
     } else {
-      showHudToast('Drop PDF onto the VS Code tab bar to open', 1500);
+      showHudToast('Only PDF files can be opened here', 1200);
     }
   }, { capture: true });
 }
@@ -1408,9 +1444,9 @@ function mountOkularUX() {
     const vx = sumDx / span;
     const vy = sumDy / span;
     const speed = Math.hypot(vx, vy);
-    // Exact 131% sensitivity coast curve
-    if (speed > 0.22) {
-      const capped = Math.min(2.9, speed * 0.94);
+    // Smooth coast curve tuned proportionally (-20% calmer sensitivity)
+    if (speed > 0.24) {
+      const capped = Math.min(2.3, speed * 0.82);
       const ratio = capped / speed;
       startKineticCoast(vx * ratio, vy * ratio);
     } else {

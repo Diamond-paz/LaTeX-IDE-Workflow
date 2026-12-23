@@ -1,6 +1,6 @@
 # Complete From-Scratch Rebuild Guide
 
-This document is the **complete, zero-ambiguity engineering specification** for rebuilding this entire LaTeX environment — toolchain, packages, custom fonts, editor extensions, IDE themes & preferences, custom build recipes, conflict-free keybindings, Smart Math Helper v1.4.3 (`$`/`$$` auto-close, 36 Greek, 19 math/diff-geo/blackboard-bold wrappers, `F11` Full-Screen Compact sync & ink server), `$$...$$` Math Preview patch, all 22 anonymized bilingual templates, inline snippets, and the Okular-parity 64-page GPU-baked PDF.js viewer with pooled GPU `<canvas>` Wacom/mouse ink — on a brand-new machine from scratch.
+This document is the **complete, zero-ambiguity engineering specification** for rebuilding this entire LaTeX environment — toolchain, packages, custom fonts, editor extensions, IDE themes & preferences, custom build recipes, conflict-free keybindings, Smart Math Helper v1.4.4 (`$`/`$$` auto-close, 36 Greek, 19 math/diff-geo/blackboard-bold wrappers, `F11` Full-Screen Compact sync & ink server), `$$...$$` Math Preview patch, all 22 anonymized bilingual templates, inline snippets, and the Okular-parity 64-page GPU-baked PDF.js viewer with pooled GPU `<canvas>` Wacom/mouse ink — on a brand-new machine from scratch.
 
 > **Two ways to use this guide:**
 > - **Automated (Windows, ~5 minutes):** Install MiKTeX + Strawberry Perl + Python + LaTeX Workshop, then run `scripts/install-all.ps1` (add `-IncludeIdePreferences` to also apply editor themes, zoom, italic keywords, and general shortcuts).
@@ -18,7 +18,7 @@ This document is the **complete, zero-ambiguity engineering specification** for 
 │ Layer 6: 22 Generic Bilingual Templates + 12 Inline Snippets (templates/)    │
 │          user.local.json -> sync-snippets.py -> TextMate latex.json          │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ Layer 5: Conflict-Free Keybindings + Smart Math Helper v1.4.3 + $$ Preview   │
+│ Layer 5: Conflict-Free Keybindings + Smart Math Helper v1.4.4 + $$ Preview   │
 │          editorLangId==latex + $/$$ + 36 Greek + 19 math wrappers + F11 sync │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ Layer 4: Editor Settings, Custom Tools & Recipes (config/settings.*.json)    │
@@ -161,7 +161,7 @@ This workflow runs identically in **VS Code** and **Antigravity IDE** (both can 
 | Extension ID | Type | Purpose | Install Method |
 | :--- | :--- | :--- | :--- |
 | `james-yu.latex-workshop` | Marketplace | Compilation engine, recipes, auto-build, PDF.js viewer, bidirectional SyncTeX, env wrapping, aux cleanup | `code --install-extension james-yu.latex-workshop` |
-| `paz-local.latex-dollar-autoclose` | Bundled local (`scripts/latex-dollar-autoclose/`, v1.4.3) | **LaTeX Smart Math Helper:** `$`/`$$` auto-close, symmetric Backspace, 36 context-aware Greek shortcuts, 19 math/diff-geo/blackboard-bold wrappers (`RR`, `PP`, `EE`), `F11` Full-Screen Compact sync & loopback WebSocket ink server | Run `scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1` |
+| `paz-local.latex-dollar-autoclose` | Bundled local (`scripts/latex-dollar-autoclose/`, v1.4.4) | **LaTeX Smart Math Helper:** `$`/`$$` auto-close, symmetric Backspace, 36 context-aware Greek shortcuts, 19 math/diff-geo/blackboard-bold wrappers (`RR`, `PP`, `EE`), `F11` Full-Screen Compact sync & loopback WebSocket ink server | Run `scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1` |
 
 ### 3.2 Recommended Editor Theme Extensions (Auto-Synced with PDF Viewer!)
 
@@ -328,7 +328,7 @@ every LaTeX shortcut overrides conflicting global bindings **only while typing i
 
 See [`config/keybindings.latex.json`](../config/keybindings.latex.json) (core LaTeX) and [`config/keybindings.ide-extras.json`](../config/keybindings.ide-extras.json) (general UX + Antigravity IDE `Ctrl+I` chat bindings), or read the full breakdown with conflict table in [`docs/KEYBINDINGS_AND_SNIPPETS.md`](KEYBINDINGS_AND_SNIPPETS.md).
 
-### 5.3 LaTeX Smart Math Helper (`scripts/latex-dollar-autoclose/`, v1.4.3)
+### 5.3 LaTeX Smart Math Helper (`scripts/latex-dollar-autoclose/`, v1.4.4)
 
 This bundled local extension (`paz-local.latex-dollar-autoclose`, activating cleanly via `onStartupFinished` + `onLanguage:latex`) combines four productivity features into one lightweight package:
 
@@ -441,7 +441,7 @@ and every future run of `python scripts/sync-snippets.py` will automatically app
 ## Layer 7 — Okular-Parity 6-Theme GPU-Baked PDF.js Viewer, 64-Page Cache & Wacom Ink
 
 All viewer customization files live in [`scripts/pdf-themes/`](../scripts/pdf-themes/) and [`scripts/patch-fast-viewer.py`](../scripts/patch-fast-viewer.py):
-- `doq-themes.css` + `doq-themes.js` — one-shot GPU-baked 6-theme engine, Okular kinetic drag (131% sensitivity), zero-delay `Space`-hold Hand pan, 1%-precision cursor zoom, seamless scrolling, and dynamic shrinkable Pages sidebar
+- `doq-themes.css` + `doq-themes.js` — one-shot GPU-baked 6-theme engine, Okular kinetic drag (105% sensitivity), zero-delay `Space`-hold Hand pan, 1%-precision cursor zoom, seamless scrolling, and dynamic shrinkable Pages sidebar
 - `doq-ink.css` + `doq-ink.js` — pooled GPU `<canvas>` Wacom/mouse vector ink overlay (`getCoalescedEvents()`, 3-size Highlighter, dashed-circle Eraser, adaptive dark/light ink, autosave to `_annotated.pdf`)
 - `patch-fast-viewer.py` — patches `refresh.js` (instant GPU `<canvas>` reload mask) and `viewer.mjs` (64-page RAM cache `DEFAULT_CACHE_SIZE = 64`)
 - `install-pdf-themes.ps1` + `install-pdf-themes.bat`
