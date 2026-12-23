@@ -12,6 +12,7 @@ Every keyboard shortcut, `when`-clause isolation rule, tab-trigger snippet, and 
 | **`Ctrl+Alt+T`** | `workbench.action.toggleLightDarkThemes` | Toggle IDE Light/Dark theme (`Better Selenized Light` ↔ `Catppuccin Macchiato`). The PDF viewer detects this automatically and switches between **Nord Light** and **Nord Dark**. |
 | **`Ctrl+Alt+A`** | `workbench.action.toggleSidebarVisibility` | Toggle the Explorer sidebar (outside `.tex` files; `Ctrl+B` is unbound). |
 | **`Ctrl+Shift+A`** | `workbench.action.toggleActivityBarVisibility` | Toggle the Activity Bar for distraction-free writing. |
+| **`F11`** *(floating window)* | `paz-local.enterFullScreenCompact` / `exitFullScreenCompact` | Toggle **both** Windows-taskbar-hiding Full Screen (with title bar hidden via `window.customTitleBarVisibility: "windowed"`) and Compact Mode simultaneously in popped-out PDF windows. |
 
 ---
 
@@ -54,7 +55,7 @@ Active exclusively inside `.tex` files (`onLanguage:latex` + patched `latex-lang
 
 ## 3b. Context-Aware Greek Letters & Math Wrappers (`prefix` + `Tab` inside `.tex`)
 
-Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.3.0** ([`extension.js`](../scripts/latex-dollar-autoclose/extension.js)):
+Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.4.3** ([`extension.js`](../scripts/latex-dollar-autoclose/extension.js)):
 - **Outside math mode** (normal prose or `\text{...}`): automatically wraps in dollar signs — e.g., `lam` → `$\lambda$`, `phi` → `$\varphi$`, `Gamm` → `$\Gamma$`.
 - **Inside math mode** (`$...$`, `$$...$$`, `\(...\)`, `\[...\]`, `equation`, `align*`, `cases`, `pmatrix`, …): inserts the bare LaTeX command — e.g., `lam` → `\lambda`, `phi` → `\varphi`, `Gamm` → `\Gamma`.
 - **Naming rule:** First 3 letters (4 letters for `gamm`/`Gamm` and `thet`/`Thet`; full 2 letters for `mu`, `nu`, `xi`, `pi`); capitalize the first letter for uppercase Greek. Lowercase `phi` expands to `\varphi` (`vphi` → `\phi`); `eps` expands to `\varepsilon` (`veps` → `\epsilon`).
@@ -71,7 +72,7 @@ Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.3.0** ([`extensi
 | `zet` | `\zeta` | `pi` | `\pi` | `psi` | `\psi` | `Phi` / `Psi` | `\Phi` / `\Psi` |
 | `eta` / **`thet`** | `\eta` / `\theta` | `rho` | `\rho` | `ome` | `\omega` | `Ome` | `\Omega` |
 
-### Context-Aware Derivative / Accent / Norm / Differential Geometry Shortcuts (16 Total)
+### Context-Aware Derivative / Accent / Norm / Differential Geometry / Blackboard-Bold Shortcuts (19 Total)
 
 | Prefix | Outside Math Mode | Inside Math Mode | Cursor Flow |
 | :--- | :--- | :--- | :--- |
@@ -91,6 +92,9 @@ Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.3.0** ([`extensi
 | **`inn`** | `$\inner{$1}{$2}$` | `\inner{$1}{$2}` | `$1` arg 1 → `$2` arg 2 → `Tab` exits |
 | **`times`** | `$\!\cdot\!$` | `\!\cdot\!` | Inserts tight dot product operator |
 | **`comp`** | `$\!\circ\!$` | `\!\circ\!` | Inserts tight composition operator |
+| **`RR`** | `$\mathbb{R}$` | `\mathbb{R}` | Real numbers $\mathbb{R}$ |
+| **`PP`** | `$\mathbb{P}$` | `\mathbb{P}` | Probability measure $\mathbb{P}$ |
+| **`EE`** | `$\mathbb{E}$` | `\mathbb{E}` | Expectation / mean $\mathbb{E}$ |
 
 ---
 
@@ -131,15 +135,39 @@ Most templates pre-define these ergonomic math shortcuts in their preamble:
 | `\pdv{f}{x}` | `\frac{\partial f}{\partial x}` | `$\pdv{\Phi}{r}$` |
 | `\grad` | `\nabla` | `$\grad f(x)$` |
 | `\hebletter` *(Hebrew templates)* | Custom Hebrew counter `א, ב, ג, ..., י` | `\begin{enumerate}[label=\hebletter*.]` |
-| `\term{...}` *(Summary & Classic HW)* | Highlighted academic term in `noteblue` (`RGB 27, 79, 145`) | `An \term{open ball} around $x$` |
-| `\begin{notebox}...\end{notebox}` *(Summary & Classic HW)* | Framed box (`\fbox` + `minipage`) for flagship theorems / answers | `\begin{notebox}\begin{theorem}...\end{theorem}\end{notebox}` |
-| `\coloneqq` *(Summary & Classic HW)* | Vertically centered `:=` aligned with `=` bars | `$B(x,r) \coloneqq \{...\}$` |
-| `\colmat{u}{v}` *(Classic HW)* | Compact inline 2-column vector matrix with vertical emphasis ticks | `$\kappa(t) = \det\colmat{v(t)}{\dot{v}(t)}$` |
+| `\term{...}` *(All HW, LectureNotes & Summary)* | Palette-matched term highlight (`noteblue`, `modernBlue`, `violet!65!black` in Boxes LN, `\gold` in Middle-Earth) | `An \term{open ball} around $x$` |
+| `\begin{notebox}...\end{notebox}` *(All HW, LectureNotes & Summary)* | Style-matched highlight card (`\fbox`, `hw@card`/`shiri@card`, Modern accent-bar TikZ card, `tcolorbox`, or gold-stroked Middle-Earth card) | `\begin{notebox}...\end{notebox}` |
+| `\coloneqq` *(All HW, LectureNotes & Summary)* | Vertically centered `:=` aligned with `=` bars | `$B(x,r) \coloneqq \{...\}$` |
+| `\colmat{u}{v}` *(All HW, LectureNotes & Summary)* | Compact inline 2-column vector matrix with vertical emphasis ticks | `$\kappa(t) = \det\colmat{v(t)}{\dot{v}(t)}$` |
 | `\gold{...}` *(Middle-Earth)* | Rune-gold highlight (`#8C6D3F`) | `\gold{\textit{One Ring}}` |
 
 ---
 
-## 6. High-Leverage Standard Editor Shortcuts for LaTeX
+## 6. Internal PDF Viewer Shortcuts & Wacom Ink Controls
+
+Hovering over any PDF viewer button displays its name and shortcut:
+
+| Shortcut / Action | Behavior |
+| :--- | :--- |
+| **`C`** | Toggle the dynamic, shrinkable left **Pages Sidebar** |
+| **`T`** / **`Shift+T`** | Cycle **PDF Reading Theme** forward / backward (6 GPU themes) |
+| **`P`** / **`L`** / **`E`** | Open vertical **Pen Menu** on **Pen / Highlighter / Eraser** and immediately focus Brushes — use **Arrow keys** to pick brush, color, or tool; press the same key again or **`Esc`** to close menu & stay in tool |
+| **Pen & Highlighter Engine** | Pooled GPU `<canvas>` ink engine with `getCoalescedEvents()` sub-frame capture & velocity-adaptive smoothing (mouse + Wacom stylus ready); Highlighter sizes: **Small** (subscripts), **Medium** (body text), **Large** (headlines) |
+| **Eraser (`E`)** | Whole-stroke eraser with dashed hollow circle cursor, sized by the 3 brush presets |
+| **Hold `Shift`** *(while drawing)* | Draw a clean **straight line** between start and end points |
+| **Hold `Space`** | **Zero-delay** temporary **Hand Tool** drag (locks out pen immediately on keydown; releasing returns instantaneously to Pen / Highlighter / Eraser) |
+| **Hand Drag** | Zero-deadzone RAF-coalesced smooth dragging tuned to 131% responsiveness with velocity glide |
+| **`H`** / **`S`** | Exit Paint Mode → **Hand Tool** / **Text Selection Tool** |
+| **Autosave / `Ctrl+S`** | Event-driven autosave flushes `<doc>.ink.json` + `<doc>_annotated.pdf` **800 ms** after you pause writing (`Ctrl+S` forces an instant save) |
+| **`M`** | Toggle **Seamless Continuous Scrolling** (attaches pages with no seam in No Spreads, Odd Spreads, and Even Spreads) |
+| **`V`** | Cycle **Spreads Mode** (`No Spreads` → `Odd Spreads` → `Even Spreads`) |
+| **`W`** | Toggle **Fit Width ↔ Fit Page** |
+| **`Space` / `Backspace`** | Fast smooth short scroll down / up (`Shift+Space` also scrolls up); **`PageDown` / `PageUp`** = larger smooth step (`Left`/`Right` arrows unchanged) |
+| **`Ctrl+Wheel`** / **Middle-Drag** | Smooth 1%-precision cursor-anchored zoom (single middle-click is a no-op; no autoscroll compass) |
+
+---
+
+## 7. High-Leverage Standard Editor Shortcuts for LaTeX
 
 Pair your custom bindings with these built-in VS Code / Antigravity IDE shortcuts:
 

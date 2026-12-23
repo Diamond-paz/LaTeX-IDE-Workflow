@@ -65,5 +65,15 @@
         }
       ]
     }
+  },
+  {
+    "key": "f11",
+    "command": "paz-local.enterFullScreenCompact",
+    "when": "isAuxiliaryWindowFocusedContext && !isCompactTitleBar"
+  },
+  {
+    "key": "f11",
+    "command": "paz-local.exitFullScreenCompact",
+    "when": "isAuxiliaryWindowFocusedContext && isCompactTitleBar"
   }
 ]

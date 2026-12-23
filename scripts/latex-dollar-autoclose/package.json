@@ -1,8 +1,8 @@
 {
   "name": "latex-dollar-autoclose",
   "displayName": "LaTeX Smart Math Helper ($ / $$ Auto-Close & Context-Aware Math)",
-  "description": "Upgrades $|$ + $ into $$|$$ cleanly and provides math-context-aware Greek letter & differential geometry shortcuts (auto-wraps in $...$ outside math mode).",
-  "version": "1.3.1",
+  "description": "Upgrades $|$ + $ into $$|$$ cleanly, provides math-context-aware shortcuts, syncs Full-Screen + Compact Mode, and runs the loopback PDF ink annotation exporter.",
+  "version": "1.4.3",
   "publisher": "paz-local",
   "engines": {
     "vscode": "^1.75.0"
@@ -11,7 +11,43 @@
     "Other"
   ],
   "activationEvents": [
-    "onLanguage:latex"
+    "onStartupFinished",
+    "onLanguage:latex",
+    "onCommand:paz-local.enterFullScreenCompact",
+    "onCommand:paz-local.exitFullScreenCompact"
   ],
-  "main": "./extension.js"
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "paz-local.enterFullScreenCompact",
+        "title": "Turn On Full Screen + Compact Mode",
+        "category": "PDF Viewer",
+        "icon": "$(screen-full)"
+      },
+      {
+        "command": "paz-local.exitFullScreenCompact",
+        "title": "Turn Off Full Screen + Compact Mode",
+        "category": "PDF Viewer",
+        "icon": "$(screen-normal)"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "paz-local.enterFullScreenCompact",
+          "when": "isAuxiliaryWindowFocusedContext && !isCompactTitleBar",
+          "group": "navigation@99"
+        },
+        {
+          "command": "paz-local.exitFullScreenCompact",
+          "when": "isAuxiliaryWindowFocusedContext && isCompactTitleBar",
+          "group": "navigation@99"
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1"
+  }
 }

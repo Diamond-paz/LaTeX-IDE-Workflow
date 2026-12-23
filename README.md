@@ -6,7 +6,7 @@
 ![PDF Themes](https://img.shields.io/badge/PDF%20Viewer-6%20GPU%20Themes%20%2B%202x%20HiDPI-5E81AC?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-gray?style=flat-square)
 
-A turnkey, reproducible **mathematical LaTeX environment** for **VS Code** and **Antigravity IDE** supporting both **English (`pdfLaTeX` / `XeLaTeX`)** and **Hebrew RTL (`XeLaTeX` + `polyglossia`)** — complete with **22 styled templates + compiled preview PDFs**, **conflict-free LaTeX-mode keybindings**, **Smart Math Helper (`$`/`$$` auto-close, 36 context-aware Greek letters & 16 math/diff-geo wrappers)**, **live `$$...$$` Math Preview**, **fast single-pass & multi-pass recipes**, **2× HiDPI rendering**, and a **non-destructive 6-theme GPU PDF viewer switcher** that auto-syncs with your IDE's Light/Dark mode.
+A turnkey, reproducible **mathematical LaTeX environment** for **VS Code** and **Antigravity IDE** supporting both **English (`pdfLaTeX` / `XeLaTeX`)** and **Hebrew RTL (`XeLaTeX` + `polyglossia`)** — complete with **22 generic, personalizable templates + compiled preview PDFs**, **conflict-free LaTeX-mode keybindings**, **Smart Math Helper v1.4.3 (`$`/`$$` auto-close, 36 context-aware Greek letters & 19 math/diff-geo/blackboard-bold wrappers)**, **live `$$...$$` Math Preview**, **fast single-pass & multi-pass recipes**, **2× HiDPI rendering**, **Okular-grade smooth PDF navigation & Wacom/stylus vector ink**, and a **non-destructive 6-theme GPU PDF viewer switcher** that auto-syncs with your IDE's Light/Dark mode.
 
 > **Live Showcase & Documentation:**
 > - **[Interactive Showcase & Template Browser (GitHub Pages)](https://diamond-paz.github.io/LaTeX-IDE-Workflow/)** — Try all 6 PDF reading themes live & filter all 22 templates.
@@ -21,8 +21,8 @@ A turnkey, reproducible **mathematical LaTeX environment** for **VS Code** and *
 
 - **One-Key Document Launcher (`Ctrl+Alt+N`):** From *any* tab in your editor, open a brand-new unsaved `.tex` file with a searchable **22-template picker** (zero duplicate entries). Hit `Ctrl+S` to Save As straight into your course folder and auto-compile.
 - **Automatic Engine & Recipe Switching:** Fast single-pass `pdflatex (fast)` by default for English homework/exams; automatic `xelatex (fast)` or multi-pass `latexmk` via line-1 `%!LW recipe=...` magic comments for Hebrew RTL, modern fonts, and lecture notes with TOCs.
-- **6 Non-Destructive Live PDF Themes + 2× HiDPI + Themed Scrollbars:** GPU-accelerated SVG `<feColorMatrix>` filters preserve every box fill, parchment tint, and 3D `pgfplots` color while switching instantly between **Original White**, **Nord Light**, **Firefox Sepia**, **Nord Dark**, **Darker (Obsidian)**, and **Pure B&W Inverted** — with theme-matched scrollbars (zero white tracks/corners) and **zero alteration to the saved `.pdf` on disk**. Pressing **`Ctrl+Alt+T`** flips both IDE and PDF between Light and Dark automatically.
-- **LaTeX Smart Math Helper (v1.3.1) + Live `$$...$$` Math Preview:** Bundled local extension (`paz-local.latex-dollar-autoclose`) provides `$` → `$|$`, `$$` → `$$|$$`, symmetric `Backspace` (`$$|$$` → `$|$`), **36 context-aware Greek shortcuts** (`lam` → `$\lambda$` in prose vs. `\lambda` in math), and **16 math & differential geometry wrappers** (`pard`, `lid`, `nab`, `dcov`, `bar`, `tilde`, `mfr`, `dot`, `ddot`, `prime`, `pprime`, `norm`, `nnorm`, `inn`, `times`, `comp`). Paired with `scripts/patch-math-preview.py` so LaTeX Workshop's Math Preview renders `$$...$$` display blocks natively.
+- **Okular-Parity 6-Theme GPU PDF Viewer + 64-Page Cache + Wacom Vector Ink:** One-shot GPU-baked affine theme passes (`0.00 ms` per-frame filter overhead) preserve every box fill, parchment tint, and 3D `pgfplots` color across **Original White**, **Nord Light**, **Firefox Sepia**, **Nord Dark**, **Darker (Obsidian)**, and **Pure B&W Inverted** — paired with a 64-page RAM cache (`patch-fast-viewer.py`), zero-delay Spacebar pan, smooth 131%-tuned kinetic dragging, 1%-precision cursor zoom, seamless continuous scrolling, dynamic Pages sidebar, and a pooled GPU `<canvas>` Wacom/mouse ink engine (Pen, 3-size Highlighter, dashed-circle Eraser, and automatic `<doc>_annotated.pdf` persistence) with **zero alteration to the base `.pdf` on disk**. Pressing **`Ctrl+Alt+T`** flips both IDE and PDF between Light and Dark automatically.
+- **LaTeX Smart Math Helper (v1.4.3) + Live `$$...$$` Math Preview:** Bundled local extension (`paz-local.latex-dollar-autoclose`) provides `$` → `$|$`, `$$` → `$$|$$`, symmetric `Backspace` (`$$|$$` → `$|$`), **36 context-aware Greek shortcuts** (`lam` → `$\lambda$` in prose vs. `\lambda` in math), **19 math / differential-geometry / blackboard-bold wrappers** (`pard`, `lid`, `nab`, `dcov`, `bar`, `tilde`, `mfr`, `dot`, `ddot`, `prime`, `pprime`, `norm`, `nnorm`, `inn`, `times`, `comp`, `RR`, `PP`, `EE`), `F11` Full-Screen + Compact Mode sync, and the loopback ink persistence server. Paired with `scripts/patch-math-preview.py` and `scripts/patch-fast-viewer.py`.
 - **Conflict-Free "LaTeX Mode" Shortcuts:** Every LaTeX shortcut sits at the bottom of `keybindings.json` gated by `editorTextFocus && editorLangId == latex`, so Python, Java, Markdown, and global shortcuts remain 100% untouched.
 - **Bit-for-Bit Verified Snippet Pipeline:** Edit any `.tex` file in `templates/` and run `python scripts/sync-snippets.py` to regenerate properly escaped `latex.json` for both VS Code and Antigravity IDE with round-trip verification.
 
@@ -60,8 +60,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
 ```
 *(Existing `settings.json` and `keybindings.json` are backed up automatically with timestamps before merging.)*
 
-### 3. Personalize Your Author Name & Email (Optional)
-Copy [`config/user.example.json`](config/user.example.json) to `config/user.local.json` (gitignored), fill in your name/email, and re-run:
+### 3. Automatic Author Personalization (`config/user.local.json`)
+All templates in this repository ship with generic placeholders (`Your Name` / `השם שלך`). On first run, `scripts\install-all.ps1` prompts once for your English name, Hebrew name, and email, saves them to gitignored `config/user.local.json`, and injects them into your local IDE snippets automatically. To update your profile later, edit `config/user.local.json` (see [`config/user.example.json`](config/user.example.json)) and re-run:
 ```powershell
 python scripts\sync-snippets.py
 ```
@@ -148,7 +148,7 @@ Hover (or click) the page-theme icon in LaTeX Workshop's PDF toolbar to switch i
 | **`Ctrl+Alt+H`** | `.tex` only | Insert `Homework(English)-Boxes` template |
 
 **Inline math triggers (12 total — `prefix` + `Tab`):** `qbox`, `aln`, `frac`, `pmat`, `vmat`, `thm`, `def`, `cor`, `claim`, `prop`, `prf`, `env`.  
-**Context-aware Greek (36) & math/diff-geo wrappers (16) (`prefix` + `Tab`):** `alp`, `bet`, `gamm`, `lam`, `phi` (`\varphi`), `thet`, `Gamm`, `Thet`, … + `pard`, `lid`, `nab`, `dcov`, `bar`, `tilde`, `mfr`, `dot`, `ddot`, `prime`, `pprime`, `norm`, `nnorm`, `inn`, `times`, `comp` (auto-wrapped in `$...$` outside math mode, bare inside math!).  
+**Context-aware Greek (36) & math/diff-geo/blackboard-bold wrappers (19) (`prefix` + `Tab`):** `alp`, `bet`, `gamm`, `lam`, `phi` (`\varphi`), `thet`, `Gamm`, `Thet`, … + `pard`, `lid`, `nab`, `dcov`, `bar`, `tilde`, `mfr`, `dot`, `ddot`, `prime`, `pprime`, `norm`, `nnorm`, `inn`, `times`, `comp`, `RR`, `PP`, `EE` (auto-wrapped in `$...$` outside math mode, bare inside math!).  
 **Smart math delimiters & `$$...$$` preview:** `$` → `$|$`, `$$` → `$$|$$`, `Backspace` at `$$|$$` → `$|$`, clean overtype, and live Math Preview on `$$...$$`.  
 Full reference: **[docs/KEYBINDINGS_AND_SNIPPETS.md](docs/KEYBINDINGS_AND_SNIPPETS.md)**.
 

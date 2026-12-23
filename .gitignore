@@ -46,6 +46,8 @@ __pycache__/
 *.py[cod]
 *.bak
 *.bak.*
+scripts/latex-dollar-autoclose/node_modules/
+scripts/backups/
 
 # Editor / OS
 .DS_Store

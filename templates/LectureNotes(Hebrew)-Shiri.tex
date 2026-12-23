@@ -1,4 +1,4 @@
-%!LW recipe=latexmk (xelatex)
+%!LW recipe=xelatex (fast)
 \documentclass[11pt,a4paper]{article}
 
 % =============================================================================
@@ -12,10 +12,35 @@
 % =============================================================================
 
 \usepackage{amsmath, amssymb, mathtools}
+% Align \coloneqq dots with the horizontal bars of '='
+\AtBeginDocument{%
+  \renewcommand{\coloneqq}{\mathrel{\vcenter{\baselineskip0.5ex \lineskiplimit0pt
+    \hbox{\scriptsize.}\hbox{\scriptsize.}}\mkern-1.2mu=}}%
+}
 \usepackage{enumitem}
 \usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz-cd}
 \usepackage[a4paper, margin=2.3cm, headheight=15pt]{geometry}
 \usepackage{fancyhdr}
+
+% --- Colors & Highlighting ---
+\definecolor{noteblue}{RGB}{27, 79, 145}
+\newcommand{\term}[1]{\textcolor{noteblue}{#1}}
+
+% --- Boxed Environment for Important Theorems / Results ---
+\newsavebox{\noteboxsave}
+\newenvironment{notebox}{%
+  \par\vspace{0.55em}\noindent
+  \setlength{\fboxsep}{7pt}%
+  \begin{lrbox}{\noteboxsave}%
+  \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+}{%
+  \end{minipage}%
+  \end{lrbox}%
+  \fbox{\usebox{\noteboxsave}}%
+  \par\vspace{0.35em}%
+}
 
 % --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
 \usepackage{polyglossia}
@@ -30,7 +55,7 @@
 % --- Metadata ---
 \newcommand{\courseTitle}{סיכומים בחדו״א 3}
 \newcommand{\courseTerm}{תשפ״ו}
-\newcommand{\authorName}{נערך על ידי פז דיאמונד}
+\newcommand{\authorName}{נערך על ידי השם שלך}
 \newcommand{\universityName}{אוניברסיטת תל אביב}
 
 % --- Running Header & Footer (Exact match to #Chedva3_Master2026.pdf) ---
@@ -84,6 +109,13 @@
 \newcommand{\abs}[1]{\left|#1\right|}
 \newcommand{\norm}[1]{\left\|#1\right\|}
 \newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\colvec}[1]{%
+  \mathord{\vcenter{\offinterlineskip\halign{\hfil$##$\hfil\cr
+    \rule{0.45pt}{2.8pt}\cr\noalign{\vskip 1.4pt}
+    \vphantom{\dot{v}()}#1\cr\noalign{\vskip 1.5pt}
+    \rule{0.45pt}{2.8pt}\cr}}}%
+}
+\newcommand{\colmat}[2]{\Bigl(\,\colvec{#1}\;\colvec{#2}\,\Bigr)}
 
 \begin{document}
 

@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parent.parent
 TEMPLATES_DIR = ROOT / "templates"
 LOCAL_USER_CFG = ROOT / "config" / "user.local.json"
 
-DEFAULT_AUTHOR_EN = "Paz Diamond"
-DEFAULT_AUTHOR_HE = "פז דיאמונד"
+DEFAULT_AUTHOR_EN = "Your Name"
+DEFAULT_AUTHOR_HE = "השם שלך"
 DEFAULT_EMAIL = "your.email@university.edu"
 
 # Ordered catalog of ALL 22 file templates (single clean name — no duplicate aliases!)

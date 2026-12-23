@@ -1,4 +1,4 @@
-%!LW recipe=latexmk (xelatex)
+%!LW recipe=xelatex (fast)
 \documentclass[10.5pt,a4paper]{article}
 
 % =============================================================================
@@ -11,10 +11,16 @@
 % =============================================================================
 
 \usepackage{amsmath, amssymb, mathtools}
+% Align \coloneqq dots with the horizontal bars of '='
+\AtBeginDocument{%
+  \renewcommand{\coloneqq}{\mathrel{\vcenter{\baselineskip0.5ex \lineskiplimit0pt
+    \hbox{\scriptsize.}\hbox{\scriptsize.}}\mkern-1.2mu=}}%
+}
 \usepackage{enumitem}
 \usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage{tikz}
+\usepackage{tikz-cd}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usepgfplotslibrary{colormaps}
@@ -31,13 +37,50 @@
 \newfontfamily\hebrewfontsf[Script=Hebrew]{Segoe UI}
 \newfontfamily\englishfont{Segoe UI}
 
+% --- Modern Accent Colors & Highlighting ---
+\definecolor{modernRule}{HTML}{D0D5DD}
+\definecolor{modernBlue}{HTML}{1F5AA6}
+\definecolor{modernNoteBg}{HTML}{F8FAFC}
+\newcommand{\term}[1]{\textcolor{modernBlue}{#1}}
+
+% --- Modern RTL Accent-Bar Note / Key Result Box ---
+\newsavebox{\modernnotebox}
+\newenvironment{notebox}{%
+  \par\vspace{0.55em}\noindent
+  \begin{lrbox}{\modernnotebox}%
+  \begin{minipage}{\dimexpr\linewidth-20pt\relax}%
+  \begin{RTL}%
+}{%
+  \end{RTL}%
+  \end{minipage}%
+  \end{lrbox}%
+  \begin{LTR}%
+  \noindent\begin{tikzpicture}
+    \node[
+      draw=modernRule,
+      fill=modernNoteBg,
+      rounded corners=2pt,
+      line width=0.5pt,
+      inner xsep=9pt,
+      inner ysep=7pt
+    ] (nbox) {\usebox{\modernnotebox}};
+    \fill[modernBlue]
+      ([yshift=-0.5pt]nbox.north east) --
+      ([xshift=-2.6pt, yshift=-0.5pt]nbox.north east) --
+      ([xshift=-2.6pt, yshift=0.5pt]nbox.south east) --
+      ([yshift=0.5pt]nbox.south east) -- cycle;
+  \end{tikzpicture}%
+  \end{LTR}%
+  \par\vspace{0.4em}%
+}
+
 % --- Metadata ---
 \newcommand{\lectureNum}{11}
 \newcommand{\courseTitle}{משוואות דיפרנציאליות רגילות}
 \newcommand{\institution}{אוניברסיטת תל־אביב}
 \newcommand{\lectureTitle}{נקודות שיווי משקל ומסלולים סגורים}
 \newcommand{\lecturerName}{פרופ׳ שירי ארטשטיין}
-\newcommand{\authorName}{פז דיאמונד}
+\newcommand{\authorName}{השם שלך}
 
 % --- Section & Equation Numbering ---
 \setcounter{section}{\lectureNum}
@@ -111,6 +154,14 @@
 \newcommand{\dd}{\,\mathrm{d}}
 \newcommand{\abs}[1]{\left|#1\right|}
 \newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\colvec}[1]{%
+  \mathord{\vcenter{\offinterlineskip\halign{\hfil$##$\hfil\cr
+    \rule{0.45pt}{2.8pt}\cr\noalign{\vskip 1.4pt}
+    \vphantom{\dot{v}()}#1\cr\noalign{\vskip 1.5pt}
+    \rule{0.45pt}{2.8pt}\cr}}}%
+}
+\newcommand{\colmat}[2]{\Bigl(\,\colvec{#1}\;\colvec{#2}\,\Bigr)}
 
 \begin{document}
 

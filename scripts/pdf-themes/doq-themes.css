@@ -1,19 +1,22 @@
 /* ==========================================================================
-   doqment-style Live PDF Viewer Theme Switcher for LaTeX Workshop (PDF.js)
-   - Preserves ALL PDF colors, box fills, parchment tints, and graph shading
-     via GPU-accelerated SVG <feColorMatrix> filters (0 ms instant switching!)
-   - 100% CSP-safe (zero inline styles)
-   - 6 Themes: Original | Nord Light | Firefox Sepia | Nord Dark | Obsidian | Pure B&W
+   doqment-style Live PDF Viewer Theme Switcher + Okular UX Styles
+   for LaTeX Workshop (PDF.js)
+   - Silky-smooth layout containment & GPU layer compositing
+   - Theme-matched Pages sidebar thumbnails (both PDF.js v5 & v4)
+   - Dynamic shrinkable Pages sidebar (down to 78px) with WIDE easy-to-grab
+     resizer edge (fixes clipped resizer bug!), zero header text overflow,
+     slim dynamic active border (1.5px-2.8px), & compact mini-page spacing
+   - Seamless Continuous Scrolling (No Spreads + Odd/Even Spreads)
+   - Dynamic bright-theme scrollbars (Nord Dark against gutter -> active light
+     theme when page touches scrollbar edge)
    ========================================================================== */
 
-/* Silence flashy red SyncTeX rectangle on rebuild */
 #synctex-indicator,
 .synctex-indicator-rect {
   display: none !important;
   opacity: 0 !important;
 }
 
-/* Hidden SVG filter definitions container (zero inline styles) */
 .doq-svg-defs {
   position: absolute;
   width: 0;
@@ -22,53 +25,249 @@
   pointer-events: none;
 }
 
-/* Apply GPU color-preserving SVG filter to rendered PDF pages, thumbnails,
-   AND LaTeX Workshop's reload snapshot overlay (.page-loading-mask img)
-   so Ctrl+S rebuilds never flash an unfiltered white glitch overlay! */
+.pdfViewer .page {
+  contain: layout style paint;
+}
+
+/* ==========================================================================
+   Zero-Cost GPU-Baked Page Theming + Lightweight SVG Filters for Thumbnails
+   NOTE: Full-size PDF pages (.canvasWrapper) & reload masks (.page-loading-mask)
+         bake the exact affine theme directly into GPU canvas pixels ONCE on
+         render (0.00 ms filter overhead during scrolling, dragging, and ink!).
+         Lightweight SVG <feColorMatrix> stays ONLY on tiny sidebar thumbnails.
+   ========================================================================== */
 .page-loading-mask {
   background: transparent !important;
   box-shadow: none !important;
   filter: none !important;
 }
 
-html[data-doq-theme="original"] .pdfViewer .page .canvasWrapper,
 html[data-doq-theme="original"] .thumbnailImage,
-html[data-doq-theme="original"] .page-loading-mask img {
+html[data-doq-theme="original"] #thumbnailsView .thumbnailImageContainer img,
+html[data-doq-theme="original"] #thumbnailsView .thumbnailImageContainer canvas {
   filter: none;
 }
 
-html[data-doq-theme="nord-light"] .pdfViewer .page .canvasWrapper,
 html[data-doq-theme="nord-light"] .thumbnailImage,
-html[data-doq-theme="nord-light"] .page-loading-mask img {
+html[data-doq-theme="nord-light"] #thumbnailsView .thumbnailImageContainer img,
+html[data-doq-theme="nord-light"] #thumbnailsView .thumbnailImageContainer canvas {
   filter: url(#doq-filter-nord-light);
 }
 
-html[data-doq-theme="firefox-sepia"] .pdfViewer .page .canvasWrapper,
 html[data-doq-theme="firefox-sepia"] .thumbnailImage,
-html[data-doq-theme="firefox-sepia"] .page-loading-mask img {
+html[data-doq-theme="firefox-sepia"] #thumbnailsView .thumbnailImageContainer img,
+html[data-doq-theme="firefox-sepia"] #thumbnailsView .thumbnailImageContainer canvas {
   filter: url(#doq-filter-firefox-sepia);
 }
 
-html[data-doq-theme="nord-dark"] .pdfViewer .page .canvasWrapper,
 html[data-doq-theme="nord-dark"] .thumbnailImage,
-html[data-doq-theme="nord-dark"] .page-loading-mask img {
+html[data-doq-theme="nord-dark"] #thumbnailsView .thumbnailImageContainer img,
+html[data-doq-theme="nord-dark"] #thumbnailsView .thumbnailImageContainer canvas {
   filter: url(#doq-filter-nord-dark);
 }
 
-html[data-doq-theme="midnight-dark"] .pdfViewer .page .canvasWrapper,
 html[data-doq-theme="midnight-dark"] .thumbnailImage,
-html[data-doq-theme="midnight-dark"] .page-loading-mask img {
+html[data-doq-theme="midnight-dark"] #thumbnailsView .thumbnailImageContainer img,
+html[data-doq-theme="midnight-dark"] #thumbnailsView .thumbnailImageContainer canvas {
   filter: url(#doq-filter-midnight-dark);
 }
 
-html[data-doq-theme="inverted-bw"] .pdfViewer .page .canvasWrapper,
 html[data-doq-theme="inverted-bw"] .thumbnailImage,
-html[data-doq-theme="inverted-bw"] .page-loading-mask img {
+html[data-doq-theme="inverted-bw"] #thumbnailsView .thumbnailImageContainer img,
+html[data-doq-theme="inverted-bw"] #thumbnailsView .thumbnailImageContainer canvas {
   filter: url(#doq-filter-inverted-bw);
 }
 
-/* Viewer surround, page background fallback, page border & matching scrollbars per theme */
+/* ==========================================================================
+   Seamless Continuous Scrolling (No Spreads + Odd/Even Spreads)
+   ========================================================================== */
+html[data-doq-seamless="true"] .pdfViewer {
+  --page-margin: 0 auto;
+  --page-border: 0px solid transparent;
+}
+
+html[data-doq-seamless="true"] .pdfViewer .page {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  border-top-width: 0 !important;
+  border-bottom-width: 0 !important;
+  box-shadow: none !important;
+}
+
+html[data-doq-seamless="true"] .pdfViewer .spread {
+  display: flex !important;
+  justify-content: center !important;
+  align-items: flex-start !important;
+  gap: 0 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  line-height: 0 !important;
+}
+
+html[data-doq-seamless="true"] .pdfViewer .spread .page {
+  margin: 0 !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  line-height: normal !important;
+}
+
+html[data-doq-seamless="true"] .pdfViewer .spread .page + .page {
+  border-left: 1px solid rgba(128, 128, 128, 0.16) !important;
+}
+
+#doqScrollSeamless::before {
+  display: none !important;
+  content: none !important;
+}
+
+#doqScrollSeamless {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#doqScrollSeamless .doq-menu-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ==========================================================================
+   Dynamic Shrinkable Left Pages Sidebar (WIDE Easy-Grab Resizer + Zero Overflow)
+   NOTE: Never set overflow:hidden on #viewsManager itself — .sidebarResizer
+         lives just outside its edge! Clip only header/content inside it.
+   ========================================================================== */
+#viewsManager {
+  --sidebar-min-width: 78px !important;
+  --image-border-width: var(--doq-thumb-border, 2px) !important;
+  min-width: 78px !important;
+  overflow: visible !important;
+}
+
+/* Generous 14px drag hit-zone along the right edge of the Pages sidebar */
+#viewsManagerResizer,
+#viewsManager .sidebarResizer,
+#sidebarResizer {
+  --resizer-width: 12px !important;
+  width: 14px !important;
+  inset-inline-end: -7px !important;
+  cursor: ew-resize !important;
+  z-index: 50 !important;
+  background: transparent !important;
+}
+
+#viewsManagerResizer:hover::after,
+#viewsManager .sidebarResizer:hover::after,
+#sidebarResizer:hover::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 6px;
+  width: 2px;
+  background: rgba(136, 192, 208, 0.72);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+#viewsManagerHeader,
+#viewsManagerTitle {
+  overflow: hidden !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+#viewsManagerHeaderLabel {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  min-width: 0 !important;
+}
+
+html.doq-sidebar-narrow #viewsManagerTitle {
+  padding: 8px 6px !important;
+  justify-content: center !important;
+}
+
+html.doq-sidebar-narrow #viewsManagerTitle::after,
+html.doq-sidebar-narrow #viewsManagerHeaderLabel {
+  display: none !important;
+}
+
+#sidebarContainer {
+  min-width: 78px !important;
+}
+
+#thumbnailsView {
+  --thumbnail-width: var(--doq-thumb-width, 118px) !important;
+  --image-border-width: var(--doq-thumb-border, 2px) !important;
+  padding: 8px var(--doq-thumb-pad-x, 10px) !important;
+  gap: var(--doq-thumb-gap, 10px) !important;
+  overflow-x: hidden !important;
+}
+
+#thumbnailsView .thumbnail,
+#thumbnailsView .thumbnailImageContainer {
+  --image-border-width: var(--doq-thumb-border, 2px) !important;
+}
+
+#thumbnailsView .thumbnail {
+  width: var(--doq-thumb-width, 118px) !important;
+  margin: 0 !important;
+}
+
+#thumbnailsView .thumbnailImageContainer {
+  width: var(--doq-thumb-width, 118px) !important;
+  height: auto !important;
+  border-radius: 5px !important;
+  overflow: hidden;
+}
+
+#thumbnailsView .thumbnailImageContainer img,
+#thumbnailsView .thumbnailImageContainer canvas {
+  width: 100% !important;
+  height: auto !important;
+  display: block;
+}
+
+#thumbnailsView .thumbnailImageContainer::after {
+  font-size: var(--doq-badge-font, 10px) !important;
+  padding: 1px 6px !important;
+  bottom: 4px !important;
+}
+
+/* Antigravity PDF.js v4 compact thumbnail sidebar */
+#thumbnailView {
+  padding: 6px var(--doq-thumb-pad-x, 8px) !important;
+}
+
+#thumbnailView .thumbnail {
+  margin: 0 auto var(--doq-thumb-gap, 8px) !important;
+  padding: var(--doq-thumb-border, 2px) !important;
+  border-width: var(--doq-thumb-border, 2px) !important;
+}
+
+#thumbnailView .thumbnail .thumbnailImage {
+  width: var(--doq-thumb-width, 110px) !important;
+  height: auto !important;
+}
+
+/* ==========================================================================
+   Per-Theme Viewer Surround, Page Fallback, Thumbnail Card Fill & Scrollbars
+   ========================================================================== */
 html[data-doq-theme="original"] {
+  --doq-sb-track: #242933;
+  --doq-sb-thumb: #4c566a;
+  --doq-sb-thumb-hover: #616e88;
+}
+html[data-doq-theme="original"][data-doq-sb-touching="true"] #viewerContainer {
   --doq-sb-track: #ececee;
   --doq-sb-thumb: #b4b4be;
   --doq-sb-thumb-hover: #8d8d99;
@@ -76,12 +275,18 @@ html[data-doq-theme="original"] {
 html[data-doq-theme="original"] #viewerContainer {
   background-color: #2a2a2e !important;
 }
-html[data-doq-theme="original"] .pdfViewer .page {
+html[data-doq-theme="original"] .pdfViewer .page,
+html[data-doq-theme="original"] #thumbnailsView .thumbnailImageContainer {
   background-color: #ffffff !important;
   border-color: #cccccc !important;
 }
 
 html[data-doq-theme="nord-light"] {
+  --doq-sb-track: #242933;
+  --doq-sb-thumb: #4c566a;
+  --doq-sb-thumb-hover: #616e88;
+}
+html[data-doq-theme="nord-light"][data-doq-sb-touching="true"] #viewerContainer {
   --doq-sb-track: #e5e9f0;
   --doq-sb-thumb: #aeb9ca;
   --doq-sb-thumb-hover: #81a1c1;
@@ -89,12 +294,18 @@ html[data-doq-theme="nord-light"] {
 html[data-doq-theme="nord-light"] #viewerContainer {
   background-color: #2e3440 !important;
 }
-html[data-doq-theme="nord-light"] .pdfViewer .page {
+html[data-doq-theme="nord-light"] .pdfViewer .page,
+html[data-doq-theme="nord-light"] #thumbnailsView .thumbnailImageContainer {
   background-color: #eceff4 !important;
   border-color: #b8c2d1 !important;
 }
 
 html[data-doq-theme="firefox-sepia"] {
+  --doq-sb-track: #242933;
+  --doq-sb-thumb: #4c566a;
+  --doq-sb-thumb-hover: #616e88;
+}
+html[data-doq-theme="firefox-sepia"][data-doq-sb-touching="true"] #viewerContainer {
   --doq-sb-track: #ebe1ca;
   --doq-sb-thumb: #bfa98b;
   --doq-sb-thumb-hover: #9a8263;
@@ -102,7 +313,8 @@ html[data-doq-theme="firefox-sepia"] {
 html[data-doq-theme="firefox-sepia"] #viewerContainer {
   background-color: #2b2620 !important;
 }
-html[data-doq-theme="firefox-sepia"] .pdfViewer .page {
+html[data-doq-theme="firefox-sepia"] .pdfViewer .page,
+html[data-doq-theme="firefox-sepia"] #thumbnailsView .thumbnailImageContainer {
   background-color: #f4ecd8 !important;
   border-color: #cbbfa4 !important;
 }
@@ -115,7 +327,8 @@ html[data-doq-theme="nord-dark"] {
 html[data-doq-theme="nord-dark"] #viewerContainer {
   background-color: #242933 !important;
 }
-html[data-doq-theme="nord-dark"] .pdfViewer .page {
+html[data-doq-theme="nord-dark"] .pdfViewer .page,
+html[data-doq-theme="nord-dark"] #thumbnailsView .thumbnailImageContainer {
   background-color: #2e3440 !important;
   border-color: #4c566a !important;
 }
@@ -128,7 +341,8 @@ html[data-doq-theme="midnight-dark"] {
 html[data-doq-theme="midnight-dark"] #viewerContainer {
   background-color: #111317 !important;
 }
-html[data-doq-theme="midnight-dark"] .pdfViewer .page {
+html[data-doq-theme="midnight-dark"] .pdfViewer .page,
+html[data-doq-theme="midnight-dark"] #thumbnailsView .thumbnailImageContainer {
   background-color: #181a1f !important;
   border-color: #2d323c !important;
 }
@@ -141,12 +355,13 @@ html[data-doq-theme="inverted-bw"] {
 html[data-doq-theme="inverted-bw"] #viewerContainer {
   background-color: #000000 !important;
 }
-html[data-doq-theme="inverted-bw"] .pdfViewer .page {
+html[data-doq-theme="inverted-bw"] .pdfViewer .page,
+html[data-doq-theme="inverted-bw"] #thumbnailsView .thumbnailImageContainer {
   background-color: #000000 !important;
   border-color: #2a2a2a !important;
 }
 
-/* Theme-matched scrollbars (viewer + sidebar panels, zero white track/corner) */
+/* Theme-matched scrollbars */
 #viewerContainer::-webkit-scrollbar,
 #sidebarContent::-webkit-scrollbar,
 #thumbnailView::-webkit-scrollbar,
@@ -191,21 +406,81 @@ html[data-doq-theme="inverted-bw"] .pdfViewer .page {
 }
 
 #viewerContainer::-webkit-scrollbar-button,
-#sidebarContent::-webkit-scrollbar-button {
+#sidebarContent::-webkit-scrollbar-button,
+#thumbnailsView::-webkit-scrollbar-button {
   display: none;
 }
 
-/* Toolbar container & icon button */
-#doqThemeContainer {
+/* O(1) Drag / Spacebar-Pan / Middle-Zoom Cursors (ZERO '*' selector recalc!)
+   Disabling pointer-events on .pdfViewer during pan avoids hit-testing 40,000+
+   textLayer spans and lets cursor inherit instantaneously from #viewerContainer. */
+html.doq-space-panning #viewerContainer {
+  cursor: grab !important;
+  user-select: none !important;
+}
+
+html.doq-space-panning #viewerContainer .pdfViewer {
+  pointer-events: none !important;
+}
+
+html.doq-hand-grabbing #viewerContainer {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+html.doq-hand-grabbing #viewerContainer .pdfViewer {
+  pointer-events: none !important;
+}
+
+html.doq-middle-zooming #viewerContainer {
+  cursor: ns-resize !important;
+  user-select: none !important;
+}
+
+html.doq-middle-zooming #viewerContainer .pdfViewer {
+  pointer-events: none !important;
+}
+
+/* Transient Zoom / Shortcut HUD Pill */
+#doqZoomHud {
+  position: fixed;
+  bottom: 18px;
+  right: 22px;
+  z-index: 99998;
+  padding: 5px 11px;
+  border-radius: 6px;
+  background: rgba(35, 38, 46, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38);
+  color: #e5e9f0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.14s ease, transform 0.14s ease;
+}
+
+#doqZoomHud.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Toolbar container & icon buttons: [Theme] [Pen] [>>] */
+#doqThemeContainer,
+#doqPenContainer {
   position: relative;
   display: inline-flex;
   align-items: center;
   height: 100%;
 }
 
-/* Suppress PDF.js .toolbarButton::before mask pseudo-element (fixes gray cube bug) */
 #doqThemeButton::before,
-#doqThemeButton::after {
+#doqThemeButton::after,
+#doqPenButton::before,
+#doqPenButton::after {
   display: none !important;
   content: none !important;
   mask-image: none !important;
@@ -213,7 +488,8 @@ html[data-doq-theme="inverted-bw"] .pdfViewer .page {
   background: none !important;
 }
 
-#doqThemeButton {
+#doqThemeButton,
+#doqPenButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -230,11 +506,18 @@ html[data-doq-theme="inverted-bw"] .pdfViewer .page {
 }
 
 #doqThemeButton:hover,
-#doqThemeButton.toggled {
+#doqThemeButton.toggled,
+#doqPenButton:hover,
+#doqPenButton.toggled {
   background-color: var(--button-hover-color, rgba(255, 255, 255, 0.14));
 }
 
-#doqThemeButton svg {
+#doqPenButton.toggled {
+  color: #88c0d0;
+}
+
+#doqThemeButton svg,
+#doqPenButton svg {
   width: 16px;
   height: 16px;
   display: block;
@@ -245,7 +528,7 @@ html[data-doq-theme="inverted-bw"] .pdfViewer .page {
   stroke-linejoin: round;
 }
 
-/* Floating popover (opens on hover or click) */
+/* Floating theme popover */
 #doqThemePopover {
   position: absolute;
   top: 30px;
@@ -262,7 +545,6 @@ html[data-doq-theme="inverted-bw"] .pdfViewer .page {
   user-select: none;
 }
 
-/* Invisible top hover-bridge so cursor moves seamlessly from icon to popover */
 #doqThemePopover::before {
   content: "";
   position: absolute;
@@ -321,7 +603,6 @@ html[data-doq-theme="inverted-bw"] .pdfViewer .page {
   opacity: 1;
 }
 
-/* Swatch colors (light -> dark) */
 .doq-swatch[data-theme="original"] {
   background-color: #ffffff;
 }

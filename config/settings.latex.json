@@ -1,9 +1,11 @@
 {
   "latex-workshop.latex.autoBuild.run": "onSave",
-  "latex-workshop.latex.autoBuild.interval": 300,
+  "latex-workshop.latex.autoBuild.interval": 100,
   "latex-workshop.synctex.afterBuild.enabled": true,
   "latex-workshop.synctex.indicator": "none",
   "latex-workshop.view.pdf.reload.transition": "none",
+  "latex-workshop.view.pdf.hand": true,
+  "window.customTitleBarVisibility": "windowed",
   "latex-workshop.view.pdf.color.light.pageColorsBackground": "",
   "latex-workshop.view.pdf.color.light.pageColorsForeground": "",
   "latex-workshop.view.pdf.color.light.backgroundColor": "#2E3440",

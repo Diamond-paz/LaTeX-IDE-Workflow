@@ -1,4 +1,6 @@
+const path = require('path');
 const vscode = require('vscode');
+const { startInkServer, saveInkFiles } = require('./ink-server');
 
 // ============================================================================
 // Context-Aware Greek Letter Shortcuts (36 total)
@@ -71,6 +73,10 @@ const MATH_WRAPPERS = [
   { prefix: 'bar',    mathSnippet: '\\\\overline{$1}$0',     textSnippet: '\\$\\\\overline{$1}\\$$0',     detailMath: 'x̄  \\overline{} (math mode)',       detailText: 'x̄  $\\overline{}$ (auto-wrapped)' },
   { prefix: 'tilde',  mathSnippet: '\\\\widetilde{$1}$0',    textSnippet: '\\$\\\\widetilde{$1}\\$$0',    detailMath: 'x̃  \\widetilde{} (math mode)',      detailText: 'x̃  $\\widetilde{}$ (auto-wrapped)' },
   { prefix: 'mfr',    mathSnippet: '\\\\mathfrak{$1}$0',     textSnippet: '\\$\\\\mathfrak{$1}\\$$0',     detailMath: '𝔤  \\mathfrak{} (math mode)',        detailText: '𝔤  $\\mathfrak{}$ (auto-wrapped)' },
+  // Blackboard-bold sets & probability operators
+  { prefix: 'RR',     mathSnippet: '\\\\mathbb{R}$0',        textSnippet: '\\$\\\\mathbb{R}\\$$0',        detailMath: 'ℝ  \\mathbb{R} (math mode)',         detailText: 'ℝ  $\\mathbb{R}$ (auto-wrapped)' },
+  { prefix: 'PP',     mathSnippet: '\\\\mathbb{P}$0',        textSnippet: '\\$\\\\mathbb{P}\\$$0',        detailMath: 'ℙ  \\mathbb{P} (math mode)',         detailText: 'ℙ  $\\mathbb{P}$ (auto-wrapped)' },
+  { prefix: 'EE',     mathSnippet: '\\\\mathbb{E}$0',        textSnippet: '\\$\\\\mathbb{E}\\$$0',        detailMath: '𝔼  \\mathbb{E} (math mode)',         detailText: '𝔼  $\\mathbb{E}$ (auto-wrapped)' },
 ];
 
 const MATH_ENVS = new Set([
@@ -399,7 +405,50 @@ function activate(context) {
     },
   });
 
-  context.subscriptions.push(docDisposable, selDisposable, greekProvider);
+  // --------------------------------------------------------------------------
+  // Part 3: Full Screen (Hide Windows Taskbar) + Compact Mode Sync
+  // --------------------------------------------------------------------------
+  const enterFsCompact = vscode.commands.registerCommand('paz-local.enterFullScreenCompact', async () => {
+    try {
+      await vscode.commands.executeCommand('workbench.action.enableCompactAuxiliaryWindow');
+    } catch (_) { /* ignore on older builds */ }
+    await vscode.commands.executeCommand('workbench.action.toggleFullScreen');
+  });
+
+  const exitFsCompact = vscode.commands.registerCommand('paz-local.exitFullScreenCompact', async () => {
+    try {
+      await vscode.commands.executeCommand('workbench.action.disableCompactAuxiliaryWindow');
+    } catch (_) { /* ignore on older builds */ }
+    await vscode.commands.executeCommand('workbench.action.toggleFullScreen');
+  });
+
+  // --------------------------------------------------------------------------
+  // Part 4: Loopback WebSocket Ink Bridge (Wacom / Stylus PDF Annotations,
+  //         Unsaved Close Prompt & Dropped-PDF Tab Opener)
+  // --------------------------------------------------------------------------
+  const inkBridge = startInkServer(undefined, {
+    getWorkspaceDirs() {
+      return (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath);
+    },
+    async onOpenPdf(pdfPath) {
+      const uri = vscode.Uri.file(pdfPath);
+      await vscode.commands.executeCommand('vscode.open', uri, {
+        viewColumn: vscode.ViewColumn.Active,
+        preview: false,
+      });
+    },
+    async onUnsavedClose(pdfPath, strokesByPage) {
+      // Silently flush any stroke made within the last 800 ms autosave window on close
+      try {
+        const res = await saveInkFiles(pdfPath, strokesByPage, true);
+        if (res.exportedFile) {
+          vscode.window.setStatusBarMessage(`Autosaved ${res.exportedFile}`, 2500);
+        }
+      } catch (_) { /* ignore */ }
+    },
+  });
+
+  context.subscriptions.push(docDisposable, selDisposable, greekProvider, enterFsCompact, exitFsCompact, inkBridge);
 }
 
 function deactivate() {}

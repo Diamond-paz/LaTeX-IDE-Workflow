@@ -96,6 +96,13 @@
 \newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
 \newcommand{\pdv}[2]{\frac{\partial #1}{\partial #2}}
 \newcommand{\grad}{\nabla}
+\newcommand{\colvec}[1]{%
+  \mathord{\vcenter{\offinterlineskip\halign{\hfil$##$\hfil\cr
+    \rule{0.45pt}{2.8pt}\cr\noalign{\vskip 1.4pt}
+    \vphantom{\dot{v}()}#1\cr\noalign{\vskip 1.5pt}
+    \rule{0.45pt}{2.8pt}\cr}}}%
+}
+\newcommand{\colmat}[2]{\Bigl(\,\colvec{#1}\;\colvec{#2}\,\Bigr)}
 
 \begin{document}
 

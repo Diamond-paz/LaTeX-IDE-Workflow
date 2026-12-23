@@ -1,4 +1,4 @@
-%!LW recipe=latexmk (xelatex)
+%!LW recipe=xelatex (fast)
 \documentclass[11pt,a4paper]{article}
 
 % =============================================================================
@@ -10,9 +10,15 @@
 % =============================================================================
 
 \usepackage{amsmath, amssymb, mathtools}
+% Align \coloneqq dots with the horizontal bars of '='
+\AtBeginDocument{%
+  \renewcommand{\coloneqq}{\mathrel{\vcenter{\baselineskip0.5ex \lineskiplimit0pt
+    \hbox{\scriptsize.}\hbox{\scriptsize.}}\mkern-1.2mu=}}%
+}
 \usepackage{enumitem}
 \usepackage{booktabs}
 \usepackage{xcolor}
+\usepackage{tikz-cd}
 \usepackage{tcolorbox}
 \usepackage[a4paper, margin=2.2cm, headheight=15pt]{geometry}
 \usepackage{fancyhdr}
@@ -27,10 +33,13 @@
 \newfontfamily\hebrewfontsf[Script=Hebrew]{Arial}
 \newfontfamily\englishfont{Latin Modern Roman}
 
+% --- Highlighting (harmonized with violet keybox accent) ---
+\newcommand{\term}[1]{\textcolor{violet!65!black}{#1}}
+
 % --- Metadata ---
 \newcommand{\courseTitle}{רשימות חשבון דיפרנציאלי ואינטגרלי 4}
 \newcommand{\courseSubtitle}{מבוסס על הרצאות הקורס}
-\newcommand{\authorName}{נכתב על ידי פז דיאמונד}
+\newcommand{\authorName}{נכתב על ידי השם שלך}
 
 % --- Header & Footer ---
 \pagestyle{fancy}
@@ -65,6 +74,17 @@
   title={#1}
 }
 
+\newtcolorbox{notebox}[1]{
+  colback=gray!7,
+  colframe=gray!45,
+  coltitle=black,
+  colbacktitle=gray!18,
+  fonttitle=\bfseries,
+  arc=3pt,
+  boxrule=0.6pt,
+  title={#1}
+}
+
 % --- Math Macros ---
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\N}{\mathbb{N}}
@@ -76,6 +96,13 @@
 \newcommand{\abs}[1]{\left|#1\right|}
 \newcommand{\norm}[1]{\left\|#1\right\|}
 \newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\colvec}[1]{%
+  \mathord{\vcenter{\offinterlineskip\halign{\hfil$##$\hfil\cr
+    \rule{0.45pt}{2.8pt}\cr\noalign{\vskip 1.4pt}
+    \vphantom{\dot{v}()}#1\cr\noalign{\vskip 1.5pt}
+    \rule{0.45pt}{2.8pt}\cr}}}%
+}
+\newcommand{\colmat}[2]{\Bigl(\,\colvec{#1}\;\colvec{#2}\,\Bigr)}
 
 \begin{document}
 

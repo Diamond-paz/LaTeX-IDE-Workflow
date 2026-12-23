@@ -267,6 +267,7 @@
         <a href="#templates">22 Templates</a>
         <a href="#shortcuts">Shortcuts</a>
         <a href="REBUILD_FROM_SCRATCH.md">Rebuild Guide</a>
+        <a href="../TODO.md">Roadmap</a>
         <a href="../LATEX_MASTERY_PLAN.md">Mastery Plan</a>
         <a href="https://github.com/Diamond-paz/LaTeX-IDE-Workflow" target="_blank" rel="noopener">GitHub Repo</a>
         <button class="theme-btn" id="siteThemeToggle" type="button">Dark Mode</button>
@@ -276,60 +277,75 @@
 
   <main>
     <div class="hero">
-      <span class="hero-badge">VS Code &amp; Antigravity IDE · English + Hebrew RTL · 22 Templates</span>
+      <span class="hero-badge">VS Code &amp; Antigravity IDE · English + Hebrew RTL · 22 Templates · v1.4.3</span>
       <h1>A Complete, Reproducible Mathematical LaTeX Environment</h1>
       <p>
-        Built on MiKTeX + Strawberry Perl + LaTeX Workshop with 22 verified bilingual templates,
-        fast single-pass &amp; multi-pass recipes, conflict-free LaTeX-mode keybindings, Smart Math Helper
-        (<code>$</code>/<code>$$</code> auto-close, 36 context-aware Greek letters &amp; 16 math/diff-geo wrappers),
-        live <code>$$...$$</code> Math Preview, 2&times; HiDPI rendering, and a 6-theme GPU PDF viewer
-        that auto-syncs with your IDE theme without ever touching your exported PDF.
+        Built on MiKTeX + Strawberry Perl + LaTeX Workshop with 22 generic, auto-personalizable bilingual templates,
+        fast single-pass &amp; multi-pass recipes, conflict-free LaTeX-mode keybindings, Smart Math Helper v1.4.3
+        (<code>$</code>/<code>$$</code> auto-close, 36 context-aware Greek letters, 19 math/diff-geo/blackboard-bold wrappers
+        &amp; <code>F11</code> Full-Screen Compact sync), live <code>$$...$$</code> Math Preview, and an
+        <strong>Okular-parity PDF reader</strong> featuring a 64-page RAM cache, zero-cost GPU-baked 6-theme engine,
+        and a pooled GPU <code>&lt;canvas&gt;</code> Wacom/mouse ink overlay exporting directly to <code>_annotated.pdf</code>.
       </p>
       <div class="cta-row">
         <a class="btn primary" href="#quickstart">5-Minute Setup</a>
         <a class="btn" href="REBUILD_FROM_SCRATCH.md">Full From-Scratch Docs</a>
         <a class="btn" href="KEYBINDINGS_AND_SNIPPETS.md">Keybindings &amp; Snippets</a>
+        <a class="btn" href="../TODO.md">Roadmap</a>
         <a class="btn" href="../LATEX_MASTERY_PLAN.md">5-Level Mastery Plan</a>
       </div>
     </div>
 
     <div class="grid-3">
       <div class="card">
-        <h3>1-Key Template Launcher</h3>
-        <p>Press <kbd>Ctrl+Alt+N</kbd> anywhere to open a fresh unsaved <code>.tex</code> tab with all 22 templates (zero duplicates). Hit <kbd>Ctrl+S</kbd> to Save As &amp; auto-compile.</p>
+        <h3>1-Key Launcher &amp; Auto-Personalization</h3>
+        <p>Press <kbd>Ctrl+Alt+N</kbd> anywhere for all 22 templates (zero duplicates). Every repo template uses generic placeholders; <code>install-all.ps1</code> prompts once and injects your name via gitignored <code>config/user.local.json</code>.</p>
       </div>
       <div class="card">
-        <h3>Automatic Bilingual Engines</h3>
-        <p>English files build fast via <code>pdflatex (fast)</code>; Hebrew RTL &amp; modern templates auto-switch to <code>XeLaTeX</code> or <code>latexmk</code> via line-1 <code>%!LW recipe=</code>.</p>
+        <h3>Bilingual Engines &amp; Instant GPU Refresh</h3>
+        <p>English files build fast via <code>pdflatex (fast)</code> (100 ms debounce); Hebrew RTL &amp; modern templates auto-switch to <code>XeLaTeX</code> or <code>latexmk</code>. Patched GPU canvas masks eliminate reload flashes.</p>
       </div>
       <div class="card">
-        <h3>Smart Math Helper &amp; Live <code>$$</code> Preview</h3>
-        <p>Conflict-free LaTeX shortcuts paired with a bundled extension for <code>$</code>/<code>$$</code> auto-close, 36 context-aware Greek shortcuts, 16 math &amp; differential geometry wrappers, and live <code>$$...$$</code> Math Preview.</p>
+        <h3>Smart Math Helper v1.4.3 &amp; <code>$$</code> Preview</h3>
+        <p>Bundled extension for <code>$</code>/<code>$$</code> auto-close, 36 Greek shortcuts, 19 math/diff-geo/blackboard-bold wrappers (<code>RR</code>, <code>PP</code>, <code>EE</code>), <kbd>F11</kbd> Full-Screen Compact sync &amp; live <code>$$...$$</code> Math Preview.</p>
+      </div>
+      <div class="card">
+        <h3>Okular-Parity 64-Page PDF Engine</h3>
+        <p>One-shot GPU-baked 6-theme color pass (0.00 ms per-frame filter cost), 64-page RAM cache in <code>viewer.mjs</code>, zero-delay <kbd>Space</kbd>-hold Hand pan, 131% kinetic dragging, 1% cursor zoom &amp; seamless scrolling.</p>
+      </div>
+      <div class="card">
+        <h3>Pooled GPU Canvas Wacom &amp; Mouse Ink</h3>
+        <p>Press <kbd>P</kbd>/<kbd>L</kbd>/<kbd>E</kbd> for arrow-navigable Pen, 3-size Highlighter &amp; dashed-circle Eraser with <code>getCoalescedEvents()</code> curve precision, adaptive dark/light ink &amp; autosave to <code>_annotated.pdf</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Turnkey Dual-IDE Sync</h3>
+        <p>One installer syncs settings, keybindings, 22 templates, 12 snippets, Tolkien fonts, PDF viewer patches, and <code>pdf-lib</code> ink server across both VS Code and Antigravity IDE.</p>
       </div>
     </div>
 
     <section id="quickstart">
       <h2>Quick Start (Windows)</h2>
-      <p class="sub">Install the toolchain, clone the repo, and run the one-command installer (existing configs are backed up automatically).</p>
-      <pre><code># 1. Install MiKTeX, Strawberry Perl (for latexmk), and Python
+      <p class="sub">Install the toolchain, clone the repo, and run the 9-step installer (prompts once for your author name/email into gitignored <code>config/user.local.json</code> and backs up existing configs).</p>
+      <pre><code># 1. Install MiKTeX, Strawberry Perl (for latexmk), Python &amp; Node.js
 winget install MiKTeX.MiKTeX
 winget install StrawberryPerl.StrawberryPerl
 winget install Python.Python.3.12
+winget install OpenJS.NodeJS.LTS
 
 # 2. Install LaTeX Workshop (+ optional paired Light/Dark IDE themes)
 code --install-extension james-yu.latex-workshop
 code --install-extension ginfuru.ginfuru-better-solarized-dark-theme
 code --install-extension catppuccin.catppuccin-vsc
 
-# 3. Clone & run the installer (add -IncludeIdePreferences for exact editor themes & UX)
+# 3. Clone &amp; run the 9-step installer (add -IncludeIdePreferences for exact editor themes &amp; UX)
 git clone https://github.com/Diamond-paz/LaTeX-IDE-Workflow.git
 cd LaTeX-IDE-Workflow
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -IncludeIdePreferences</code></pre>
     </section>
 
     <section id="themes">
-      <h2>Interactive Preview: 6 Live GPU PDF Viewer Themes</h2>
-      <p class="sub">Click any swatch to preview the exact color palette rendered by <code>doq-themes.js</code>. Box shading &amp; colors are preserved via SVG <code>&lt;feColorMatrix&gt;</code>, scrollbars match every theme (zero white tracks), and the saved <code>.pdf</code> stays pure white-on-black.</p>
+      <h2>Interactive Preview: 6 GPU-Baked PDF Viewer Themes</h2>
+      <p class="sub">Click any swatch to preview the exact color palette baked once per rendered page by <code>doq-themes.js</code> (0.00 ms filter overhead while dragging, scrolling, or writing). Box shading &amp; 3D plots stay intact, scrollbars adapt dynamically to page contact, and the base <code>.pdf</code> on disk stays pure white-on-black.</p>
       <div class="demo-wrap">
         <div class="swatch-list" id="swatchList"></div>
         <div class="pdf-stage" id="pdfStage">
@@ -373,7 +389,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
         <tbody>
           <tr><td><kbd>Ctrl+Alt+N</kbd></td><td>Global</td><td>New unsaved <code>.tex</code> tab + 22-template picker</td></tr>
           <tr><td><kbd>Ctrl+Alt+T</kbd></td><td>Global</td><td>Toggle Light/Dark IDE theme (auto-syncs PDF Nord Light &harr; Nord Dark)</td></tr>
-          <tr><td><kbd>Ctrl+S</kbd> / <kbd>Ctrl+Enter</kbd></td><td><code>.tex</code> only</td><td>Auto-compile on save (300 ms) / Manual build</td></tr>
+          <tr><td><kbd>F11</kbd></td><td>Floating PDF</td><td>Toggle Full-Screen (hides taskbar &amp; title bar) + Compact Mode simultaneously</td></tr>
+          <tr><td><kbd>Ctrl+S</kbd> / <kbd>Ctrl+Enter</kbd></td><td><code>.tex</code> only</td><td>Auto-compile on save (100 ms debounce) / Manual build</td></tr>
           <tr><td><kbd>Ctrl+Alt+V</kbd></td><td><code>.tex</code> only</td><td>Open / focus split PDF preview</td></tr>
           <tr><td><kbd>Alt+Enter</kbd> / <kbd>Ctrl+Click</kbd></td><td><code>.tex</code> / PDF</td><td>Bidirectional SyncTeX (code &harr; PDF)</td></tr>
           <tr><td><kbd>Ctrl+Alt+C</kbd></td><td><code>.tex</code> only</td><td>Clean aux files (<code>.aux</code>, <code>.log</code>, <code>.fls</code>, &hellip;)</td></tr>
@@ -382,8 +399,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
           <tr><td><kbd>Ctrl+Alt+A</kbd></td><td><code>.tex</code> only</td><td>Insert / wrap selection in <code>\left| ... \right|</code></td></tr>
           <tr><td><kbd>$</kbd> / <kbd>$$</kbd></td><td><code>.tex</code> only</td><td>Smart auto-close (<code>$|$</code> &rarr; <code>$$|$$</code>), symmetric Backspace, overtype &amp; live <code>$$...$$</code> Math Preview</td></tr>
           <tr><td><kbd>alp</kbd>, <kbd>gamm</kbd>, <kbd>lam</kbd>, <kbd>phi</kbd>, <kbd>thet</kbd>, <kbd>Gamm</kbd>, &hellip;</td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>36 context-aware Greek shortcuts (auto-wrapped in <code>$...$</code> outside math, bare inside math)</td></tr>
-          <tr><td><kbd>pard</kbd>, <kbd>lid</kbd>, <kbd>nab</kbd>, <kbd>dcov</kbd>, <kbd>bar</kbd>, <kbd>tilde</kbd>, <kbd>mfr</kbd>, <kbd>dot</kbd>, <kbd>norm</kbd>, <kbd>inn</kbd>, &hellip;</td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>16 context-aware differential geometry, accent, norm &amp; operator wrappers</td></tr>
+          <tr><td><kbd>pard</kbd>, <kbd>lid</kbd>, <kbd>nab</kbd>, <kbd>dcov</kbd>, <kbd>bar</kbd>, <kbd>tilde</kbd>, <kbd>mfr</kbd>, <kbd>dot</kbd>, <kbd>norm</kbd>, <kbd>inn</kbd>, <kbd>RR</kbd>, <kbd>PP</kbd>, <kbd>EE</kbd>, &hellip;</td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>19 context-aware differential geometry, accent, norm, operator &amp; blackboard-bold wrappers</td></tr>
           <tr><td><kbd>qbox</kbd>, <kbd>aln</kbd>, <kbd>frac</kbd>, <kbd>pmat</kbd>, <kbd>vmat</kbd>, <kbd>thm</kbd>, <kbd>def</kbd>, <kbd>cor</kbd>, <kbd>claim</kbd>, <kbd>prop</kbd>, <kbd>prf</kbd>, <kbd>env</kbd></td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>12 instant math, theorem &amp; proof skeletons</td></tr>
+          <tr><td><kbd>P</kbd> / <kbd>L</kbd> / <kbd>E</kbd> / <kbd>H</kbd> / <kbd>S</kbd></td><td>PDF Viewer</td><td>GPU Canvas Ink menu (Pen, 3-size Highlighter, dashed-circle Eraser; <kbd>Shift</kbd> = straight line; <kbd>Hold Space</kbd> = 0-ms Hand pan; <kbd>H</kbd>/<kbd>S</kbd> exit)</td></tr>
+          <tr><td><kbd>T</kbd> / <kbd>C</kbd> / <kbd>M</kbd> / <kbd>V</kbd> / <kbd>W</kbd></td><td>PDF Viewer</td><td>Cycle PDF Theme / Toggle Pages Sidebar / Seamless Continuous Scroll / Cycle Spreads / Fit Width&harr;Page</td></tr>
         </tbody>
       </table>
     </section>
@@ -391,6 +410,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
     <footer>
       LaTeX in VS Code &amp; Antigravity IDE Workflow Kit &middot; MIT License &middot;
       <a href="REBUILD_FROM_SCRATCH.md">Rebuild Guide</a> &middot;
+      <a href="../TODO.md">Roadmap</a> &middot;
       <a href="../LATEX_MASTERY_PLAN.md">Mastery Plan</a>
     </footer>
   </main>

@@ -1,6 +1,6 @@
 # Complete From-Scratch Rebuild Guide
 
-This document is the **complete, zero-ambiguity engineering specification** for rebuilding this entire LaTeX environment — toolchain, packages, custom fonts, editor extensions, IDE themes & preferences, custom build recipes, conflict-free keybindings, Smart Math Helper (`$`/`$$` auto-close, 36 Greek & 16 math/diff-geo wrappers), `$$...$$` Math Preview patch, all 22 bilingual templates, inline snippets, and the 6-theme GPU-filtered 2× HiDPI PDF.js viewer — on a brand-new machine from scratch.
+This document is the **complete, zero-ambiguity engineering specification** for rebuilding this entire LaTeX environment — toolchain, packages, custom fonts, editor extensions, IDE themes & preferences, custom build recipes, conflict-free keybindings, Smart Math Helper v1.4.3 (`$`/`$$` auto-close, 36 Greek, 19 math/diff-geo/blackboard-bold wrappers, `F11` Full-Screen Compact sync & ink server), `$$...$$` Math Preview patch, all 22 anonymized bilingual templates, inline snippets, and the Okular-parity 64-page GPU-baked PDF.js viewer with pooled GPU `<canvas>` Wacom/mouse ink — on a brand-new machine from scratch.
 
 > **Two ways to use this guide:**
 > - **Automated (Windows, ~5 minutes):** Install MiKTeX + Strawberry Perl + Python + LaTeX Workshop, then run `scripts/install-all.ps1` (add `-IncludeIdePreferences` to also apply editor themes, zoom, italic keywords, and general shortcuts).
@@ -12,17 +12,17 @@ This document is the **complete, zero-ambiguity engineering specification** for 
 
 ```text
 ┌──────────────────────────────────────────────────────────────────────────────┐
-│ Layer 7: GPU-Filtered 6-Theme PDF.js Viewer + 2× HiDPI + Themed Scrollbars   │
-│          SVG <feColorMatrix> affine mapping + OutputScale + custom scrollbars│
+│ Layer 7: Okular-Parity 6-Theme GPU-Baked PDF.js Viewer + 64-Page Cache & Ink │
+│          One-shot canvas blend baking + pooled GPU <canvas> ink + pdf-lib    │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ Layer 6: 22 Bilingual Templates + 12 Inline Snippets (templates/ & scripts/) │
-│          sync-snippets.py -> TextMate-escaped latex.json (0 duplicates)      │
+│ Layer 6: 22 Generic Bilingual Templates + 12 Inline Snippets (templates/)    │
+│          user.local.json -> sync-snippets.py -> TextMate latex.json          │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ Layer 5: Conflict-Free Keybindings + Smart Math Helper v1.3.0 + $$ Preview   │
-│          editorLangId==latex + $/$$ auto-close + 36 Greek + 16 math wrappers │
+│ Layer 5: Conflict-Free Keybindings + Smart Math Helper v1.4.3 + $$ Preview   │
+│          editorLangId==latex + $/$$ + 36 Greek + 19 math wrappers + F11 sync │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ Layer 4: Editor Settings, Custom Tools & Recipes (config/settings.*.json)    │
-│          onSave (300 ms), fast single-pass default, per-file %!LW switching  │
+│          onSave (100 ms), fast single-pass default, per-file %!LW switching  │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ Layer 3: Editors, Extensions & Light/Dark Theme Pairing                      │
 │          VS Code & Antigravity IDE + LaTeX Workshop + Selenized / Catppuccin │
@@ -161,7 +161,7 @@ This workflow runs identically in **VS Code** and **Antigravity IDE** (both can 
 | Extension ID | Type | Purpose | Install Method |
 | :--- | :--- | :--- | :--- |
 | `james-yu.latex-workshop` | Marketplace | Compilation engine, recipes, auto-build, PDF.js viewer, bidirectional SyncTeX, env wrapping, aux cleanup | `code --install-extension james-yu.latex-workshop` |
-| `paz-local.latex-dollar-autoclose` | Bundled local (`scripts/latex-dollar-autoclose/`, v1.3.0) | **LaTeX Smart Math Helper:** `$`/`$$` auto-close, symmetric Backspace, 36 context-aware Greek shortcuts, and 16 context-aware math/differential-geometry wrappers | Run `scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1` |
+| `paz-local.latex-dollar-autoclose` | Bundled local (`scripts/latex-dollar-autoclose/`, v1.4.3) | **LaTeX Smart Math Helper:** `$`/`$$` auto-close, symmetric Backspace, 36 context-aware Greek shortcuts, 19 math/diff-geo/blackboard-bold wrappers (`RR`, `PP`, `EE`), `F11` Full-Screen Compact sync & loopback WebSocket ink server | Run `scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1` |
 
 ### 3.2 Recommended Editor Theme Extensions (Auto-Synced with PDF Viewer!)
 
@@ -328,9 +328,9 @@ every LaTeX shortcut overrides conflicting global bindings **only while typing i
 
 See [`config/keybindings.latex.json`](../config/keybindings.latex.json) (core LaTeX) and [`config/keybindings.ide-extras.json`](../config/keybindings.ide-extras.json) (general UX + Antigravity IDE `Ctrl+I` chat bindings), or read the full breakdown with conflict table in [`docs/KEYBINDINGS_AND_SNIPPETS.md`](KEYBINDINGS_AND_SNIPPETS.md).
 
-### 5.3 LaTeX Smart Math Helper (`scripts/latex-dollar-autoclose/`, v1.3.0)
+### 5.3 LaTeX Smart Math Helper (`scripts/latex-dollar-autoclose/`, v1.4.3)
 
-This bundled local extension (`paz-local.latex-dollar-autoclose`, activating exclusively on `onLanguage:latex`) combines three productivity features into one lightweight zero-dependency package:
+This bundled local extension (`paz-local.latex-dollar-autoclose`, activating cleanly via `onStartupFinished` + `onLanguage:latex`) combines four productivity features into one lightweight package:
 
 1. **Smart `$` and `$$` Auto-Closing:**
    - **LaTeX Workshop language configuration patch** (`syntax/latex-language-configuration.json` in both VS Code and Antigravity IDE): adds `["\\$", ""]` (escaped `\$` never auto-closes), `["$", "$"]` to `autoClosingPairs` & `surroundingPairs`, and `$` to `autoCloseBefore`.
@@ -340,11 +340,14 @@ This bundled local extension (`paz-local.latex-dollar-autoclose`, activating exc
    - Uses a dedicated LaTeX math-context scanner (`isInMathModeFromText`) tracking `$...$`, `$$...$$`, `\(...\)`, `\[...\]`, 25 math environments (`equation`, `align*`, `cases`, `pmatrix`, …), `%` comments, escaped chars, and nested `\text{...}`/`\textenglish{...}`/`\texthebrew{...}` boxes.
    - **Outside math mode:** auto-wraps in dollar signs (`lam` + `Tab` → `$\lambda$`).
    - **Inside math mode:** inserts the bare LaTeX command (`lam` + `Tab` → `\lambda`), never producing duplicate `$`s.
-3. **16 Context-Aware Math Accent / Derivative / Differential Geometry Wrappers:**
+3. **19 Context-Aware Math Accent / Derivative / Differential Geometry / Blackboard-Bold Wrappers:**
    - Accents & fonts: `dot` (`\dot{$1}`), `ddot` (`\ddot{$1}`), `prime` (`{$1}'`), `pprime` (`{$1}''`), `bar` (`\overline{$1}`), `tilde` (`\widetilde{$1}`), `mfr` (`\mathfrak{$1}`).
    - Differential geometry: `pard` (`\frac{\partial $1}{\partial $2}`), `lid` (`\mathcal{L}_{$1}`), `nab` (`\nabla`), `dcov` (`\nabla_{$1} $2`).
-   - Norms & operators: `norm` (`\norm{$1}`), `nnorm` (`|||...|||`), `inn` (`\inner{$1}{$2}`), `times` (`\!\cdot\!`), `comp` (`\!\circ\!`).
-   - All 16 auto-wrap in `$...$` outside math mode and stay bare inside math mode.
+   - Norms, operators & blackboard bold: `norm` (`\norm{$1}`), `nnorm` (`|||...|||`), `inn` (`\inner{$1}{$2}`), `times` (`\!\cdot\!`), `comp` (`\!\circ\!`), `RR` (`\mathbb{R}`), `PP` (`\mathbb{P}`), `EE` (`\mathbb{E}`).
+   - All 19 auto-wrap in `$...$` outside math mode and stay bare inside math mode.
+4. **Full-Screen + Compact Mode (`F11`) & Loopback Ink Server (`ink-server.js`):**
+   - `F11` toggles both Windows Full Screen (hiding taskbar & title bar via `window.customTitleBarVisibility: "windowed"`) and Compact Mode simultaneously.
+   - Loopback-only WebSocket server (`127.0.0.1:41937`) with local `pdf-lib` persists strokes to `<doc>.ink.json` + `<doc>_annotated.pdf` (auto-cleaning orphaned `.ink.json` if `_annotated.pdf` is deleted) and opens dragged-and-dropped PDFs in a new tab.
 
 #### Automated Install & Maintenance
 ```powershell
@@ -435,23 +438,24 @@ and every future run of `python scripts/sync-snippets.py` will automatically app
 
 ---
 
-## Layer 7 — Live 6-Theme GPU PDF.js Viewer & 2× HiDPI Patch
+## Layer 7 — Okular-Parity 6-Theme GPU-Baked PDF.js Viewer, 64-Page Cache & Wacom Ink
 
-All viewer customization files live in [`scripts/pdf-themes/`](../scripts/pdf-themes/):
-- `doq-themes.css` (379 lines, 100% CSP-safe — zero inline styles, includes theme-matched scrollbars)
-- `doq-themes.js` (386 lines, ES module)
+All viewer customization files live in [`scripts/pdf-themes/`](../scripts/pdf-themes/) and [`scripts/patch-fast-viewer.py`](../scripts/patch-fast-viewer.py):
+- `doq-themes.css` + `doq-themes.js` — one-shot GPU-baked 6-theme engine, Okular kinetic drag (131% sensitivity), zero-delay `Space`-hold Hand pan, 1%-precision cursor zoom, seamless scrolling, and dynamic shrinkable Pages sidebar
+- `doq-ink.css` + `doq-ink.js` — pooled GPU `<canvas>` Wacom/mouse vector ink overlay (`getCoalescedEvents()`, 3-size Highlighter, dashed-circle Eraser, adaptive dark/light ink, autosave to `_annotated.pdf`)
+- `patch-fast-viewer.py` — patches `refresh.js` (instant GPU `<canvas>` reload mask) and `viewer.mjs` (64-page RAM cache `DEFAULT_CACHE_SIZE = 64`)
 - `install-pdf-themes.ps1` + `install-pdf-themes.bat`
 
-### 7.1 How the Color-Preserving GPU Filter Works
+### 7.1 How Zero-Cost One-Shot GPU Theme Baking Works
 
-Instead of PDF.js's built-in `forcePageColors` (which flattens every page to 2 colors and erases box shading, parchment fills, and graph colors), `doq-themes.js` dynamically builds an SVG `<feColorMatrix>` affine filter for each theme:
+Instead of PDF.js's destructive monochrome `forcePageColors` or expensive per-frame SVG filters on full-size pages, `doq-themes.js` bakes the exact affine color mapping **once** when each page finishes rendering (`pagerendered`, ~0.2 ms via 2–3 native GPU 2D canvas blend `fillRect` passes — **0.00 ms filter overhead** while dragging, scrolling, zooming, or drawing!):
 
 $$\begin{bmatrix} R' \\ G' \\ B' \end{bmatrix} = \begin{bmatrix} b_R - f_R & 0 & 0 \\ 0 & b_G - f_G & 0 \\ 0 & 0 & b_B - f_B \end{bmatrix} \begin{bmatrix} R \\ G \\ B \end{bmatrix} + \begin{bmatrix} f_R \\ f_G \\ f_B \end{bmatrix}$$
 
-where $(b_R, b_G, b_B)$ is the target background RGB in $[0,1]$ and $(f_R, f_G, f_B)$ is the target ink RGB in $[0,1]$.
-- Pure white paper `(1, 1, 1)` maps exactly to `bg`.
-- Pure black ink `(0, 0, 0)` maps exactly to `fg`.
-- Every intermediate gray card, parchment fill, violet banner, and 3D plot gradient interpolates smoothly — and theme switching is **0 ms** on the GPU with **zero alteration to the `.pdf` file on disk**.
+where $(b_R, b_G, b_B)$ is the target background RGB in $[0,1]$ and $(f_R, f_G, f_B)$ is the target ink RGB in $[0,1]$:
+- **Light themes** (`Nord Light`, `Firefox Sepia`): `multiply(bg - fg)` → `lighter(fg)`.
+- **Dark themes** (`Nord Dark`, `Darker Obsidian`, `Pure B&W Inverted`): `difference(#FFF)` → `multiply(fg - bg)` → `lighter(bg)`.
+- Every gray card, parchment fill, violet banner, and 3D plot gradient stays 100% intact with **zero alteration to the base `.pdf` file on disk**. Lightweight SVG `<feColorMatrix>` filters stay only on tiny sidebar thumbnails.
 
 ### 7.2 Exact 6-Theme Color Palette
 

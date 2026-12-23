@@ -7,11 +7,12 @@
     1. MiKTeX auto-install setting ([MPM]AutoInstall=1)
     2. LaTeX Workshop settings (merged cleanly into settings.json with backup)
     3. Conflict-free LaTeX-Mode keybindings (appended at bottom of keybindings.json with backup)
-    4. All 22 templates + 12 inline snippets (via scripts/sync-snippets.py)
+    4. Interactive author personalization (config/user.local.json) + all 22 templates & 12 inline snippets (via scripts/sync-snippets.py)
     5. Bundled Middle-Earth fonts (via scripts/install-fonts.ps1)
-    6. Live 6-theme GPU PDF.js viewer patch + 2x HiDPI + themed scrollbars (via scripts/pdf-themes/install-pdf-themes.ps1)
-    7. LaTeX Smart Math Helper local extension ($/$$ auto-close, 36 Greek & 9 math wrappers) + language config patch
-    8. LaTeX Workshop $$...$$ Math Preview patch (via scripts/patch-math-preview.py)
+    6. Live 6-theme GPU PDF.js viewer patch + Okular UX + Wacom ink overlay (via scripts/pdf-themes/install-pdf-themes.ps1)
+    7. LaTeX Smart Math Helper local extension ($/$$ auto-close, 36 Greek, 19 math wrappers, F11 compact sync, ink server)
+    8. LaTeX Workshop $$...$$ Math Preview & macro filter patch (via scripts/patch-math-preview.py)
+    9. Fast GPU canvas reload mask patch for instant PDF refresh (via scripts/patch-fast-viewer.py)
 
 .PARAMETER Target
   Which IDE(s) to configure: Both (default), VSCode, or Antigravity.
@@ -19,6 +20,9 @@
 .PARAMETER IncludeIdePreferences
   Also merge the optional editor theme/UX preferences (Better Selenized Light,
   Catppuccin Macchiato, zoom, italic keywords, AI completion policy) and general shortcuts.
+
+.PARAMETER SkipUserPrompt
+  Skip the interactive first-run prompt for config/user.local.json (keeps generic placeholders).
 
 .PARAMETER SkipFonts
   Skip installing the bundled Tolkien/Middle-Earth fonts.
@@ -32,6 +36,9 @@
 .PARAMETER SkipMathPreviewPatch
   Skip patching LaTeX Workshop's find.js for $$...$$ Math Preview support.
 
+.PARAMETER SkipFastViewerPatch
+  Skip patching LaTeX Workshop's refresh.js GPU canvas reload mask.
+
 .PARAMETER DryRun
   Print what would be changed without modifying any files.
 #>
@@ -40,10 +47,12 @@ param(
     [ValidateSet('Both', 'VSCode', 'Antigravity')]
     [string]$Target = 'Both',
     [switch]$IncludeIdePreferences,
+    [switch]$SkipUserPrompt,
     [switch]$SkipFonts,
     [switch]$SkipPdfThemes,
     [switch]$SkipDollarAutoClose,
     [switch]$SkipMathPreviewPatch,
+    [switch]$SkipFastViewerPatch,
     [switch]$DryRun
 )
 
@@ -57,7 +66,7 @@ Write-Host "Repo root: $repoRoot"
 Write-Host "Target IDE(s): $Target | IncludeIdePreferences: $IncludeIdePreferences | DryRun: $DryRun`n"
 
 # --- 1. Check Toolchain Prerequisites ---
-Write-Host "[1/8] Checking local TeX & script toolchain..." -ForegroundColor Yellow
+Write-Host "[1/9] Checking local TeX & script toolchain..." -ForegroundColor Yellow
 $requiredCmds = @('pdflatex', 'xelatex', 'latexmk', 'perl', 'python')
 $missing = @()
 foreach ($cmd in $requiredCmds) {
@@ -143,7 +152,7 @@ target_path.write_text(json.dumps(base, indent=4, ensure_ascii=False) + '\n', en
 }
 
 # --- 2 & 3. Merge settings.json & keybindings.json ---
-Write-Host "`n[2/8] Merging settings.json..." -ForegroundColor Yellow
+Write-Host "`n[2/9] Merging settings.json..." -ForegroundColor Yellow
 $settingsSources = @(Join-Path $configDir 'settings.latex.json')
 if ($IncludeIdePreferences) {
     $settingsSources += (Join-Path $configDir 'settings.ide-preferences.json')
@@ -166,7 +175,7 @@ foreach ($ide in $ideTargets) {
     }
 }
 
-Write-Host "`n[3/8] Installing conflict-free LaTeX-Mode keybindings..." -ForegroundColor Yellow
+Write-Host "`n[3/9] Installing conflict-free LaTeX-Mode keybindings..." -ForegroundColor Yellow
 foreach ($ide in $ideTargets) {
     if (-not (Test-Path $ide.UserDir) -and $Target -eq 'Both') { continue }
     $kbFile = Join-Path $ide.UserDir 'keybindings.json'
@@ -188,8 +197,28 @@ foreach ($ide in $ideTargets) {
     }
 }
 
-# --- 4. Sync Snippets (22 templates + 12 inline triggers) ---
-Write-Host "`n[4/8] Syncing 22 templates + 12 math snippets (sync-snippets.py)..." -ForegroundColor Yellow
+# --- 4. Personalize Author Metadata & Sync Snippets (22 templates + 12 inline triggers) ---
+Write-Host "`n[4/9] Personalizing & syncing 22 templates + 12 math snippets (sync-snippets.py)..." -ForegroundColor Yellow
+$localUserCfg = Join-Path $configDir 'user.local.json'
+if (Test-Path $localUserCfg) {
+    Write-Host "  [OK] Using existing personal profile -> $localUserCfg" -ForegroundColor Green
+} elseif ($DryRun) {
+    Write-Host "  [DRY-RUN] Would prompt once to create $localUserCfg (gitignored)"
+} elseif (-not $SkipUserPrompt) {
+    Write-Host "  First-time setup: enter your name once to auto-fill all 22 template snippets (saved to gitignored config/user.local.json)." -ForegroundColor Cyan
+    $inEn    = Read-Host "  English author name [default: Your Name]"
+    $inHe    = Read-Host "  Hebrew author name  [default: השם שלך]"
+    $inEmail = Read-Host "  Email for footers   [default: your.email@university.edu]"
+    $profileObj = [ordered]@{
+        authorEn = if ([string]::IsNullOrWhiteSpace($inEn))    { 'Your Name' } else { $inEn.Trim() }
+        authorHe = if ([string]::IsNullOrWhiteSpace($inHe))    { 'השם שלך' } else { $inHe.Trim() }
+        email    = if ([string]::IsNullOrWhiteSpace($inEmail)) { 'your.email@university.edu' } else { $inEmail.Trim() }
+    }
+    $profileJson = ($profileObj | ConvertTo-Json -Depth 2) + "`n"
+    [System.IO.File]::WriteAllText($localUserCfg, $profileJson, (New-Object System.Text.UTF8Encoding $false))
+    Write-Host "  [OK] Saved local personalization -> $localUserCfg" -ForegroundColor Green
+}
+
 $syncScript = Join-Path $PSScriptRoot 'sync-snippets.py'
 $syncTarget = switch ($Target) { 'VSCode' { 'vscode' }; 'Antigravity' { 'antigravity' }; default { 'both' } }
 if ($DryRun) {
@@ -199,7 +228,7 @@ if ($DryRun) {
 }
 
 # --- 5. Install Bundled Middle-Earth Fonts ---
-Write-Host "`n[5/8] Installing bundled custom fonts..." -ForegroundColor Yellow
+Write-Host "`n[5/9] Installing bundled custom fonts..." -ForegroundColor Yellow
 if ($SkipFonts) {
     Write-Host "  [SKIP] -SkipFonts specified." -ForegroundColor DarkGray
 } elseif ($DryRun) {
@@ -208,8 +237,8 @@ if ($SkipFonts) {
     & (Join-Path $PSScriptRoot 'install-fonts.ps1')
 }
 
-# --- 6. Patch LaTeX Workshop PDF.js Viewer with 6 GPU Themes + 2x HiDPI + Themed Scrollbars ---
-Write-Host "`n[6/8] Patching LaTeX Workshop PDF.js viewer (doq-themes)..." -ForegroundColor Yellow
+# --- 6. Patch LaTeX Workshop PDF.js Viewer with 6 GPU Themes + Okular UX + Wacom Ink ---
+Write-Host "`n[6/9] Patching LaTeX Workshop PDF.js viewer (doq-themes + doq-ink)..." -ForegroundColor Yellow
 if ($SkipPdfThemes) {
     Write-Host "  [SKIP] -SkipPdfThemes specified." -ForegroundColor DarkGray
 } elseif ($DryRun) {
@@ -219,7 +248,7 @@ if ($SkipPdfThemes) {
 }
 
 # --- 7. Install Smart Math Helper Local Extension & Language Config Patch ---
-Write-Host "`n[7/8] Installing Smart Math Helper (`$ / `$`$ auto-close & Greek) extension..." -ForegroundColor Yellow
+Write-Host "`n[7/9] Installing Smart Math Helper (`$ / `$`$ auto-close, Greek, F11 sync & ink server)..." -ForegroundColor Yellow
 if ($SkipDollarAutoClose) {
     Write-Host "  [SKIP] -SkipDollarAutoClose specified." -ForegroundColor DarkGray
 } elseif ($DryRun) {
@@ -229,13 +258,23 @@ if ($SkipDollarAutoClose) {
 }
 
 # --- 8. Patch LaTeX Workshop Math Preview for $$...$$ Display Math ---
-Write-Host "`n[8/8] Patching LaTeX Workshop Math Preview for `$`$...`$`$ blocks..." -ForegroundColor Yellow
+Write-Host "`n[8/9] Patching LaTeX Workshop Math Preview for `$`$...`$`$ blocks..." -ForegroundColor Yellow
 if ($SkipMathPreviewPatch) {
     Write-Host "  [SKIP] -SkipMathPreviewPatch specified." -ForegroundColor DarkGray
 } elseif ($DryRun) {
     Write-Host "  [DRY-RUN] Would run: python scripts/patch-math-preview.py"
 } else {
     python (Join-Path $PSScriptRoot 'patch-math-preview.py')
+}
+
+# --- 9. Patch LaTeX Workshop Fast GPU Reload Mask ---
+Write-Host "`n[9/9] Patching LaTeX Workshop fast GPU PDF reload mask..." -ForegroundColor Yellow
+if ($SkipFastViewerPatch) {
+    Write-Host "  [SKIP] -SkipFastViewerPatch specified." -ForegroundColor DarkGray
+} elseif ($DryRun) {
+    Write-Host "  [DRY-RUN] Would run: python scripts/patch-fast-viewer.py"
+} else {
+    python (Join-Path $PSScriptRoot 'patch-fast-viewer.py')
 }
 
 Write-Host "`n=== Done! ===" -ForegroundColor Cyan

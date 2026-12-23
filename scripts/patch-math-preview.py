@@ -1,5 +1,11 @@
-"""Patch LaTeX Workshop's out/src/parse/find.js in both VS Code and Antigravity IDE
-so the Math Preview panel renders $$...$$ display math blocks just like \\[...\\].
+"""Patch LaTeX Workshop's Math Preview in both VS Code and Antigravity IDE:
+  1. out/src/parse/find.js — render $$...$$ display math blocks just like \\[...\\].
+  2. out/src/preview/hover/onref.js — strip $/$$/\\(/\\[ delimiters when MathJax
+     falls back without macros (fixes literal `$f_0 \\in E^*$` appearing in Math Preview).
+  3. out/src/parse/newcommandfinder.js — filter out MathJax-incompatible preamble
+     macros (internal `@`-macros like `\\classic@env`, `\\@hebletter`, `\\fs@title`,
+     and TeX programming macros) so one non-math helper never breaks `\\norm`, `\\abs`,
+     `\\R`, etc. in Math Preview.
 
 Usage:
     python scripts/patch-math-preview.py
@@ -108,6 +114,103 @@ def patch_file(find_js: Path, label: str) -> None:
     print(f"Patched & verified -> [{label}] {find_js}")
 
 
+ONREF_OLD = "const data = (0, utils_1.svg2DataUrl)(await lw_1.lw.preview.mathjax.typeset(texStr, { scale, color: (0, utils_1.getColor)() }));"
+ONREF_NEW = "const data = (0, utils_1.svg2DataUrl)(await lw_1.lw.preview.mathjax.typeset((0, utils_1.stripTeX)(texStr, ''), { scale, color: (0, utils_1.getColor)() }));"
+
+
+def patch_onref(onref_js: Path, label: str) -> None:
+    text = onref_js.read_text(encoding="utf-8")
+    bak = onref_js.with_suffix(".js.orig.bak")
+    if not bak.exists() and ONREF_OLD in text:
+        shutil.copy2(onref_js, bak)
+
+    if ONREF_NEW in text:
+        print(f"Already patched -> [{label}] {onref_js}")
+        return
+
+    assert ONREF_OLD in text, f"Could not find fallback typeset line in {onref_js}"
+    patched = text.replace(ONREF_OLD, ONREF_NEW, 1)
+    onref_js.write_text(patched, encoding="utf-8")
+    res = subprocess.run(["node", "-c", str(onref_js)], capture_output=True, text=True)
+    if res.returncode != 0:
+        shutil.copy2(bak, onref_js)
+        raise RuntimeError(f"Syntax check failed for {onref_js}: {res.stderr}")
+    print(f"Patched & verified -> [{label}] {onref_js}")
+
+
+NCF_MARKER = "// --- paz-patch: isMathJaxSafeMacro ---"
+
+NCF_HELPER = f"""{NCF_MARKER}
+function isMathJaxSafeMacro(macroStr) {{
+    const nameMatch = /^\\\\(?:newcommand|renewcommand|DeclareMathOperator|DeclarePairedDelimiterXPP|DeclarePairedDelimiterX|DeclarePairedDelimiter)\\s*(?:\\{{([^{{}}]+)\\}}|(\\\\[a-zA-Z@]+)(\\s*@)?)/.exec(macroStr);
+    if (nameMatch) {{
+        if (nameMatch[3]) {{
+            return false;
+        }}
+        const rawName = (nameMatch[1] || nameMatch[2] || '').trim();
+        if (!/^\\\\[a-zA-Z]+$/.test(rawName)) {{
+            return false;
+        }}
+    }}
+    if (/\\\\(?:newenvironment|renewenvironment|makeatletter|makeatother|detokenize|csname|endcsname|expandafter|ifcase|ifx|ifnum|ifdim|@ifnextchar|refstepcounter|stepcounter|newcounter|DeclareFontFamily|DeclareFontShape)\\b/.test(macroStr)) {{
+        return false;
+    }}
+    if (/##\\d/.test(macroStr)) {{
+        return false;
+    }}
+    return true;
+}}
+"""
+
+NCF_OLD = """    if (isNewCommand || isDeclarePairedDelimiter || isProvideCommand) {
+        macros.push(lw_1.lw.parser.parse.stringify(node)
+            // Change DeclareRobustCommand to newcommand
+            .replaceAll(/^\\\\DeclareRobustCommand([^a-zA-Z])/g, '\\\\newcommand$1')
+            // Change providecommand to newcommand
+            .replaceAll(/^\\\\providecommand([^a-zA-Z])/g, '\\\\newcommand$1')
+            // Remove the star as MathJax does not support #4127
+            .replaceAll(/^\\\\([a-zA-Z]+)\\*/g, '\\\\$1'));
+    }"""
+
+NCF_NEW = """    if (isNewCommand || isDeclarePairedDelimiter || isProvideCommand) {
+        const macroStr = lw_1.lw.parser.parse.stringify(node)
+            // Change DeclareRobustCommand/newrobustcmd/providerobustcmd to newcommand
+            .replaceAll(/^\\\\(?:DeclareRobustCommand|newrobustcmd|providerobustcmd)([^a-zA-Z])/g, '\\\\newcommand$1')
+            .replaceAll(/^\\\\renewrobustcmd([^a-zA-Z])/g, '\\\\renewcommand$1')
+            // Change providecommand to newcommand
+            .replaceAll(/^\\\\providecommand([^a-zA-Z])/g, '\\\\newcommand$1')
+            // Remove the star as MathJax does not support #4127
+            .replaceAll(/^\\\\([a-zA-Z]+)\\*/g, '\\\\$1');
+        if (isMathJaxSafeMacro(macroStr)) {
+            macros.push(macroStr);
+        }
+    }"""
+
+
+def patch_newcommandfinder(ncf_js: Path, label: str) -> None:
+    text = ncf_js.read_text(encoding="utf-8")
+    bak = ncf_js.with_suffix(".js.orig.bak")
+    if not bak.exists() and NCF_MARKER not in text:
+        shutil.copy2(ncf_js, bak)
+
+    if NCF_MARKER in text:
+        print(f"Already patched -> [{label}] {ncf_js}")
+        return
+
+    anchor = "function parseAst(content, node) {"
+    assert anchor in text, f"Could not find parseAst anchor in {ncf_js}"
+    assert NCF_OLD in text, f"Could not find macros.push block in {ncf_js}"
+
+    patched = text.replace(anchor, NCF_HELPER + anchor, 1)
+    patched = patched.replace(NCF_OLD, NCF_NEW, 1)
+    ncf_js.write_text(patched, encoding="utf-8")
+    res = subprocess.run(["node", "-c", str(ncf_js)], capture_output=True, text=True)
+    if res.returncode != 0:
+        shutil.copy2(bak, ncf_js)
+        raise RuntimeError(f"Syntax check failed for {ncf_js}: {res.stderr}")
+    print(f"Patched & verified -> [{label}] {ncf_js}")
+
+
 def main() -> None:
     userprofile = Path(os.environ["USERPROFILE"])
     targets = [
@@ -123,6 +226,12 @@ def main() -> None:
             if find_js.exists():
                 patch_file(find_js, f"{label} ({lw_dir.name})")
                 found += 1
+            onref_js = lw_dir / "out" / "src" / "preview" / "hover" / "onref.js"
+            if onref_js.exists():
+                patch_onref(onref_js, f"{label} ({lw_dir.name})")
+            ncf_js = lw_dir / "out" / "src" / "parse" / "newcommandfinder.js"
+            if ncf_js.exists():
+                patch_newcommandfinder(ncf_js, f"{label} ({lw_dir.name})")
     assert found > 0, "No LaTeX Workshop installations found!"
 
 

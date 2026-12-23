@@ -1,0 +1,251 @@
+/* ==========================================================================
+   doq-ink.css — GPU Canvas Ink Layers, Vertical Pen Popover, Adaptive
+   Black/White Pen & Highlighter, and Dynamic Tool/Color Custom Cursors
+   ========================================================================== */
+
+canvas.doq-ink-canvas,
+canvas.doq-ink-live {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+
+canvas.doq-ink-hl-canvas {
+  z-index: 6;
+  mix-blend-mode: multiply;
+}
+
+canvas.doq-ink-pen-canvas {
+  z-index: 7;
+}
+
+canvas.doq-ink-live {
+  z-index: 8;
+}
+
+/* Live highlighter paints at alpha=1.0 internally & blends at 0.36 via CSS -> O(1) zero-seam joints! */
+canvas.doq-ink-live.is-hl {
+  z-index: 6;
+  opacity: 0.36;
+  mix-blend-mode: multiply;
+}
+
+html[data-doq-theme="nord-dark"] canvas.doq-ink-hl-canvas,
+html[data-doq-theme="midnight-dark"] canvas.doq-ink-hl-canvas,
+html[data-doq-theme="inverted-bw"] canvas.doq-ink-hl-canvas,
+html[data-doq-theme="nord-dark"] canvas.doq-ink-live.is-hl,
+html[data-doq-theme="midnight-dark"] canvas.doq-ink-live.is-hl,
+html[data-doq-theme="inverted-bw"] canvas.doq-ink-live.is-hl {
+  mix-blend-mode: screen;
+}
+
+/* O(1) custom cursor in Paint Mode (ZERO '*' universal selector recalc!) */
+html[data-doq-ink-active="true"]:not(.doq-space-panning) #viewerContainer .pdfViewer .page {
+  cursor: var(--doq-ink-cursor, crosshair) !important;
+  touch-action: none;
+  user-select: none !important;
+}
+
+html[data-doq-ink-active="true"] .pdfViewer .page .textLayer,
+html[data-doq-ink-active="true"] .pdfViewer .page .annotationLayer {
+  pointer-events: none !important;
+  user-select: none !important;
+}
+
+/* Red dot indicator on Pen toolbar icon ONLY while autosave is pending */
+#doqPenButton.has-unsaved::after {
+  display: block !important;
+  content: "" !important;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #e03131 !important;
+  box-shadow: 0 0 0 1.5px rgba(35, 38, 46, 0.9);
+}
+
+/* Compact Vertical Toolbar-Anchored Pen Popover */
+#doqPenPopover {
+  position: absolute;
+  top: 30px;
+  right: 0;
+  z-index: 99999;
+  width: 122px;
+  padding: 8px 9px 7px;
+  border-radius: 8px;
+  background: #23262e;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  color: #e5e9f0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  user-select: none;
+  outline: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Invisible hover bridge so moving from Pen icon to popover never flickers */
+#doqPenPopover::before {
+  content: "";
+  position: absolute;
+  top: -10px;
+  left: 0;
+  right: 0;
+  height: 10px;
+}
+
+#doqPenPopover[hidden] {
+  display: none !important;
+}
+
+.doq-pen-section-label {
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8b95a7;
+  margin-top: 2px;
+}
+
+.doq-pen-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.doq-pen-colors {
+  padding: 1px 2px;
+}
+
+.doq-pen-actions {
+  margin-top: 3px;
+  padding-top: 5px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.doq-ink-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #d8dee9;
+  cursor: pointer;
+  outline: none;
+}
+
+.doq-ink-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.doq-ink-btn.active {
+  background: rgba(136, 192, 208, 0.24);
+  border-color: rgba(136, 192, 208, 0.72);
+  color: #ffffff;
+}
+
+.doq-ink-btn:focus-visible,
+.doq-ink-wbtn:focus-visible,
+.doq-ink-swatch:focus-visible {
+  outline: 2px solid #88c0d0;
+  outline-offset: 1px;
+}
+
+.doq-ink-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.doq-ink-swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.26);
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.1s ease;
+  outline: none;
+}
+
+.doq-ink-swatch:hover {
+  transform: scale(1.13);
+}
+
+.doq-ink-swatch.active {
+  border-color: #88c0d0;
+  box-shadow: 0 0 0 2px rgba(136, 192, 208, 0.45);
+}
+
+.doq-ink-c-yellow { background: #ffd43b; }
+.doq-ink-c-red    { background: #e03131; }
+.doq-ink-c-blue   { background: #1971c2; }
+.doq-ink-c-green  { background: #2f9e44; }
+.doq-ink-c-amber  { background: #f08c00; }
+.doq-ink-c-ink    { background: #1a1d23; }
+
+html[data-doq-theme="nord-dark"] .doq-ink-c-ink,
+html[data-doq-theme="midnight-dark"] .doq-ink-c-ink,
+html[data-doq-theme="inverted-bw"] .doq-ink-c-ink {
+  background: #f1f5f9;
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+.doq-ink-wbtn {
+  width: 30px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  outline: none;
+}
+
+.doq-ink-wbtn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.doq-ink-wbtn.active {
+  background: rgba(136, 192, 208, 0.24);
+  border-color: rgba(136, 192, 208, 0.7);
+}
+
+.doq-ink-dot {
+  display: block;
+  border-radius: 50%;
+  background: #e5e9f0;
+}
+
+/* 3-tier brush visual dots: Small / Medium / Large */
+.doq-ink-w-micro .doq-ink-dot  { width: 3.5px; height: 3.5px; }
+.doq-ink-w-fine .doq-ink-dot   { width: 6px;   height: 6px; }
+.doq-ink-w-medium .doq-ink-dot { width: 9px;   height: 9px; }
+
+.doq-pen-status {
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: center;
+  font-size: 9.5px;
+  font-weight: 500;
+  color: #9aa5b8;
+  line-height: 1.25;
+}
