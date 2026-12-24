@@ -9,13 +9,18 @@
   Safe & idempotent -- re-run this script anytime LaTeX Workshop updates or on a new PC.
 #>
 
+param(
+    [switch]$PatchLangOnly
+)
+
 $ErrorActionPreference = 'Stop'
 $srcDir = $PSScriptRoot
+$repoRoot = Split-Path -Parent (Split-Path -Parent $srcDir)
 $pkg = Get-Content -LiteralPath (Join-Path $srcDir 'package.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 $extFolderName = "$($pkg.publisher).$($pkg.name)-$($pkg.version)"
 
 # Ensure pdf-lib is installed locally (zero global packages)
-if (-not (Test-Path (Join-Path $srcDir 'node_modules\pdf-lib'))) {
+if (-not $PatchLangOnly -and -not (Test-Path (Join-Path $srcDir 'node_modules\pdf-lib'))) {
     $npmCmd = Get-Command 'npm.cmd' -ErrorAction SilentlyContinue
     if ($npmCmd) {
         Push-Location $srcDir
@@ -102,28 +107,32 @@ ext_json.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')),
 foreach ($r in $roots) {
     if (-not (Test-Path $r.Path)) { continue }
 
-    # 1. Remove older versions and install / update the local extension folder
-    Get-ChildItem -Path $r.Path -Directory -Filter "$($pkg.publisher).$($pkg.name)-*" -ErrorAction SilentlyContinue |
-        Where-Object { $_.Name -ne $extFolderName } |
-        Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
-    $destExt = Join-Path $r.Path $extFolderName
-    New-Item -ItemType Directory -Force -Path $destExt | Out-Null
-    Copy-Item -LiteralPath (Join-Path $srcDir 'package.json') -Destination (Join-Path $destExt 'package.json') -Force
-    Copy-Item -LiteralPath (Join-Path $srcDir 'extension.js') -Destination (Join-Path $destExt 'extension.js') -Force
-    if (Test-Path (Join-Path $srcDir 'ink-server.js')) {
-        Copy-Item -LiteralPath (Join-Path $srcDir 'ink-server.js') -Destination (Join-Path $destExt 'ink-server.js') -Force
+    if (-not $PatchLangOnly) {
+        # 1. Remove older versions and install / update the local extension folder
+        Get-ChildItem -Path $r.Path -Directory -Filter "$($pkg.publisher).$($pkg.name)-*" -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -ne $extFolderName } |
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        $destExt = Join-Path $r.Path $extFolderName
+        New-Item -ItemType Directory -Force -Path $destExt | Out-Null
+        Copy-Item -LiteralPath (Join-Path $srcDir 'package.json') -Destination (Join-Path $destExt 'package.json') -Force
+        Copy-Item -LiteralPath (Join-Path $srcDir 'extension.js') -Destination (Join-Path $destExt 'extension.js') -Force
+        if (Test-Path (Join-Path $srcDir 'ink-server.js')) {
+            Copy-Item -LiteralPath (Join-Path $srcDir 'ink-server.js') -Destination (Join-Path $destExt 'ink-server.js') -Force
+        }
+        # Save local repo root pointer so extension.js can auto-heal after LaTeX Workshop updates
+        [System.IO.File]::WriteAllText((Join-Path $destExt 'repo-root.txt'), $repoRoot, (New-Object System.Text.UTF8Encoding $false))
+        $nmSrc = Join-Path $srcDir 'node_modules'
+        $nmDest = Join-Path $destExt 'node_modules'
+        if (Test-Path $nmSrc) {
+            if (Test-Path $nmDest) { Remove-Item -Recurse -Force $nmDest }
+            Copy-Item -LiteralPath $nmSrc -Destination $nmDest -Recurse -Force
+        }
+        $extJson = Join-Path $r.Path 'extensions.json'
+        if (Test-Path $extJson) {
+            $regPy | python - $extJson "$($pkg.publisher).$($pkg.name)" $pkg.version $extFolderName $destExt
+        }
+        Write-Output "Installed $extFolderName -> [$($r.Name)] $destExt"
     }
-    $nmSrc = Join-Path $srcDir 'node_modules'
-    $nmDest = Join-Path $destExt 'node_modules'
-    if (Test-Path $nmSrc) {
-        if (Test-Path $nmDest) { Remove-Item -Recurse -Force $nmDest }
-        Copy-Item -LiteralPath $nmSrc -Destination $nmDest -Recurse -Force
-    }
-    $extJson = Join-Path $r.Path 'extensions.json'
-    if (Test-Path $extJson) {
-        $regPy | python - $extJson "$($pkg.publisher).$($pkg.name)" $pkg.version $extFolderName $destExt
-    }
-    Write-Output "Installed $extFolderName -> [$($r.Name)] $destExt"
 
     # 2. Patch LaTeX Workshop's syntax/latex-language-configuration.json
     $lwExts = Get-ChildItem -Path $r.Path -Directory -Filter 'james-yu.latex-workshop*' -ErrorAction SilentlyContinue

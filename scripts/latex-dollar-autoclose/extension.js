@@ -1,4 +1,6 @@
 const path = require('path');
+const fs = require('fs');
+const { execFile } = require('child_process');
 const vscode = require('vscode');
 const { startInkServer, saveInkFiles } = require('./ink-server');
 
@@ -468,7 +470,74 @@ function activate(context) {
     },
   });
 
+  // --------------------------------------------------------------------------
+  // Part 5: Auto-Heal Guard when LaTeX Workshop Auto-Updates to a New Version
+  // --------------------------------------------------------------------------
+  setTimeout(() => {
+    void checkAndAutoHealLatexWorkshop(context.extensionPath);
+  }, 1500);
+
   context.subscriptions.push(docDisposable, selDisposable, greekProvider, enterFsCompact, exitFsCompact, inkBridge);
+}
+
+function runCmdAsync(cmd, args, cwd) {
+  return new Promise((resolve) => {
+    execFile(cmd, args, { cwd, windowsHide: true, timeout: 25000 }, (err) => {
+      resolve(!err);
+    });
+  });
+}
+
+async function checkAndAutoHealLatexWorkshop(extPath) {
+  try {
+    const lw = vscode.extensions.getExtension('james-yu.latex-workshop');
+    if (!lw || !lw.extensionPath) return;
+    const lwPath = lw.extensionPath;
+    const lwVer = lw.packageJSON?.version || 'new';
+
+    const vhPath = path.join(lwPath, 'viewer', 'viewer.html');
+    const dtPath = path.join(lwPath, 'viewer', 'doq-themes.js');
+    const vmPath = path.join(lwPath, 'viewer', 'viewer.mjs');
+    const fjPath = path.join(lwPath, 'out', 'src', 'parse', 'find.js');
+
+    const needsHeal =
+      !fs.existsSync(dtPath) ||
+      (fs.existsSync(vhPath) && !fs.readFileSync(vhPath, 'utf8').includes('doq-themes')) ||
+      (fs.existsSync(vmPath) && !fs.readFileSync(vmPath, 'utf8').includes('okular-64-page-cache')) ||
+      (fs.existsSync(fjPath) && !fs.readFileSync(fjPath, 'utf8').includes('findDoubleDollarMath'));
+
+    if (!needsHeal) return;
+
+    const repoPtr = path.join(extPath, 'repo-root.txt');
+    if (!fs.existsSync(repoPtr)) return;
+    const repoRoot = fs.readFileSync(repoPtr, 'utf8').trim();
+    if (!repoRoot || !fs.existsSync(path.join(repoRoot, 'scripts', 'pdf-themes', 'install-pdf-themes.ps1'))) {
+      return;
+    }
+
+    const ok1 = await runCmdAsync(
+      'powershell.exe',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(repoRoot, 'scripts', 'pdf-themes', 'install-pdf-themes.ps1')],
+      repoRoot
+    );
+    const ok2 = await runCmdAsync(
+      'powershell.exe',
+      ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(repoRoot, 'scripts', 'latex-dollar-autoclose', 'install-dollar-autoclose.ps1'), '-PatchLangOnly'],
+      repoRoot
+    );
+    const ok3 = await runCmdAsync('python', [path.join(repoRoot, 'scripts', 'patch-math-preview.py')], repoRoot);
+    const ok4 = await runCmdAsync('python', [path.join(repoRoot, 'scripts', 'patch-fast-viewer.py')], repoRoot);
+
+    if (ok1 && ok2 && ok3 && ok4) {
+      const choice = await vscode.window.showInformationMessage(
+        `LaTeX Workshop updated to v${lwVer} — PDF themes, 64-page cache, ink & $$ preview were automatically re-applied.`,
+        'Reload Window'
+      );
+      if (choice === 'Reload Window') {
+        await vscode.commands.executeCommand('workbench.action.reloadWindow');
+      }
+    }
+  } catch (_) { /* silent background guard */ }
 }
 
 function deactivate() {}
