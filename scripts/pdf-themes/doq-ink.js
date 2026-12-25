@@ -331,33 +331,86 @@ function shouldShowReticleAtTarget(target) {
   return Boolean(drawingState || target.closest('.pdfViewer .page'));
 }
 
-function positionCursorReticle(clientX, clientY, target) {
-  lastPointerPos = { x: clientX, y: clientY };
-  if (!shouldShowReticleAtTarget(target)) {
+let lastAppliedCssCursor = '';
+let pendingReticleX = 0;
+let pendingReticleY = 0;
+let pendingReticleTarget = null;
+let reticleRafId = 0;
+
+function flushCursorReticleFrame() {
+  reticleRafId = 0;
+  // During active strokes, keep reticle locked at pointer coordinates with ZERO DOM traversal!
+  if (drawingState) {
+    const el = ensureCursorReticle();
+    if (!el) return;
+    const tool = getEffectiveDisplayTool();
+    if (tool === 'pen' && lastPointerType !== 'pen') {
+      el.style.display = 'none';
+      return;
+    }
+    el.style.transform = `translate3d(${pendingReticleX}px, ${pendingReticleY}px, 0)`;
+    if (el.style.display !== 'block') {
+      renderCursorReticleGraphics();
+      el.style.display = 'block';
+    }
+    return;
+  }
+  if (!shouldShowReticleAtTarget(pendingReticleTarget)) {
     hideCursorReticle();
     return;
   }
   renderCursorReticleGraphics();
   const el = ensureCursorReticle();
   if (!el) return;
-  el.style.transform = `translate3d(${clientX}px, ${clientY}px, 0)`;
-  el.style.display = 'block';
+  el.style.transform = `translate3d(${pendingReticleX}px, ${pendingReticleY}px, 0)`;
+  if (el.style.display !== 'block') {
+    el.style.display = 'block';
+  }
+}
+
+function positionCursorReticle(clientX, clientY, target) {
+  lastPointerPos = { x: clientX, y: clientY };
+  pendingReticleX = clientX;
+  pendingReticleY = clientY;
+  pendingReticleTarget = target;
+  if (!reticleRafId) {
+    reticleRafId = requestAnimationFrame(flushCursorReticleFrame);
+  }
 }
 
 function refreshReticleVisibilityNow() {
+  if (drawingState) {
+    // Avoid elementFromPoint() forced reflow mid-stroke
+    if (lastPointerPos) {
+      pendingReticleX = lastPointerPos.x;
+      pendingReticleY = lastPointerPos.y;
+      if (!reticleRafId) {
+        reticleRafId = requestAnimationFrame(flushCursorReticleFrame);
+      }
+    }
+    return;
+  }
   if (!lastPointerPos) {
     hideCursorReticle();
     return;
   }
   const elAt = document.elementFromPoint(lastPointerPos.x, lastPointerPos.y);
-  positionCursorReticle(lastPointerPos.x, lastPointerPos.y, elAt);
+  pendingReticleX = lastPointerPos.x;
+  pendingReticleY = lastPointerPos.y;
+  pendingReticleTarget = elAt;
+  if (!reticleRafId) {
+    reticleRafId = requestAnimationFrame(flushCursorReticleFrame);
+  }
 }
 
 function updateInkCursor() {
   const root = document.documentElement;
   const isTempEraser = Boolean(tempEraserState && tempEraserState.active);
   if (!inkModeActive && !isTempEraser) {
-    root.style.removeProperty('--doq-ink-cursor');
+    if (lastAppliedCssCursor !== '') {
+      root.style.removeProperty('--doq-ink-cursor');
+      lastAppliedCssCursor = '';
+    }
     hideCursorReticle();
     return;
   }
@@ -409,7 +462,10 @@ function updateInkCursor() {
     }
   }
 
-  root.style.setProperty('--doq-ink-cursor', cssVal);
+  if (cssVal !== lastAppliedCssCursor) {
+    root.style.setProperty('--doq-ink-cursor', cssVal);
+    lastAppliedCssCursor = cssVal;
+  }
   renderCursorReticleGraphics();
   refreshReticleVisibilityNow();
 }
@@ -1054,9 +1110,9 @@ function attachDrawingListeners() {
     const events = (typeof e.getCoalescedEvents === 'function') ? e.getCoalescedEvents() : null;
     const samples = (events && events.length > 0) ? events : [e];
 
-    const minDistPx = st.isStylus ? 0.45 : 0.8;
-    const minAlpha = st.isStylus ? 0.72 : 0.48;
-    const maxAlpha = st.isStylus ? 0.94 : 0.88;
+    const minDistPx = st.isStylus ? 0.35 : 0.75;
+    const minAlpha = st.isStylus ? 0.84 : 0.55;
+    const maxAlpha = st.isStylus ? 0.98 : 0.90;
     const pts = st.stroke.points;
 
     ctx.beginPath();
@@ -1069,7 +1125,7 @@ function attachDrawingListeners() {
       const dist = Math.hypot(rawX - st.lastRawX, rawY - st.lastRawY);
       if (dist < minDistPx) continue;
 
-      const speedNorm = Math.min(1, dist / 12);
+      const speedNorm = Math.min(1, dist / (st.isStylus ? 8 : 12));
       const alpha = minAlpha + (maxAlpha - minAlpha) * speedNorm;
       const sx = st.lastSmoothX + (rawX - st.lastSmoothX) * alpha;
       const sy = st.lastSmoothY + (rawY - st.lastSmoothY) * alpha;
