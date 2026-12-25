@@ -45,9 +45,15 @@ const BRUSH_PRESETS = [
 let inkModeActive = false;
 let currentTool = 'pen'; // 'pen' | 'highlighter' | 'eraser'
 let lastDrawTool = 'pen';
-let penColorId = 'red';
+let penColorId = 'ink'; // Default pen color: Adaptive Black (exports crisp black)
 let hlColorId = 'yellow';
 let activeBrushIdx = 1; // 0=Small, 1=Medium, 2=Large
+
+let tempEraserState = null; // { source: 'key'|'stylus', prevInkActive, prevTool, keyDownTs, didErase }
+let lastPointerType = 'mouse';
+let lastPointerPos = null; // { x, y }
+let cursorReticleEl = null;
+let cursorReticleKey = '';
 
 let hasUnsavedChanges = false;
 let popoverOpen = false;
@@ -91,7 +97,7 @@ function isDarkThemeActive() {
 }
 
 function getColorInfo(id) {
-  return INK_COLORS.find((c) => c.id === id) || INK_COLORS[1];
+  return INK_COLORS.find((c) => c.id === id) || INK_COLORS[INK_COLORS.length - 1];
 }
 
 function getEffectiveDisplayHex(colorInfo) {
@@ -191,82 +197,221 @@ function createSvgIcon(paths) {
 }
 
 /* ==========================================================================
-   Cached Instant Dynamic Custom SVG Cursors
-   - Pen: crisp colored dot sized to active brush
-   - Highlighter: colored vertical bar sized to active brush
-   - Eraser: dashed hollow circle cursor (preserved from Partial Eraser style!)
+   Bulletproof Dual-Layer Dynamic Cursors (Zero Disappearing on Windows DPI & Stylus!)
+   Layer 1: Offscreen-<canvas> PNG data-URI cursors (<= 32x32 px) — avoids
+            Windows/Chromium Skia SVG stroke-dasharray & >32px DPI drop bugs.
+   Layer 2: 0-ms GPU-composited floating SVG reticle (#doqInkCursorReticle) —
+            renders true-to-scale Eraser hollow dashed circle (20/32/48 px) and
+            Highlighter chisel bar (and stylus Pen tip dot) across both mouse
+            and Windows Ink stylus hover/dragging!
    ========================================================================== */
+function getEffectiveDisplayTool() {
+  if (tempEraserState && tempEraserState.active) return 'eraser';
+  return currentTool;
+}
+
+function buildPngCursor(drawFn, size, hotX, hotY) {
+  try {
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    if (!ctx) return 'crosshair';
+    drawFn(ctx, size);
+    const pngUrl = c.toDataURL('image/png');
+    return `url("${pngUrl}") ${hotX} ${hotY}, crosshair`;
+  } catch (_) {
+    return 'crosshair';
+  }
+}
+
+function ensureCursorReticle() {
+  if (cursorReticleEl && cursorReticleEl.isConnected) return cursorReticleEl;
+  if (!document.body) return null;
+  const el = document.createElement('div');
+  el.id = 'doqInkCursorReticle';
+  el.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(el);
+  cursorReticleEl = el;
+  return el;
+}
+
+function hideCursorReticle() {
+  if (cursorReticleEl) {
+    cursorReticleEl.style.display = 'none';
+  }
+}
+
+function renderCursorReticleGraphics() {
+  const el = ensureCursorReticle();
+  if (!el) return;
+  const tool = getEffectiveDisplayTool();
+  const dark = isDarkThemeActive();
+  const preset = activePreset();
+
+  if (tool === 'eraser') {
+    const r = preset.eraserRadiusPx;
+    const key = `eraser|${r}|${dark}`;
+    if (cursorReticleKey === key) return;
+    cursorReticleKey = key;
+    const box = r * 2 + 8;
+    const c = box / 2;
+    const outerStroke = dark ? 'rgba(0,0,0,0.82)' : 'rgba(255,255,255,0.9)';
+    const innerStroke = dark ? '#F1F5F9' : '#111111';
+    el.style.width = `${box}px`;
+    el.style.height = `${box}px`;
+    el.style.marginLeft = `${-c}px`;
+    el.style.marginTop = `${-c}px`;
+    el.innerHTML =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${box}" height="${box}" viewBox="0 0 ${box} ${box}">` +
+      `<circle cx="${c}" cy="${c}" r="${(r + 0.9).toFixed(1)}" fill="none" stroke="${outerStroke}" stroke-width="2.2"/>` +
+      `<circle cx="${c}" cy="${c}" r="${r.toFixed(1)}" fill="none" stroke="${innerStroke}" stroke-width="1.6" stroke-dasharray="4 2.5"/>` +
+      `<circle cx="${c}" cy="${c}" r="1.4" fill="${innerStroke}" stroke="${outerStroke}" stroke-width="0.7"/>` +
+      `</svg>`;
+  } else if (tool === 'highlighter') {
+    const colHex = getEffectiveDisplayHex(getColorInfo(hlColorId));
+    const key = `hl|${colHex}|${activeBrushIdx}|${dark}`;
+    if (cursorReticleKey === key) return;
+    cursorReticleKey = key;
+    const barW = activeBrushIdx === 0 ? 5.5 : activeBrushIdx === 1 ? 7.5 : 10;
+    const barH = activeBrushIdx === 0 ? 16 : activeBrushIdx === 1 ? 24 : 36;
+    const boxW = Math.ceil(barW + 10);
+    const boxH = Math.ceil(barH + 10);
+    const x = (boxW - barW) / 2;
+    const y = (boxH - barH) / 2;
+    const outline = dark ? 'rgba(255,255,255,0.85)' : 'rgba(17,17,17,0.75)';
+    el.style.width = `${boxW}px`;
+    el.style.height = `${boxH}px`;
+    el.style.marginLeft = `${-boxW / 2}px`;
+    el.style.marginTop = `${-boxH / 2}px`;
+    el.innerHTML =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${boxW}" height="${boxH}" viewBox="0 0 ${boxW} ${boxH}">` +
+      `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${barH}" rx="2" fill="${colHex}" fill-opacity="0.72" stroke="${outline}" stroke-width="1.2"/>` +
+      `</svg>`;
+  } else {
+    const colHex = getEffectiveDisplayHex(getColorInfo(penColorId));
+    const key = `pen|${colHex}|${activeBrushIdx}|${dark}`;
+    if (cursorReticleKey === key) return;
+    cursorReticleKey = key;
+    const diam = activeBrushIdx === 0 ? 5 : activeBrushIdx === 1 ? 7.2 : 10;
+    const box = 20;
+    const c = box / 2;
+    const r = diam / 2;
+    const ring = dark ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.92)';
+    el.style.width = `${box}px`;
+    el.style.height = `${box}px`;
+    el.style.marginLeft = `${-c}px`;
+    el.style.marginTop = `${-c}px`;
+    el.innerHTML =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${box}" height="${box}" viewBox="0 0 ${box} ${box}">` +
+      `<circle cx="${c}" cy="${c}" r="${(r + 1.2).toFixed(1)}" fill="${ring}"/>` +
+      `<circle cx="${c}" cy="${c}" r="${r.toFixed(1)}" fill="${colHex}"/>` +
+      `</svg>`;
+  }
+}
+
+function shouldShowReticleAtTarget(target) {
+  const isTempEraser = Boolean(tempEraserState && tempEraserState.active);
+  if (!inkModeActive && !isTempEraser) return false;
+  const docEl = document.documentElement;
+  if (
+    docEl.getAttribute('data-doq-space-pan') === 'true' ||
+    docEl.classList.contains('doq-space-panning') ||
+    docEl.classList.contains('doq-hand-grabbing') ||
+    docEl.classList.contains('doq-middle-zooming')
+  ) {
+    return false;
+  }
+  const tool = getEffectiveDisplayTool();
+  // Always show true-to-scale GPU reticle for Eraser & Highlighter (mouse + stylus!),
+  // and also for Pen whenever stylus is active (Windows Ink hides CSS cursors).
+  if (tool === 'pen' && lastPointerType !== 'pen') return false;
+  if (!target || typeof target.closest !== 'function') return Boolean(drawingState);
+  if (isInteractiveUi(target)) return false;
+  return Boolean(drawingState || target.closest('.pdfViewer .page'));
+}
+
+function positionCursorReticle(clientX, clientY, target) {
+  lastPointerPos = { x: clientX, y: clientY };
+  if (!shouldShowReticleAtTarget(target)) {
+    hideCursorReticle();
+    return;
+  }
+  renderCursorReticleGraphics();
+  const el = ensureCursorReticle();
+  if (!el) return;
+  el.style.transform = `translate3d(${clientX}px, ${clientY}px, 0)`;
+  el.style.display = 'block';
+}
+
+function refreshReticleVisibilityNow() {
+  if (!lastPointerPos) {
+    hideCursorReticle();
+    return;
+  }
+  const elAt = document.elementFromPoint(lastPointerPos.x, lastPointerPos.y);
+  positionCursorReticle(lastPointerPos.x, lastPointerPos.y, elAt);
+}
+
 function updateInkCursor() {
   const root = document.documentElement;
-  if (!inkModeActive) {
+  const isTempEraser = Boolean(tempEraserState && tempEraserState.active);
+  if (!inkModeActive && !isTempEraser) {
     root.style.removeProperty('--doq-ink-cursor');
+    hideCursorReticle();
     return;
   }
 
+  const tool = getEffectiveDisplayTool();
   const dark = isDarkThemeActive();
-  const preset = activePreset();
   let cacheKey = '';
   let cssVal = '';
 
-  if (currentTool === 'eraser') {
-    const r = preset.eraserRadiusPx;
-    cacheKey = `eraser|${r}`;
+  if (tool === 'eraser' || tool === 'highlighter') {
+    // Crisp minimal 12x12 center-pip PNG cursor (strictly <= 32px so Windows DPI never
+    // drops it) paired with the true-to-scale GPU #doqInkCursorReticle -> zero ghosting!
+    cacheKey = `pip|${dark}`;
     cssVal = cursorCache.get(cacheKey);
     if (!cssVal) {
-      const box = Math.min(80, Math.max(24, r * 2 + 6));
-      const c = box / 2;
-      const drawR = Math.min(r, c - 2);
-      const hot = Math.round(c);
-      const svgStr =
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${box}" height="${box}" viewBox="0 0 ${box} ${box}">` +
-        `<circle cx="${c}" cy="${c}" r="${(drawR + 0.9).toFixed(1)}" fill="none" stroke="rgba(255,255,255,0.72)" stroke-width="1"/>` +
-        `<circle cx="${c}" cy="${c}" r="${drawR.toFixed(1)}" fill="none" stroke="#111111" stroke-width="1.6" stroke-dasharray="3 2"/>` +
-        `</svg>`;
-      cssVal = `url("data:image/svg+xml,${encodeURIComponent(svgStr)}") ${hot} ${hot}, crosshair`;
-      cursorCache.set(cacheKey, cssVal);
-    }
-  } else if (currentTool === 'highlighter') {
-    const colHex = getEffectiveDisplayHex(getColorInfo(hlColorId));
-    cacheKey = `hl|${colHex}|${activeBrushIdx}|${dark}`;
-    cssVal = cursorCache.get(cacheKey);
-    if (!cssVal) {
-      const barW = activeBrushIdx === 0 ? 5 : activeBrushIdx === 1 ? 6.5 : 8.5;
-      const barH = activeBrushIdx === 0 ? 16 : activeBrushIdx === 1 ? 23 : 33;
-      const boxW = 24;
-      const boxH = Math.max(24, barH + 6);
-      const x = (boxW - barW) / 2;
-      const y = (boxH - barH) / 2;
-      const hotX = Math.round(boxW / 2);
-      const hotY = Math.round(boxH / 2);
-      const outline = dark ? 'rgba(255,255,255,0.48)' : 'rgba(0,0,0,0.42)';
-      const svgStr =
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${boxW}" height="${boxH}" viewBox="0 0 ${boxW} ${boxH}">` +
-        `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${barH}" rx="2" fill="${colHex}" fill-opacity="0.82" stroke="${outline}" stroke-width="0.9"/>` +
-        `</svg>`;
-      cssVal = `url("data:image/svg+xml,${encodeURIComponent(svgStr)}") ${hotX} ${hotY}, crosshair`;
+      cssVal = buildPngCursor((ctx, size) => {
+        const c = size / 2;
+        ctx.beginPath();
+        ctx.arc(c, c, 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = dark ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.92)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(c, c, 1.3, 0, Math.PI * 2);
+        ctx.fillStyle = dark ? '#F1F5F9' : '#111111';
+        ctx.fill();
+      }, 12, 6, 6);
       cursorCache.set(cacheKey, cssVal);
     }
   } else {
     const colHex = getEffectiveDisplayHex(getColorInfo(penColorId));
-    cacheKey = `pen|${colHex}|${activeBrushIdx}|${dark}`;
+    cacheKey = `pen-png|${colHex}|${activeBrushIdx}|${dark}`;
     cssVal = cursorCache.get(cacheKey);
     if (!cssVal) {
-      const diam = activeBrushIdx === 0 ? 4.5 : activeBrushIdx === 1 ? 6.8 : 9.6;
-      const box = 20;
-      const c = box / 2;
+      const diam = activeBrushIdx === 0 ? 4.8 : activeBrushIdx === 1 ? 7.0 : 9.8;
+      const size = 20;
+      const c = size / 2;
       const r = diam / 2;
-      const ring = dark ? 'rgba(0,0,0,0.68)' : 'rgba(255,255,255,0.88)';
-      const svgStr =
-        `<svg xmlns="http://www.w3.org/2000/svg" width="${box}" height="${box}" viewBox="0 0 ${box} ${box}">` +
-        `<circle cx="${c}" cy="${c}" r="${(r + 1.0).toFixed(1)}" fill="${ring}"/>` +
-        `<circle cx="${c}" cy="${c}" r="${r.toFixed(1)}" fill="${colHex}"/>` +
-        `</svg>`;
-      cssVal = `url("data:image/svg+xml,${encodeURIComponent(svgStr)}") ${c} ${c}, crosshair`;
+      cssVal = buildPngCursor((ctx) => {
+        ctx.beginPath();
+        ctx.arc(c, c, r + 1.2, 0, Math.PI * 2);
+        ctx.fillStyle = dark ? 'rgba(0,0,0,0.78)' : 'rgba(255,255,255,0.92)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(c, c, r, 0, Math.PI * 2);
+        ctx.fillStyle = colHex;
+        ctx.fill();
+      }, size, c, c);
       cursorCache.set(cacheKey, cssVal);
     }
   }
 
   root.style.setProperty('--doq-ink-cursor', cssVal);
+  renderCursorReticleGraphics();
+  refreshReticleVisibilityNow();
 }
 
 /* ==========================================================================
@@ -702,13 +847,42 @@ function attachDrawingListeners() {
   document.addEventListener('dragstart', blockNativeInInk, { capture: true });
   document.addEventListener('selectstart', blockNativeInInk, { capture: true });
 
+  // Live GPU reticle + Stylus Button 1 (tail/barrel eraser) hover tracker
+  window.addEventListener('pointermove', (e) => {
+    lastPointerType = e.pointerType || 'mouse';
+    if (e.pointerType === 'pen') {
+      const stylusEraserHeld = Boolean((e.buttons & 32) !== 0);
+      if (stylusEraserHeld && (!tempEraserState || !tempEraserState.active)) {
+        beginTempEraser('stylus');
+      } else if (!stylusEraserHeld && tempEraserState && tempEraserState.active && tempEraserState.source === 'stylus' && !drawingState) {
+        endTempEraser('stylus');
+      }
+    }
+    positionCursorReticle(e.clientX, e.clientY, e.target);
+  }, { capture: true, passive: true });
+
+  document.addEventListener('pointerleave', () => hideCursorReticle(), { passive: true });
+  window.addEventListener('blur', () => {
+    hideCursorReticle();
+    if (tempEraserState && tempEraserState.active) {
+      endTempEraser(tempEraserState.source, true);
+    }
+  });
+
   container.addEventListener('pointerdown', (e) => {
-    // Spacebar hold temporarily pans — never draw while Spacebar is held!
+    lastPointerType = e.pointerType || 'mouse';
+    // Spacebar hold or middle/stylus-2 zoom temporarily overrides ink — never draw!
     if (document.documentElement.getAttribute('data-doq-space-pan') === 'true') return;
+    if (document.documentElement.classList.contains('doq-middle-zooming')) return;
 
     const isStylus = e.pointerType === 'pen';
-    if (!inkModeActive && !isStylus) return;
-    if (e.button !== 0 && !isStylus) return;
+    // Stylus Button 2 (middle click button===1, or Huion factory right-click button===2 on pen) -> zoom handled in doq-themes.js!
+    if (e.button === 1 || (isStylus && e.button === 2)) return;
+
+    const isTempEraser = Boolean(tempEraserState && tempEraserState.active);
+    const isNativeStylusEraser = isStylus && ((e.buttons & 32) !== 0 || e.button === 5);
+    if (!inkModeActive && !isStylus && !isTempEraser) return;
+    if (e.button !== 0 && !isStylus && !isTempEraser) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     const pageDiv = e.target?.closest?.('.pdfViewer .page');
@@ -717,7 +891,9 @@ function attachDrawingListeners() {
     if (!pageNum) return;
 
     if (popoverOpen) closePenPopoverAndFocusDoc();
-    if (isStylus && !inkModeActive) {
+    if (isNativeStylusEraser && (!tempEraserState || !tempEraserState.active)) {
+      beginTempEraser('stylus');
+    } else if (isStylus && !inkModeActive && !isTempEraser) {
       enterInkMode(currentTool, false, false);
     }
 
@@ -732,9 +908,10 @@ function attachDrawingListeners() {
     const nx = Number(((px / pageW) * 1000).toFixed(2));
     const ny = Number(((py / pageH) * 1000).toFixed(2));
 
-    const effectiveTool = (e.buttons === 32 || e.button === 5) ? 'eraser' : currentTool;
+    const effectiveTool = (isNativeStylusEraser || (tempEraserState && tempEraserState.active)) ? 'eraser' : currentTool;
 
     if (effectiveTool === 'eraser') {
+      if (tempEraserState && tempEraserState.active) tempEraserState.didErase = true;
       const beforeSnap = cloneStrokesArray(strokesByPage[pageNum]);
       const didErase = eraseAtPoint(pageNum, nx, ny, pageW, pageH);
       drawingState = {
@@ -748,6 +925,7 @@ function attachDrawingListeners() {
         beforeSnap,
         erasedAny: didErase,
       };
+      positionCursorReticle(e.clientX, e.clientY, pageDiv);
       try { pageDiv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
       return;
     }
@@ -934,6 +1112,9 @@ function attachDrawingListeners() {
       if (st.erasedAny) {
         undoStack.push({ kind: 'snapshot', page: st.pageNum, prev: st.beforeSnap });
         if (undoStack.length > 100) undoStack.shift();
+      }
+      if (tempEraserState && tempEraserState.active && tempEraserState.source === 'stylus' && (e.buttons & 32) === 0) {
+        endTempEraser('stylus');
       }
       return;
     }
@@ -1454,6 +1635,52 @@ function mountPenToolbarUI() {
   updatePenPopoverUI();
 }
 
+function beginTempEraser(source) {
+  if (tempEraserState && tempEraserState.active) return;
+  tempEraserState = {
+    active: true,
+    source,
+    prevInkActive: inkModeActive,
+    prevTool: currentTool,
+    keyDownTs: performance.now(),
+    didErase: false,
+  };
+  document.documentElement.setAttribute('data-doq-ink-active', 'true');
+  document.documentElement.setAttribute('data-doq-ink-tool', 'eraser');
+  document.documentElement.setAttribute('data-doq-temp-eraser', 'true');
+  updateInkCursor();
+}
+
+function endTempEraser(source, forceRestore = false) {
+  if (!tempEraserState || !tempEraserState.active) return;
+  if (!forceRestore && tempEraserState.source !== source) return;
+  const st = tempEraserState;
+  tempEraserState = null;
+  document.documentElement.removeAttribute('data-doq-temp-eraser');
+
+  const heldMs = performance.now() - st.keyDownTs;
+  const wasTapKey = !forceRestore && source === 'key' && !st.didErase && heldMs < 240;
+
+  if (wasTapKey) {
+    // Quick keyboard tap on 'E' -> normal Eraser tool toggle + open brush menu
+    handleToolHotkey('eraser');
+    return;
+  }
+
+  // Hold-to-erase (Stylus Button 1 / held 'E') -> snap right back to previous tool!
+  if (st.prevInkActive) {
+    inkModeActive = true;
+    currentTool = st.prevTool;
+    document.documentElement.setAttribute('data-doq-ink-active', 'true');
+    document.documentElement.setAttribute('data-doq-ink-tool', currentTool);
+  } else {
+    inkModeActive = false;
+    document.documentElement.setAttribute('data-doq-ink-active', 'false');
+    document.documentElement.removeAttribute('data-doq-ink-tool');
+  }
+  updatePenPopoverUI();
+}
+
 function handleToolHotkey(tool) {
   if (!inkModeActive) {
     enterInkMode(tool, true, true);
@@ -1475,7 +1702,16 @@ function initInkModule() {
   document.addEventListener('doq:pen-hotkey', () => handleToolHotkey('pen'));
   document.addEventListener('doq:highlighter-hotkey', () => handleToolHotkey('highlighter'));
   document.addEventListener('doq:eraser-hotkey', () => handleToolHotkey('eraser'));
-  document.addEventListener('doq:exit-ink', () => exitInkMode());
+  document.addEventListener('doq:eraser-key-down', () => beginTempEraser('key'));
+  document.addEventListener('doq:eraser-key-up', () => endTempEraser('key'));
+  document.addEventListener('doq:cursor-refresh', () => refreshReticleVisibilityNow());
+  document.addEventListener('doq:exit-ink', () => {
+    if (tempEraserState && tempEraserState.active) {
+      tempEraserState = null;
+      document.documentElement.removeAttribute('data-doq-temp-eraser');
+    }
+    exitInkMode();
+  });
   document.addEventListener('doq:save-ink', () => saveInkToDisk(true));
   document.addEventListener('doq:theme-changed', () => {
     updateInkCursor();

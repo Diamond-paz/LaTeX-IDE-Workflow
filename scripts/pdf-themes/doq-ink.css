@@ -42,11 +42,30 @@ html[data-doq-theme="inverted-bw"] canvas.doq-ink-live.is-hl {
   mix-blend-mode: screen;
 }
 
-/* O(1) custom cursor in Paint Mode (ZERO '*' universal selector recalc!) */
-html[data-doq-ink-active="true"]:not(.doq-space-panning) #viewerContainer .pdfViewer .page {
+/* O(1) custom cursor in Paint Mode (overrides .grab-to-pan-grab cleanly!) */
+html[data-doq-ink-active="true"]:not(.doq-space-panning):not(.doq-middle-zooming) #viewerContainer .pdfViewer .page,
+html[data-doq-ink-active="true"]:not(.doq-space-panning):not(.doq-middle-zooming) #viewerContainer .pdfViewer .page .canvasWrapper,
+html[data-doq-ink-active="true"]:not(.doq-space-panning):not(.doq-middle-zooming) #viewerContainer .pdfViewer .page canvas {
   cursor: var(--doq-ink-cursor, crosshair) !important;
   touch-action: none;
   user-select: none !important;
+}
+
+/* 0-ms GPU-composited visual cursor reticle (always visible for Eraser, Highlighter & Stylus!) */
+#doqInkCursorReticle {
+  position: fixed;
+  top: 0;
+  left: 0;
+  display: none;
+  pointer-events: none;
+  z-index: 99999;
+  will-change: transform;
+  contain: layout style;
+}
+
+#doqInkCursorReticle svg {
+  display: block;
+  overflow: visible;
 }
 
 html[data-doq-ink-active="true"] .pdfViewer .page .textLayer,

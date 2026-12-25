@@ -1226,6 +1226,7 @@ function mountOkularUX() {
     // Set attributes synchronously on keydown frame 0 so ink/select NEVER steal drags!
     document.documentElement.setAttribute('data-doq-space-pan', 'true');
     document.documentElement.classList.add('doq-space-panning');
+    document.dispatchEvent(new CustomEvent('doq:cursor-refresh'));
   }
 
   function releaseSpacePanImmediate(performTapScroll = false) {
@@ -1236,6 +1237,7 @@ function mountOkularUX() {
     spacePanned = false;
     document.documentElement.removeAttribute('data-doq-space-pan');
     document.documentElement.classList.remove('doq-space-panning');
+    document.dispatchEvent(new CustomEvent('doq:cursor-refresh'));
     if (wasTap) {
       const dist = Math.round(container.clientHeight * 0.42);
       smoothScrollBy(0, shiftHeld ? -dist : dist, 26);
@@ -1247,6 +1249,10 @@ function mountOkularUX() {
       e.preventDefault();
       e.stopImmediatePropagation();
       releaseSpacePanImmediate(true);
+      return;
+    }
+    if (e.key && e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      document.dispatchEvent(new CustomEvent('doq:eraser-key-up'));
     }
   }, { capture: true });
 
@@ -1323,7 +1329,9 @@ function mountOkularUX() {
     if (keyLower === 'e' && !e.shiftKey) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      document.dispatchEvent(new CustomEvent('doq:eraser-hotkey'));
+      if (!e.repeat) {
+        document.dispatchEvent(new CustomEvent('doq:eraser-key-down'));
+      }
       return;
     }
     if (keyLower === 'h' && !e.shiftKey) {
@@ -1506,26 +1514,35 @@ function mountOkularUX() {
     endHandPan();
   }
 
-  // Active Middle-Zoom state
+  // Active Middle-Zoom state (unified PointerEvent: physical middle mouse button + Stylus Button 2!)
   let midActive = false;
   let midDragged = false;
+  let midPointerId = -1;
+  let midButtonMask = 4;
+  let midSuppressContextMenuUntil = 0;
   let midOrigin = [0, 0];
   let midLastY = 0;
 
   function endMiddleZoom() {
     if (!midActive) return;
+    const pid = midPointerId;
     midActive = false;
     midDragged = false;
+    midPointerId = -1;
     unusedZoomFactor = 1.0;
+    try { if (pid !== -1) container.releasePointerCapture(pid); } catch (_) { /* ignore */ }
     document.documentElement.classList.remove('doq-middle-zooming');
-    window.removeEventListener('mousemove', onMiddleMove, true);
-    window.removeEventListener('mouseup', onMiddleUp, true);
+    document.dispatchEvent(new CustomEvent('doq:cursor-refresh'));
+    window.removeEventListener('pointermove', onMiddleMove, true);
+    window.removeEventListener('pointerup', onMiddleUp, true);
+    window.removeEventListener('pointercancel', endMiddleZoom, true);
     window.removeEventListener('blur', endMiddleZoom);
   }
 
   function onMiddleMove(e) {
     if (!midActive) return;
-    if ((e.buttons & 4) === 0) {
+    if (midPointerId !== -1 && e.pointerId !== midPointerId) return;
+    if ((e.buttons & midButtonMask) === 0) {
       endMiddleZoom();
       return;
     }
@@ -1533,6 +1550,7 @@ function mountOkularUX() {
       if (Math.hypot(e.clientX - midOrigin[0], e.clientY - midOrigin[1]) < 4) return;
       midDragged = true;
       document.documentElement.classList.add('doq-middle-zooming');
+      document.dispatchEvent(new CustomEvent('doq:cursor-refresh'));
     }
     e.preventDefault();
     e.stopPropagation();
@@ -1545,16 +1563,57 @@ function mountOkularUX() {
   }
 
   function onMiddleUp(e) {
+    if (!midActive) return;
+    if (midPointerId !== -1 && e.pointerId !== midPointerId) return;
+    if (midButtonMask === 2) {
+      midSuppressContextMenuUntil = performance.now() + 350;
+    }
     e.preventDefault();
     e.stopPropagation();
     endMiddleZoom();
   }
+
+  function startMiddleZoom(e, buttonMask) {
+    stopKineticCoast();
+    stopSmoothScroll();
+    e.preventDefault();
+    e.stopPropagation();
+    midActive = true;
+    midDragged = false;
+    midPointerId = e.pointerId;
+    midButtonMask = buttonMask;
+    midOrigin = [e.clientX, e.clientY];
+    midLastY = e.clientY;
+    unusedZoomFactor = 1.0;
+    document.documentElement.classList.add('doq-middle-zooming');
+    document.dispatchEvent(new CustomEvent('doq:cursor-refresh'));
+    try { container.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    window.addEventListener('pointermove', onMiddleMove, true);
+    window.addEventListener('pointerup', onMiddleUp, true);
+    window.addEventListener('pointercancel', endMiddleZoom, true);
+    window.addEventListener('blur', endMiddleZoom);
+  }
+
+  document.addEventListener('contextmenu', (e) => {
+    if (midActive || performance.now() < midSuppressContextMenuUntil) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, { capture: true });
 
   // Capture pointerdown on document -> fires BEFORE container & BEFORE doq-ink.js!
   document.addEventListener('pointerdown', (e) => {
     if (!container.contains(e.target)) return;
     stopKineticCoast();
     stopSmoothScroll();
+
+    // Middle mouse button (button===1) OR Stylus Button 2 (middle=1 or Huion factory right-click=2 on pen) -> Continuous Zoom!
+    const isStylusBtn2Zoom = e.pointerType === 'pen' && e.button === 2;
+    if (e.button === 1 || isStylusBtn2Zoom) {
+      if (isInteractiveElement(e.target)) return;
+      startMiddleZoom(e, isStylusBtn2Zoom ? 2 : 4);
+      return;
+    }
 
     if (e.button === 0) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1566,7 +1625,7 @@ function mountOkularUX() {
         spacePanned = true;
       } else {
         if (e.shiftKey) return;
-        if (e.pointerType === 'pen') return; // Wacom stylus draws directly
+        if (e.pointerType === 'pen') return; // Wacom / Huion stylus draws directly
         if (document.documentElement.getAttribute('data-doq-ink-active') === 'true') return;
         const app = window.PDFViewerApplication;
         if (app?.pdfCursorTools?.activeTool !== 1) return;
@@ -1598,24 +1657,25 @@ function mountOkularUX() {
     }
   }, { capture: true });
 
-  // Prevent PDF.js's built-in GrabToPan (mousedown) from double-panning AND catch middle-click
+  // Also support Stylus Button 2 hover-drag zoom (holding barrel button while hovering without touching tip!)
+  document.addEventListener('pointermove', (e) => {
+    if (midActive || e.pointerType !== 'pen') return;
+    if (!container.contains(e.target) || isInteractiveElement(e.target)) return;
+    // Tip NOT touching (buttons & 1 === 0), while Button 2 (middle=4 or Huion right=2) IS held
+    if ((e.buttons & 1) === 0 && ((e.buttons & 4) !== 0 || (e.buttons & 2) !== 0)) {
+      const mask = (e.buttons & 4) !== 0 ? 4 : 2;
+      startMiddleZoom(e, mask);
+    }
+  }, { capture: true });
+
+  // Prevent PDF.js's built-in GrabToPan (mousedown) from double-panning AND suppress middle auto-scroll
   document.addEventListener('mousedown', (e) => {
     if (!container.contains(e.target)) return;
 
     if (e.button === 1) {
       if (isInteractiveElement(e.target)) return;
-      stopKineticCoast();
-      stopSmoothScroll();
       e.preventDefault();
       e.stopPropagation();
-      midActive = true;
-      midDragged = false;
-      midOrigin = [e.clientX, e.clientY];
-      midLastY = e.clientY;
-      unusedZoomFactor = 1.0;
-      window.addEventListener('mousemove', onMiddleMove, true);
-      window.addEventListener('mouseup', onMiddleUp, true);
-      window.addEventListener('blur', endMiddleZoom);
       return;
     }
 
