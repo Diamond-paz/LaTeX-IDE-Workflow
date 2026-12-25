@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none';
+                 img-src {{CSP_SOURCE}} data: blob:;
+                 style-src {{CSP_SOURCE}} 'unsafe-inline';
+                 script-src 'nonce-{{NONCE}}' {{CSP_SOURCE}} blob:;
+                 worker-src {{CSP_SOURCE}} blob:;
+                 font-src {{CSP_SOURCE}} data:;" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zournal PDF Studio</title>
+  <link rel="stylesheet" href="{{CSS_URI}}" />
+</head>
+<body>
+  <div id="studioRoot">
+    <!-- Top Toolbar (Floating Toolbox layout: Pen, Eraser, Highlighter, Laser, Text, Shapes, Hand, Themes, Page Nav, Full View) -->
+    <header id="topToolbar" role="toolbar" aria-label="Main tools">
+      <div class="tb-group">
+        <button id="btnUndo" class="tb-btn" title="Undo (Ctrl+Z)" disabled>↶</button>
+        <button id="btnRedo" class="tb-btn" title="Redo (Ctrl+Y)" disabled>↷</button>
+      </div>
+      <div class="tb-sep"></div>
+      <div class="tb-group">
+        <button class="tb-btn tool-btn" data-tool="pen" title="Pen (P)">✏️</button>
+        <select id="penStyleSelect" class="tb-select" title="Pen Line Style">
+          <option value="plain">Solid</option>
+          <option value="dash">Dashed</option>
+          <option value="dashdot">Dash-Dot</option>
+          <option value="dot">Dotted</option>
+        </select>
+        <button class="tb-btn tool-btn" data-tool="eraser" title="Eraser (E)">🧽</button>
+        <select id="eraserModeSelect" class="tb-select" title="Eraser Mode">
+          <option value="stroke">Delete Stroke</option>
+          <option value="partial">Partial</option>
+        </select>
+        <button class="tb-btn tool-btn" data-tool="highlighter" title="Highlighter (L)">🖍️</button>
+        <button class="tb-btn tool-btn" data-tool="laser" title="Laser Pointer">🔴</button>
+        <button class="tb-btn tool-btn" data-tool="text" title="Text Tool">T</button>
+        <select id="shapeSelect" class="tb-select" title="Shape Tool (Hold Shift to snap angle)">
+          <option value="">Freehand</option>
+          <option value="line">Line</option>
+          <option value="rect">Rectangle</option>
+          <option value="ellipse">Ellipse</option>
+          <option value="arrow">Arrow</option>
+        </select>
+      </div>
+      <div class="tb-sep"></div>
+      <div class="tb-group">
+        <button class="tb-btn tool-btn active" data-tool="hand" title="Hand Tool (H / Hold Space)">✋</button>
+        <button id="btnFloatingToolbox" class="tb-btn" title="Toggle Floating Toolbox (F4)">🧰</button>
+      </div>
+      <div class="tb-sep"></div>
+      <!-- Quick Theme Switcher (6 slots: Original White + 5 customizable + More Themes popover) -->
+      <div class="tb-group" id="themeQuickBar" aria-label="PDF Themes">
+        <div id="themeSwatches"></div>
+        <button id="btnMoreThemes" class="tb-btn" title="More PDF Themes &amp; Quick Slots (T to cycle)">▾</button>
+      </div>
+      <div class="tb-sep"></div>
+      <div class="tb-group">
+        <button id="btnPrevPage" class="tb-btn" title="Previous Page (PageUp)">◀</button>
+        <span id="pageIndicator" title="Current Page">1 / 1</span>
+        <button id="btnNextPage" class="tb-btn" title="Next Page (PageDown)">▶</button>
+      </div>
+      <div class="tb-spacer"></div>
+      <div class="tb-group">
+        <span id="syncBadge" class="sync-badge" title="Shared .xopp + _annotated.pdf status">Ready</span>
+        <button id="btnFullView" class="tb-btn" title="Full View (Ctrl+Shift+F)">⛶</button>
+      </div>
+    </header>
+
+    <!-- More Themes Popover -->
+    <div id="themesPopover" class="popover hidden" role="dialog" aria-label="PDF Themes"></div>
+
+    <!-- Main workspace -->
+    <div id="mainBody">
+      <!-- Left Sidebar: Thicknesses ABOVE dynamic 11 theme colors + custom color + Zoom -->
+      <aside id="leftToolbar" role="toolbar" aria-label="Brush sizes and colors">
+        <div class="left-group" id="thicknessGroup">
+          <button class="left-btn size-btn" data-size="fine" tabindex="0" title="Fine">
+            <span class="dot dot-fine"></span>
+          </button>
+          <button class="left-btn size-btn active" data-size="medium" tabindex="0" title="Medium">
+            <span class="dot dot-medium"></span>
+          </button>
+          <button class="left-btn size-btn" data-size="thick" tabindex="0" title="Thick">
+            <span class="dot dot-thick"></span>
+          </button>
+        </div>
+        <div class="left-sep"></div>
+        <div class="left-group" id="colorPaletteGroup"></div>
+        <label class="left-btn color-picker-wrap" title="Custom Color" tabindex="0">
+          <input type="color" id="customColorInput" value="#000000" />
+          <span class="custom-swatch">+</span>
+        </label>
+        <div class="left-sep"></div>
+        <div class="left-group">
+          <button id="btnZoom100" class="left-btn" title="Zoom 100% (Ctrl+0)">1:1</button>
+          <button id="btnZoomFit" class="left-btn" title="Zoom to Fit Width">⤢</button>
+          <button id="btnZoomOut" class="left-btn" title="Zoom Out (Ctrl+-)">−</button>
+          <button id="btnZoomIn" class="left-btn" title="Zoom In (Ctrl++)">+</button>
+        </div>
+      </aside>
+
+      <!-- Scrollable PDF & Ink Viewport -->
+      <main id="viewport" tabindex="0">
+        <div id="pagesLayer"></div>
+      </main>
+    </div>
+
+    <!-- Floating Toolbox Overlay (F4) -->
+    <div id="floatingToolbox" class="floating-toolbox hidden">
+      <div class="ft-row">
+        <button class="tb-btn tool-btn" data-tool="pen" title="Pen (P)">✏️</button>
+        <button class="tb-btn tool-btn" data-tool="eraser" title="Eraser (E)">🧽</button>
+        <button class="tb-btn tool-btn" data-tool="highlighter" title="Highlighter (L)">🖍️</button>
+        <button class="tb-btn tool-btn" data-tool="laser" title="Laser Pointer">🔴</button>
+        <button class="tb-btn tool-btn" data-tool="hand" title="Hand (H)">✋</button>
+      </div>
+      <div class="ft-row">
+        <button class="tb-btn size-btn" data-size="fine" title="Fine">•</button>
+        <button class="tb-btn size-btn" data-size="medium" title="Medium">●</button>
+        <button class="tb-btn size-btn" data-size="thick" title="Thick">⬤</button>
+      </div>
+    </div>
+
+    <!-- Always-visible 0ms GPU reticle cursor overlay (Eraser / Highlighter / Stylus Pen) -->
+    <div id="studioCursorReticle" class="hidden"></div>
+  </div>
+
+  <script nonce="{{NONCE}}">
+    window.__STUDIO_CONFIG__ = {
+      pdfJsUri: "{{PDFJS_URI}}",
+      pdfWorkerUri: "{{PDFWORKER_URI}}",
+    };
+  </script>
+  <script nonce="{{NONCE}}" type="module" src="{{STUDIO_URI}}"></script>
+</body>
+</html>

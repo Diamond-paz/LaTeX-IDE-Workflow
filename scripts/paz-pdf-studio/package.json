@@ -1,0 +1,76 @@
+{
+  "name": "paz-pdf-studio",
+  "displayName": "Zournal PDF Studio",
+  "description": "Standalone high-performance VS Code PDF & XOPP annotation editor reverse-integrating Zournal ink, Okular kinetic drag & middle-drag zoom, unified 19-theme dynamic palette engine, duplicate-tab focus, and conflict-free .xopp + _annotated.pdf sync.",
+  "version": "1.0.0",
+  "publisher": "paz-local",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization"
+  ],
+  "activationEvents": [
+    "onCustomEditor:pazPdfStudio.editor",
+    "onCommand:pazPdfStudio.openFile",
+    "onCommand:pazPdfStudio.toggleFullView"
+  ],
+  "main": "./src/extension.js",
+  "contributes": {
+    "customEditors": [
+      {
+        "viewType": "pazPdfStudio.editor",
+        "displayName": "Zournal PDF Studio",
+        "selector": [
+          {
+            "filenamePattern": "*.pdf"
+          },
+          {
+            "filenamePattern": "*.xopp"
+          }
+        ],
+        "priority": "option"
+      }
+    ],
+    "commands": [
+      {
+        "command": "pazPdfStudio.openFile",
+        "title": "Open PDF / XOPP in Zournal PDF Studio",
+        "category": "Zournal PDF Studio"
+      },
+      {
+        "command": "pazPdfStudio.toggleFullView",
+        "title": "Toggle Full View",
+        "category": "Zournal PDF Studio"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "pazPdfStudio.toggleFullView",
+        "key": "ctrl+shift+f",
+        "when": "activeCustomEditorId == 'pazPdfStudio.editor'"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "pazPdfStudio.openFile",
+          "when": "resourceExtname == .pdf || resourceExtname == .xopp",
+          "group": "navigation@10"
+        }
+      ],
+      "editor/title/context": [
+        {
+          "command": "pazPdfStudio.openFile",
+          "when": "resourceExtname == .pdf || resourceExtname == .xopp",
+          "group": "navigation@10"
+        }
+      ]
+    }
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^4.10.38"
+  }
+}
