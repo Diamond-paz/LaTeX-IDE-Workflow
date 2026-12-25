@@ -1,10 +1,10 @@
-// Unified 19-theme dynamic PDF & stroke annotation engine matching Zournal Track 1
+// Unified 19-theme dynamic PDF & stroke annotation engine matching Zournal++ (T1) & T2 subtle surround
 
 export const STUDIO_THEMES = [
-    // Fixed Slot 0 + 5 existing VS Code PDF reader themes
+    // Fixed Slot 0 + Core themes (subtle T2-matching dark-tinted surround)
     {
-        id: 'original-white', name: 'Original White', category: 'VS Code', enabled: false, isDark: false,
-        bg: '#FFFFFF', fg: '#000000', surround: '#1E1E1E', border: '#FF0000', selection: '#6495ED',
+        id: 'original-white', name: 'Original White', category: 'Core', enabled: false, isDark: false,
+        bg: '#FFFFFF', fg: '#000000', surround: '#2A2A2E', border: '#FF0000', selection: '#6495ED',
         palette: [
             { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Green', hex: '#008000' },
             { name: 'Light Blue', hex: '#00C0FF' }, { name: 'Light Green', hex: '#00FF00' },
@@ -15,8 +15,20 @@ export const STUDIO_THEMES = [
         ],
     },
     {
-        id: 'nord-light', name: 'Nord Light', category: 'VS Code', enabled: true, isDark: false,
-        bg: '#ECEFF4', fg: '#3B4252', surround: '#D8DEE9', border: '#5E81AC', selection: '#81A1C1',
+        id: 'catppuccin-latte', name: 'Catppuccin Latte', category: 'Catppuccin', enabled: true, isDark: false,
+        bg: '#EFF1F5', fg: '#4C4F69', surround: '#2A2C36', border: '#7287FD', selection: '#1E66F5',
+        palette: [
+            { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Green', hex: '#40A02B' },
+            { name: 'Sky', hex: '#04A5E5' }, { name: 'Teal', hex: '#179299' },
+            { name: 'Blue', hex: '#1E66F5' }, { name: 'Lavender', hex: '#7287FD' },
+            { name: 'Red', hex: '#D20F39' }, { name: 'Mauve', hex: '#8839EF' },
+            { name: 'Peach', hex: '#FE640B' }, { name: 'Yellow', hex: '#DF8E1D' },
+            { name: 'Pink', hex: '#EA76CB' },
+        ],
+    },
+    {
+        id: 'nord-light', name: 'Nord Light', category: 'Core', enabled: true, isDark: false,
+        bg: '#ECEFF4', fg: '#3B4252', surround: '#2E3440', border: '#5E81AC', selection: '#81A1C1',
         palette: [
             { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Frost Teal', hex: '#8FBCBB' },
             { name: 'Frost Cyan', hex: '#88C0D0' }, { name: 'Frost Blue', hex: '#81A1C1' },
@@ -27,8 +39,8 @@ export const STUDIO_THEMES = [
         ],
     },
     {
-        id: 'firefox-sepia', name: 'Firefox Sepia', category: 'VS Code', enabled: true, isDark: false,
-        bg: '#F4ECD8', fg: '#5B4636', surround: '#E3D7BD', border: '#A1683A', selection: '#C48F5A',
+        id: 'firefox-sepia', name: 'Sepia', category: 'Core', enabled: true, isDark: false,
+        bg: '#F4ECD8', fg: '#5B4636', surround: '#2B2620', border: '#A1683A', selection: '#C48F5A',
         palette: [
             { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Forest Green', hex: '#2E7D32' },
             { name: 'Ocean Blue', hex: '#0277BD' }, { name: 'Deep Teal', hex: '#00838F' },
@@ -39,7 +51,7 @@ export const STUDIO_THEMES = [
         ],
     },
     {
-        id: 'nord-dark', name: 'Nord Dark', category: 'VS Code', enabled: true, isDark: true,
+        id: 'nord-dark', name: 'Nord Dark', category: 'Core', enabled: true, isDark: true,
         bg: '#2E3440', fg: '#D8DEE9', surround: '#242933', border: '#88C0D0', selection: '#5E81AC',
         palette: [
             { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Aurora Green', hex: '#A3BE8C' },
@@ -51,32 +63,6 @@ export const STUDIO_THEMES = [
         ],
     },
     {
-        id: 'obsidian-dark', name: 'Darker (Obsidian)', category: 'VS Code', enabled: true, isDark: true,
-        bg: '#181A1F', fg: '#D0D5DF', surround: '#101216', border: '#58A6FF', selection: '#388BFD',
-        palette: [
-            { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Emerald', hex: '#56D364' },
-            { name: 'Electric Blue', hex: '#58A6FF' }, { name: 'Cyan', hex: '#39C5CF' },
-            { name: 'Violet', hex: '#A371F7' }, { name: 'Muted Slate', hex: '#8B949E' },
-            { name: 'Coral Red', hex: '#F85149' }, { name: 'Rose Pink', hex: '#F778BA' },
-            { name: 'Amber Orange', hex: '#F0883E' }, { name: 'Gold Yellow', hex: '#E3B341' },
-            { name: 'Soft White', hex: '#D0D5DF' },
-        ],
-    },
-    {
-        id: 'bw-inverted', name: 'Pure B&W Inverted', category: 'VS Code', enabled: true, isDark: true,
-        bg: '#000000', fg: '#FFFFFF', surround: '#111111', border: '#FFFFFF', selection: '#448AFF',
-        palette: [
-            { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Bright Green', hex: '#00E676' },
-            { name: 'Bright Cyan', hex: '#40C4FF' }, { name: 'Bright Purple', hex: '#B388FF' },
-            { name: 'Bright Blue', hex: '#448AFF' }, { name: 'Light Gray', hex: '#BDBDBD' },
-            { name: 'Bright Red', hex: '#FF5252' }, { name: 'Bright Pink', hex: '#FF80AB' },
-            { name: 'Bright Orange', hex: '#FFAB40' }, { name: 'Bright Yellow', hex: '#FFFF00' },
-            { name: 'Pure White', hex: '#FFFFFF' },
-        ],
-    },
-
-    // Dracula (dracula/xournalpp)
-    {
         id: 'dracula', name: 'Dracula', category: 'Dracula', enabled: true, isDark: true,
         bg: '#282A36', fg: '#F8F8F2', surround: '#21222C', border: '#BD93F9', selection: '#44475A',
         palette: [
@@ -86,20 +72,6 @@ export const STUDIO_THEMES = [
             { name: 'Orange', hex: '#FFB86C' }, { name: 'Yellow', hex: '#F1FA8C' },
             { name: 'Comment', hex: '#6272A4' }, { name: 'Selection', hex: '#44475A' },
             { name: 'Foreground', hex: '#F8F8F2' },
-        ],
-    },
-
-    // Catppuccin (myNicole98/Xournalpp-Catppuccin)
-    {
-        id: 'catppuccin-latte', name: 'Catppuccin Latte', category: 'Catppuccin', enabled: true, isDark: false,
-        bg: '#EFF1F5', fg: '#4C4F69', surround: '#DCE0E8', border: '#7287FD', selection: '#1E66F5',
-        palette: [
-            { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Green', hex: '#40A02B' },
-            { name: 'Sky', hex: '#04A5E5' }, { name: 'Teal', hex: '#179299' },
-            { name: 'Blue', hex: '#1E66F5' }, { name: 'Lavender', hex: '#7287FD' },
-            { name: 'Red', hex: '#D20F39' }, { name: 'Mauve', hex: '#8839EF' },
-            { name: 'Peach', hex: '#FE640B' }, { name: 'Yellow', hex: '#DF8E1D' },
-            { name: 'Pink', hex: '#EA76CB' },
         ],
     },
     {
@@ -116,7 +88,7 @@ export const STUDIO_THEMES = [
     },
     {
         id: 'catppuccin-macchiato', name: 'Catppuccin Macchiato', category: 'Catppuccin', enabled: true, isDark: true,
-        bg: '#24273A', fg: '#CAD3F5', surround: '#181926', border: '#B7BDF8', selection: '#8AADF4',
+        bg: '#24273A', fg: '#CAD3F5', surround: '#1E2030', border: '#B7BDF8', selection: '#8AADF4',
         palette: [
             { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Green', hex: '#A6DA95' },
             { name: 'Sky', hex: '#91D7E3' }, { name: 'Teal', hex: '#8BD5CA' },
@@ -138,6 +110,30 @@ export const STUDIO_THEMES = [
             { name: 'Pink', hex: '#F5C2E7' },
         ],
     },
+    {
+        id: 'obsidian-dark', name: 'Darker (Obsidian)', category: 'Core', enabled: true, isDark: true,
+        bg: '#181A1F', fg: '#D0D5DF', surround: '#111317', border: '#58A6FF', selection: '#388BFD',
+        palette: [
+            { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Emerald', hex: '#56D364' },
+            { name: 'Electric Blue', hex: '#58A6FF' }, { name: 'Cyan', hex: '#39C5CF' },
+            { name: 'Violet', hex: '#A371F7' }, { name: 'Muted Slate', hex: '#8B949E' },
+            { name: 'Coral Red', hex: '#F85149' }, { name: 'Rose Pink', hex: '#F778BA' },
+            { name: 'Amber Orange', hex: '#F0883E' }, { name: 'Gold Yellow', hex: '#E3B341' },
+            { name: 'Soft White', hex: '#D0D5DF' },
+        ],
+    },
+    {
+        id: 'bw-inverted', name: 'Pure B&W Inverted', category: 'Core', enabled: true, isDark: true,
+        bg: '#000000', fg: '#FFFFFF', surround: '#0A0A0A', border: '#FFFFFF', selection: '#448AFF',
+        palette: [
+            { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Bright Green', hex: '#00E676' },
+            { name: 'Bright Cyan', hex: '#40C4FF' }, { name: 'Bright Purple', hex: '#B388FF' },
+            { name: 'Bright Blue', hex: '#448AFF' }, { name: 'Light Gray', hex: '#BDBDBD' },
+            { name: 'Bright Red', hex: '#FF5252' }, { name: 'Bright Pink', hex: '#FF80AB' },
+            { name: 'Bright Orange', hex: '#FFAB40' }, { name: 'Bright Yellow', hex: '#FFFF00' },
+            { name: 'Pure White', hex: '#FFFFFF' },
+        ],
+    },
 
     // Community Themes
     {
@@ -154,7 +150,7 @@ export const STUDIO_THEMES = [
     },
     {
         id: 'gruvbox-light', name: 'Gruvbox Light', category: 'Community', enabled: true, isDark: false,
-        bg: '#FBF1C7', fg: '#3C3836', surround: '#EBDBB2', border: '#D79921', selection: '#458588',
+        bg: '#FBF1C7', fg: '#3C3836', surround: '#2B2822', border: '#D79921', selection: '#458588',
         palette: [
             { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Green', hex: '#79740E' },
             { name: 'Blue', hex: '#076678' }, { name: 'Aqua', hex: '#427B58' },
@@ -178,7 +174,7 @@ export const STUDIO_THEMES = [
     },
     {
         id: 'solarized-light', name: 'Solarized Light', category: 'Community', enabled: true, isDark: false,
-        bg: '#FDF6E3', fg: '#657B83', surround: '#EEE8D5', border: '#268BD2', selection: '#2AA198',
+        bg: '#FDF6E3', fg: '#657B83', surround: '#252A2C', border: '#268BD2', selection: '#2AA198',
         palette: [
             { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Green', hex: '#859900' },
             { name: 'Cyan', hex: '#2AA198' }, { name: 'Blue', hex: '#268BD2' },
@@ -190,7 +186,7 @@ export const STUDIO_THEMES = [
     },
     {
         id: 'solarized-dark', name: 'Solarized Dark', category: 'Community', enabled: true, isDark: true,
-        bg: '#002B36', fg: '#839496', surround: '#073642', border: '#268BD2', selection: '#2AA198',
+        bg: '#002B36', fg: '#839496', surround: '#122026', border: '#268BD2', selection: '#2AA198',
         palette: [
             { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Green', hex: '#859900' },
             { name: 'Cyan', hex: '#2AA198' }, { name: 'Blue', hex: '#268BD2' },
@@ -214,7 +210,7 @@ export const STUDIO_THEMES = [
     },
     {
         id: 'rose-pine', name: 'Rosé Pine', category: 'Community', enabled: true, isDark: true,
-        bg: '#191724', fg: '#E0DEF4', surround: '#1F1D2E', border: '#C4A7E7', selection: '#9CCFD8',
+        bg: '#191724', fg: '#E0DEF4', surround: '#191724', border: '#C4A7E7', selection: '#9CCFD8',
         palette: [
             { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Foam', hex: '#9CCFD8' },
             { name: 'Pine', hex: '#31748F' }, { name: 'Iris', hex: '#C4A7E7' },
@@ -226,7 +222,7 @@ export const STUDIO_THEMES = [
     },
     {
         id: 'warm-graph-cream', name: 'Warm Graph Cream', category: 'Community', enabled: true, isDark: false,
-        bg: '#FEE7C4', fg: '#2A241E', surround: '#E6D3B3', border: '#B4690E', selection: '#D97706',
+        bg: '#FEE7C4', fg: '#2A241E', surround: '#2C2721', border: '#B4690E', selection: '#D97706',
         palette: [
             { name: 'Ink (Adaptive)', hex: '#000000' }, { name: 'Green', hex: '#008000' },
             { name: 'Light Blue', hex: '#00C0FF' }, { name: 'Light Green', hex: '#00FF00' },
@@ -252,7 +248,7 @@ export function hexToRgb(hex) {
 }
 
 /**
- * Adaptive ink display mapping matching Zournal's ScreenRenderTheme::adaptInkColor.
+ * Adaptive ink display mapping matching Zournal++'s ScreenRenderTheme::adaptInkColor.
  */
 export function adaptInkColor(hex, theme) {
     if (!theme || !theme.enabled) return hex || '#000000';
@@ -278,39 +274,52 @@ export function adaptInkColor(hex, theme) {
 }
 
 /**
- * Bake theme tone map ONCE onto a PDF page canvas (exact linear Recolor(bg, fg) math -> 0ms scroll cost).
+ * Zero-readback GPU composite theme bake (~0.2ms, matches T2 doq-themes.js exact affine math).
+ * Light themes (bg >= fg):  multiply(bg - fg) -> lighter(fg)
+ * Dark themes  (fg >= bg):  difference(#FFF) -> multiply(fg - bg) -> lighter(bg)
  */
 export function bakeThemeOnCanvas(ctx, width, height, theme) {
-    if (!theme || !theme.enabled) return;
-    const [lr, lg, lb] = hexToRgb(theme.bg);
-    const [dr, dg, db] = hexToRgb(theme.fg);
+    if (!theme || !theme.enabled || width <= 0 || height <= 0) return;
+    const [bR, bG, bB] = hexToRgb(theme.bg);
+    const [fR, fG, fB] = hexToRgb(theme.fg);
 
-    const diffR = Math.abs(dr - lr);
-    const diffG = Math.abs(dg - lg);
-    const diffB = Math.abs(db - lb);
-    const offR = Math.min(dr, lr);
-    const offG = Math.min(dg, lg);
-    const offB = Math.min(db, lb);
-    const invR = lr < dr;
-    const invG = lg < dg;
-    const invB = lb < db;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1.0;
 
-    // Precompute 256-entry LUTs per channel for < 3ms 2x HiDPI page bake
-    const lutR = new Uint8Array(256);
-    const lutG = new Uint8Array(256);
-    const lutB = new Uint8Array(256);
-    for (let i = 0; i < 256; i++) {
-        lutR[i] = Math.min(255, (((invR ? 255 - i : i) * diffR) / 255 + offR) | 0);
-        lutG[i] = Math.min(255, (((invG ? 255 - i : i) * diffG) / 255 + offG) | 0);
-        lutB[i] = Math.min(255, (((invB ? 255 - i : i) * diffB) / 255 + offB) | 0);
+    // Guarantee opaque white paper behind any transparent pixels
+    ctx.globalCompositeOperation = 'destination-over';
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, width, height);
+
+    if (bR >= fR && bG >= fG && bB >= fB) {
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.fillStyle = `rgb(${bR - fR}, ${bG - fG}, ${bB - fB})`;
+        ctx.fillRect(0, 0, width, height);
+        if (fR > 0 || fG > 0 || fB > 0) {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = `rgb(${fR}, ${fG}, ${fB})`;
+            ctx.fillRect(0, 0, width, height);
+        }
+    } else {
+        ctx.globalCompositeOperation = 'difference';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, width, height);
+
+        const mR = Math.max(0, fR - bR);
+        const mG = Math.max(0, fG - bG);
+        const mB = Math.max(0, fB - bB);
+        if (mR < 255 || mG < 255 || mB < 255) {
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.fillStyle = `rgb(${mR}, ${mG}, ${mB})`;
+            ctx.fillRect(0, 0, width, height);
+        }
+        if (bR > 0 || bG > 0 || bB > 0) {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.fillStyle = `rgb(${bR}, ${bG}, ${bB})`;
+            ctx.fillRect(0, 0, width, height);
+        }
     }
 
-    const imgData = ctx.getImageData(0, 0, width, height);
-    const data = imgData.data;
-    for (let p = 0; p < data.length; p += 4) {
-        data[p] = lutR[data[p]];
-        data[p + 1] = lutG[data[p + 1]];
-        data[p + 2] = lutB[data[p + 2]];
-    }
-    ctx.putImageData(imgData, 0, 0);
+    ctx.restore();
 }

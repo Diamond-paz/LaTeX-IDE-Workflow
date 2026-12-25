@@ -8,7 +8,6 @@ import {
     MassSpringStabilizer,
     strokeHitTest,
     eraseStrokePartially,
-    buildShapePoints,
     renderPageInk,
 } from './inkEngine.js';
 
@@ -19,12 +18,15 @@ const PEN_SIZES = { fine: 0.85, medium: 1.45, thick: 2.55 };
 const HL_SIZES = { fine: 6.0, medium: 12.0, thick: 20.0 };
 const ERASER_RADII = { fine: 6.0, medium: 14.0, thick: 26.0 };
 const MAX_CACHED_PDF_PAGES = 64;
+const MAX_CANVAS_PIXELS = 16000000;
+const PDF_GRID_STEP_PT = 14.1732; // 5mm graph grid matching Zournal++
 
 const state = {
     pdfDoc: null,
     totalPages: 0,
     currentPage: 1,
     zoom: 1.25,
+    fitMode: 'width', // 'width' | 'page' | null
     pageDims: [],
     pagesAnnotations: {}, // { [pageNo]: { strokes: [], texts: [] } }
     undoStack: [],
@@ -34,16 +36,18 @@ const state = {
 
     // Tool state (Default: Hand tool, default pen color: adaptive black #000000)
     tool: 'hand',
+    prevToolBeforeZoom: 'hand',
     sizeKey: 'medium',
     colorIndex: 0,
     colorHex: '#000000',
     penLineStyle: 'plain',
     eraserMode: 'stroke',
-    shapeType: '',
 
-    // Theme state
-    activeThemeId: 'original-white',
-    quickSlots: ['dracula', 'catppuccin-mocha', 'nord-dark', 'obsidian-dark', 'firefox-sepia'],
+    // Theme & Grid Overlay state (mirroring Zournal++ T1)
+    activeThemeId: 'firefox-sepia',
+    quickSlots: ['catppuccin-latte', 'firefox-sepia', 'dracula', 'catppuccin-mocha', 'bw-inverted'],
+    gridEnabled: false,
+    gridOpacity: 0.31,
     fullView: false,
 
     // Page shells & 64-page LRU rendered cache
@@ -51,25 +55,29 @@ const state = {
     renderedOrder: [],
     renderTokens: new Map(),
 
-    // Live drawing / laser / stylus state
+    // Live drawing / laser / lasso / stylus state
     stabilizer: new MassSpringStabilizer(),
     activeStroke: null,
     activePageNo: null,
     activePointerId: null,
-    shapeOrigin: null,
+    shiftStartPt: null,
     laserTrails: new Map(),
     laserAnimId: 0,
+    lassoPath: null, // [{x, y}] while drawing lasso
+    selectedLasso: null, // { pageNo, strokeIds: Set<string>, bounds: {x,y,w,h}, dragging: bool, lastPt }
 
-    // Temporary hold tools (Space -> Hand, Stylus Btn 1 / Huion 'E' hold -> Eraser)
+    // Temporary hold tools (Space -> Hand, Stylus Btn 1 / Huion 'E' hold/tap -> Eraser toggle)
     spaceHeld: false,
     spacePrevTool: 'hand',
     eKeyHeld: false,
     eKeyDownAt: 0,
     eKeyPrevTool: 'hand',
+    eKeyWasAlreadyEraser: false,
     eKeyUsedErasing: false,
+    lastNonEraserTool: 'pen',
     stylusEraserPrevTool: null,
 
-    // Okular kinetic Hand drag + continuous deferred-raster Middle-Drag / Stylus Btn 2 zoom
+    // Okular kinetic Hand drag + continuous GPU-transform drag/wheel zoom
     handDragging: false,
     handLastX: 0,
     handLastY: 0,
@@ -88,6 +96,15 @@ const state = {
     dragZoomAnchorClientY: 0,
     dragZoomStartScrollLeft: 0,
     dragZoomStartScrollTop: 0,
+
+    wheelZoomActive: false,
+    wheelZoomStartScale: 1.25,
+    wheelZoomLiveFactor: 1.0,
+    wheelZoomAnchorClientX: 0,
+    wheelZoomAnchorClientY: 0,
+    wheelZoomStartScrollLeft: 0,
+    wheelZoomStartScrollTop: 0,
+    wheelZoomCommitTimer: 0,
 };
 
 // DOM references
@@ -99,6 +116,12 @@ const colorPaletteGroupEl = document.getElementById('colorPaletteGroup');
 const customColorInputEl = document.getElementById('customColorInput');
 const themeSwatchesEl = document.getElementById('themeSwatches');
 const themesPopoverEl = document.getElementById('themesPopover');
+const btnMoreThemes = document.getElementById('btnMoreThemes');
+const btnGridToggle = document.getElementById('btnGridToggle');
+const btnGridPopover = document.getElementById('btnGridPopover');
+const gridPopoverEl = document.getElementById('gridPopover');
+const gridOpacitySliderEl = document.getElementById('gridOpacitySlider');
+const gridOpacityLabelEl = document.getElementById('gridOpacityLabel');
 const pageIndicatorEl = document.getElementById('pageIndicator');
 const syncBadgeEl = document.getElementById('syncBadge');
 const floatingToolboxEl = document.getElementById('floatingToolbox');
@@ -113,6 +136,15 @@ function getActiveTheme() {
     return findThemeById(state.activeThemeId);
 }
 
+function getSafeDprForPage(cssW, cssH) {
+    const baseDpr = Math.min(2.5, Math.max(1.75, window.devicePixelRatio || 1));
+    const pixels = cssW * cssH * baseDpr * baseDpr;
+    if (pixels > MAX_CANVAS_PIXELS) {
+        return Math.max(0.75, baseDpr * Math.sqrt(MAX_CANVAS_PIXELS / pixels));
+    }
+    return baseDpr;
+}
+
 function getEffectiveBrushWidth() {
     if (state.tool === 'highlighter') return HL_SIZES[state.sizeKey] || 12.0;
     if (state.tool === 'eraser') return ERASER_RADII[state.sizeKey] || 14.0;
@@ -124,6 +156,11 @@ function ensurePageData(pageNo) {
         state.pagesAnnotations[pageNo] = { strokes: [], texts: [] };
     }
     return state.pagesAnnotations[pageNo];
+}
+
+function pageHasAnnotations(pageNo) {
+    const d = state.pagesAnnotations[pageNo];
+    return Boolean(d && ((d.strokes && d.strokes.length) || (d.texts && d.texts.length)));
 }
 
 function snapshotAnnotations() {
@@ -154,14 +191,110 @@ function triggerAutoSync() {
     });
 }
 
+function ensureInkCanvasSized(pageNo, shell) {
+    const dim = state.pageDims[pageNo - 1];
+    if (!dim) return null;
+    const cssW = Math.max(1, Math.round(dim.width * state.zoom));
+    const cssH = Math.max(1, Math.round(dim.height * state.zoom));
+    const dpr = getSafeDprForPage(cssW, cssH);
+    const targetW = Math.max(1, Math.round(cssW * dpr));
+    const targetH = Math.max(1, Math.round(cssH * dpr));
+    if (shell.inkCanvas.width !== targetW || shell.inkCanvas.height !== targetH) {
+        shell.inkCanvas.width = targetW;
+        shell.inkCanvas.height = targetH;
+    }
+    return dpr;
+}
+
+function drawGridOverlay(ctx, pageW, pageH, scale) {
+    if (!state.isPdfBacked || !state.gridEnabled) return;
+    const theme = getActiveTheme();
+    const alpha = Math.max(0.05, Math.min(1.0, state.gridOpacity));
+
+    ctx.save();
+    ctx.scale(scale, scale);
+    ctx.strokeStyle = theme.isDark
+        ? `rgba(191, 209, 240, ${alpha.toFixed(3)})`
+        : `rgba(71, 97, 138, ${alpha.toFixed(3)})`;
+    ctx.lineWidth = Math.max(0.35, 0.6 / Math.max(0.5, state.zoom));
+    ctx.beginPath();
+    for (let x = PDF_GRID_STEP_PT; x < pageW; x += PDF_GRID_STEP_PT) {
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, pageH);
+    }
+    for (let y = PDF_GRID_STEP_PT; y < pageH; y += PDF_GRID_STEP_PT) {
+        ctx.moveTo(0, y);
+        ctx.lineTo(pageW, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawLassoOverlay(ctx, pageNo, scale) {
+    const pathPts = state.activePageNo === pageNo ? state.lassoPath : null;
+    if (pathPts && pathPts.length > 1) {
+        ctx.save();
+        ctx.scale(scale, scale);
+        ctx.strokeStyle = '#58a6ff';
+        ctx.fillStyle = 'rgba(88, 166, 255, 0.12)';
+        ctx.lineWidth = Math.max(1.0, 1.5 / Math.max(0.5, state.zoom));
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(pathPts[0].x, pathPts[0].y);
+        for (let i = 1; i < pathPts.length; i++) ctx.lineTo(pathPts[i].x, pathPts[i].y);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    if (state.selectedLasso && state.selectedLasso.pageNo === pageNo && state.selectedLasso.bounds) {
+        const b = state.selectedLasso.bounds;
+        ctx.save();
+        ctx.scale(scale, scale);
+        ctx.strokeStyle = '#58a6ff';
+        ctx.fillStyle = 'rgba(88, 166, 255, 0.08)';
+        ctx.lineWidth = Math.max(1.0, 1.5 / Math.max(0.5, state.zoom));
+        ctx.setLineDash([5, 3]);
+        ctx.fillRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
+        ctx.strokeRect(b.x - 4, b.y - 4, b.w + 8, b.h + 8);
+        ctx.restore();
+    }
+}
+
 function redrawPageInk(pageNo) {
     const shell = state.pageShells.get(pageNo);
     if (!shell) return;
+    const hasContent =
+        pageHasAnnotations(pageNo) ||
+        (state.activePageNo === pageNo && (state.activeStroke || state.lassoPath)) ||
+        (state.selectedLasso && state.selectedLasso.pageNo === pageNo) ||
+        ((state.laserTrails.get(pageNo) || []).length > 0) ||
+        (state.isPdfBacked && state.gridEnabled);
+
+    if (!shell.isVisible && !hasContent) {
+        if (shell.inkCanvas.width > 1 || shell.inkCanvas.height > 1) {
+            shell.inkCanvas.width = 1;
+            shell.inkCanvas.height = 1;
+        }
+        return;
+    }
+
+    const dpr = ensureInkCanvasSized(pageNo, shell);
+    if (!dpr) return;
+
     const ctx = shell.inkCanvas.getContext('2d');
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     const active = state.activePageNo === pageNo ? state.activeStroke : null;
     const trails = state.laserTrails.get(pageNo) || [];
-    renderPageInk(ctx, state.zoom * dpr, state.pagesAnnotations[pageNo], getActiveTheme(), active, trails);
+    const scale = state.zoom * dpr;
+
+    renderPageInk(ctx, scale, state.pagesAnnotations[pageNo], getActiveTheme(), active, trails);
+
+    const dim = state.pageDims[pageNo - 1];
+    if (dim) {
+        drawGridOverlay(ctx, dim.width, dim.height, scale);
+    }
+    drawLassoOverlay(ctx, pageNo, scale);
 }
 
 function redrawAllInk() {
@@ -171,28 +304,128 @@ function redrawAllInk() {
 }
 
 // ============================================================================
-// Dynamic Theme Engine + Dynamic Left-Sidebar Palette
+// Enlarged Circular Characteristic-Color Theme Icons & Drag-and-Drop Menu
 // ============================================================================
+function createSwatchElement(theme, { small = false, slotIndex = -1, showActive = true } = {}) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'theme-swatch-btn' + (small ? ' swatch-sm' : '') +
+        (showActive && theme.id === state.activeThemeId ? ' active' : '');
+    el.style.setProperty('--sw-bg', theme.bg);
+    el.style.setProperty('--sw-accent', theme.border);
+    el.style.setProperty('--sw-fg', theme.fg);
+    el.title = slotIndex >= 0
+        ? `Slot ${slotIndex + 1}: ${theme.name} (Drag to reorder • T to cycle)`
+        : `Theme: ${theme.name} (T to cycle)`;
+
+    const dot = document.createElement('span');
+    dot.className = 'theme-swatch-dot';
+    el.appendChild(dot);
+
+    if (slotIndex >= 0) {
+        attachSlotDragAndDrop(el, slotIndex, theme.id);
+    }
+    return el;
+}
+
+function handleSlotDrop(targetSlotIdx, payload) {
+    if (!payload) return;
+    if (payload.startsWith('SLOT:')) {
+        const parts = payload.split(':');
+        const srcIdx = Number(parts[1]);
+        if (Number.isInteger(srcIdx) && srcIdx >= 0 && srcIdx < 5 && srcIdx !== targetSlotIdx) {
+            const tmp = state.quickSlots[srcIdx];
+            state.quickSlots[srcIdx] = state.quickSlots[targetSlotIdx];
+            state.quickSlots[targetSlotIdx] = tmp;
+        }
+    } else {
+        const found = findThemeById(payload);
+        if (found.id !== 'original-white') {
+            state.quickSlots[targetSlotIdx] = found.id;
+        }
+    }
+    vscode.postMessage({
+        type: 'saveThemeState',
+        activeThemeId: state.activeThemeId,
+        quickSlots: state.quickSlots,
+    });
+    rebuildThemeSwatches();
+    if (!themesPopoverEl.classList.contains('hidden')) {
+        rebuildThemesPopover();
+    }
+}
+
+function attachSlotDragAndDrop(el, slotIdx, themeId) {
+    el.draggable = true;
+    el.addEventListener('dragstart', (e) => {
+        e.dataTransfer.setData('text/plain', `SLOT:${slotIdx}:${themeId}`);
+        e.dataTransfer.effectAllowed = 'copyMove';
+    });
+    el.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.dataTransfer.dropEffect = 'move';
+        el.classList.add('drag-over');
+    });
+    el.addEventListener('dragleave', () => {
+        el.classList.remove('drag-over');
+    });
+    el.addEventListener('drop', (e) => {
+        e.preventDefault();
+        el.classList.remove('drag-over');
+        handleSlotDrop(slotIdx, e.dataTransfer.getData('text/plain'));
+    });
+}
+
 function rebuildThemeSwatches() {
     themeSwatchesEl.innerHTML = '';
-    const slotIds = ['original-white', ...state.quickSlots];
-    for (const id of slotIds) {
+
+    // Fixed Slot 0: Original White
+    const whiteTheme = findThemeById('original-white');
+    const whiteBtn = createSwatchElement(whiteTheme, { slotIndex: -1, showActive: true });
+    whiteBtn.title = 'Slot 0 (Fixed): Original White (T to cycle)';
+    whiteBtn.addEventListener('click', () => applyTheme('original-white', true));
+    themeSwatchesEl.appendChild(whiteBtn);
+
+    // Customizable Slots 1..5
+    state.quickSlots.forEach((id, sIdx) => {
         const t = findThemeById(id);
-        const btn = document.createElement('button');
-        btn.className = 'theme-swatch-btn' + (t.id === state.activeThemeId ? ' active' : '');
-        btn.style.background = t.bg;
-        btn.title = `Theme: ${t.name} (T to cycle)`;
-        const dot = document.createElement('span');
-        dot.className = 'theme-swatch-dot';
-        dot.style.background = t.fg;
-        btn.appendChild(dot);
+        const btn = createSwatchElement(t, { slotIndex: sIdx, showActive: true });
         btn.addEventListener('click', () => applyTheme(t.id, true));
         themeSwatchesEl.appendChild(btn);
-    }
+    });
 }
 
 function rebuildThemesPopover() {
     themesPopoverEl.innerHTML = '';
+
+    const header = document.createElement('div');
+    header.className = 'pop-header';
+    header.innerHTML = '<strong>Quick Slots</strong> <small>(Drag themes onto slots 1–5, or reorder)</small>';
+    themesPopoverEl.appendChild(header);
+
+    const slotsRow = document.createElement('div');
+    slotsRow.className = 'pop-slots-row';
+
+    const whiteTheme = findThemeById('original-white');
+    const whiteBtn = createSwatchElement(whiteTheme, { slotIndex: -1, showActive: true });
+    whiteBtn.title = 'Slot 0 (Fixed): Original White';
+    whiteBtn.addEventListener('click', () => {
+        themesPopoverEl.classList.add('hidden');
+        applyTheme('original-white', true);
+    });
+    slotsRow.appendChild(whiteBtn);
+
+    state.quickSlots.forEach((id, sIdx) => {
+        const t = findThemeById(id);
+        const btn = createSwatchElement(t, { slotIndex: sIdx, showActive: true });
+        btn.addEventListener('click', () => {
+            themesPopoverEl.classList.add('hidden');
+            applyTheme(t.id, true);
+        });
+        slotsRow.appendChild(btn);
+    });
+    themesPopoverEl.appendChild(slotsRow);
+
     let lastCat = '';
     for (const t of STUDIO_THEMES) {
         if (t.category !== lastCat) {
@@ -202,43 +435,43 @@ function rebuildThemesPopover() {
             catEl.textContent = lastCat;
             themesPopoverEl.appendChild(catEl);
         }
-        const row = document.createElement('div');
-        row.className = 'pop-row';
 
-        const applyBtn = document.createElement('button');
-        applyBtn.className = 'pop-apply';
-        const sw = document.createElement('span');
-        sw.className = 'theme-swatch-btn';
-        sw.style.background = t.bg;
-        const dot = document.createElement('span');
-        dot.className = 'theme-swatch-dot';
-        dot.style.background = t.fg;
-        sw.appendChild(dot);
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'pop-theme-row';
+        if (t.id !== 'original-white') {
+            row.draggable = true;
+            row.title = 'Click to apply • Drag onto quick slots 1–5';
+            row.addEventListener('dragstart', (e) => {
+                e.dataTransfer.setData('text/plain', t.id);
+                e.dataTransfer.effectAllowed = 'copy';
+            });
+        } else {
+            row.title = 'Click to apply (Fixed in Slot 0)';
+        }
+
+        const sw = createSwatchElement(t, { small: true, slotIndex: -1, showActive: false });
+        sw.tabIndex = -1;
+        sw.style.pointerEvents = 'none';
+
         const lbl = document.createElement('span');
+        lbl.className = 'pop-theme-name';
         lbl.textContent = t.name + (t.id === state.activeThemeId ? ' ✓' : '');
-        applyBtn.appendChild(sw);
-        applyBtn.appendChild(lbl);
-        applyBtn.addEventListener('click', () => {
+
+        row.appendChild(sw);
+        row.appendChild(lbl);
+
+        if (t.id !== 'original-white') {
+            const handle = document.createElement('span');
+            handle.className = 'pop-drag-handle';
+            handle.textContent = '⠿';
+            row.appendChild(handle);
+        }
+
+        row.addEventListener('click', () => {
             themesPopoverEl.classList.add('hidden');
             applyTheme(t.id, true);
         });
-        row.appendChild(applyBtn);
-
-        if (t.id !== 'original-white') {
-            for (let s = 0; s < 5; s++) {
-                const pin = document.createElement('button');
-                pin.className = 'pop-pin' + (state.quickSlots[s] === t.id ? ' pinned' : '');
-                pin.textContent = String(s + 1);
-                pin.title = `Pin "${t.name}" to quick slot ${s + 1}`;
-                pin.addEventListener('click', () => {
-                    state.quickSlots[s] = t.id;
-                    vscode.postMessage({ type: 'saveThemeState', activeThemeId: t.id, quickSlots: state.quickSlots });
-                    themesPopoverEl.classList.add('hidden');
-                    applyTheme(t.id, true);
-                });
-                row.appendChild(pin);
-            }
-        }
         themesPopoverEl.appendChild(row);
     }
 }
@@ -247,7 +480,6 @@ function rebuildDynamicPalette() {
     const theme = getActiveTheme();
     colorPaletteGroupEl.innerHTML = '';
 
-    // Dynamically remap active color if user was on a palette index
     if (state.colorIndex >= 0 && state.colorIndex < theme.palette.length) {
         state.colorHex = theme.palette[state.colorIndex].hex;
     }
@@ -260,7 +492,6 @@ function rebuildDynamicPalette() {
         btn.title = shortcutKey ? `${entry.name} (${shortcutKey})` : entry.name;
 
         if (idx === 0 && theme.enabled && theme.isDark) {
-            // Adaptive black: split swatch showing paper black + dark-mode fg ink
             btn.style.background = `linear-gradient(135deg, #000000 50%, ${theme.fg} 50%)`;
         } else {
             btn.style.background = entry.hex;
@@ -296,7 +527,6 @@ function applyTheme(themeId, persist = true) {
         });
     }
 
-    // Re-bake visible/cached PDF pages with new theme LUT + redraw adaptive strokes
     for (const [pageNo, shell] of state.pageShells.entries()) {
         shell.renderedThemeId = null;
         if (shell.isVisible) {
@@ -314,9 +544,49 @@ function cycleQuickTheme() {
 }
 
 // ============================================================================
-// Tool Selection, Left-Sidebar Keyboard Focus & Always-Visible GPU Reticle
+// PDF Grid Overlay (G hotkey + opacity slider, default 31%)
+// ============================================================================
+function syncGridUI() {
+    btnGridToggle.classList.toggle('active', state.gridEnabled);
+    const pct = Math.round(state.gridOpacity * 100);
+    gridOpacitySliderEl.value = String(pct);
+    gridOpacityLabelEl.textContent = `${pct}%`;
+}
+
+function setGridEnabled(enabled, persist = true) {
+    state.gridEnabled = Boolean(enabled);
+    syncGridUI();
+    redrawAllInk();
+    if (persist) {
+        vscode.postMessage({ type: 'saveGridState', enabled: state.gridEnabled, opacity: state.gridOpacity });
+    }
+}
+
+function setGridOpacity(opacity, persist = true) {
+    state.gridOpacity = Math.max(0.05, Math.min(1.0, opacity));
+    if (!state.gridEnabled) state.gridEnabled = true;
+    syncGridUI();
+    redrawAllInk();
+    if (persist) {
+        vscode.postMessage({ type: 'saveGridState', enabled: state.gridEnabled, opacity: state.gridOpacity });
+    }
+}
+
+// ============================================================================
+// Tool Selection, Left-Sidebar Keyboard Focus & RAF-Coalesced GPU Reticle
 // ============================================================================
 function selectTool(toolName, { focusSidebar = false } = {}) {
+    if (toolName === 'zoom' && state.tool !== 'zoom') {
+        state.prevToolBeforeZoom = state.tool;
+    }
+    if (toolName !== 'eraser' && toolName !== 'zoom' && !state.spaceHeld) {
+        state.lastNonEraserTool = toolName;
+    }
+    if (toolName !== 'lasso' && state.selectedLasso) {
+        const p = state.selectedLasso.pageNo;
+        state.selectedLasso = null;
+        redrawPageInk(p);
+    }
     state.tool = toolName;
     document.querySelectorAll('.tool-btn').forEach((b) => {
         b.classList.toggle('active', b.dataset.tool === toolName);
@@ -327,7 +597,7 @@ function selectTool(toolName, { focusSidebar = false } = {}) {
     if (focusSidebar && (toolName === 'pen' || toolName === 'eraser' || toolName === 'highlighter')) {
         const activeSize = leftToolbarEl.querySelector('.size-btn.active') || leftToolbarEl.querySelector('button');
         if (activeSize) activeSize.focus();
-    } else if (toolName === 'hand') {
+    } else if (toolName === 'hand' || toolName === 'zoom' || toolName === 'lasso') {
         viewportEl.focus();
     }
 }
@@ -377,20 +647,35 @@ function updateReticleStyle() {
     }
 }
 
-window.addEventListener('pointermove', (ev) => {
-    const show = (state.tool === 'eraser' || state.tool === 'highlighter' || state.tool === 'pen' || state.tool === 'laser') &&
-        !state.dragZoomActive && !state.handDragging;
-    const overViewport = ev.target && viewportEl.contains(ev.target);
-    if (show && overViewport) {
+let reticleRaf = 0;
+let reticleX = 0;
+let reticleY = 0;
+let reticleTarget = null;
+
+function flushReticleFrame() {
+    reticleRaf = 0;
+    const toolShow = state.tool === 'eraser' || state.tool === 'highlighter' || state.tool === 'pen' || state.tool === 'laser';
+    const show = toolShow && !state.dragZoomActive && !state.handDragging &&
+        (state.activeStroke || (reticleTarget && viewportEl.contains(reticleTarget)));
+    if (show) {
         reticleEl.classList.remove('hidden');
-        reticleEl.style.transform = `translate3d(${ev.clientX}px, ${ev.clientY}px, 0)`;
+        reticleEl.style.transform = `translate3d(${reticleX}px, ${reticleY}px, 0)`;
     } else {
         reticleEl.classList.add('hidden');
+    }
+}
+
+window.addEventListener('pointermove', (ev) => {
+    reticleX = ev.clientX;
+    reticleY = ev.clientY;
+    reticleTarget = ev.target;
+    if (!reticleRaf) {
+        reticleRaf = requestAnimationFrame(flushReticleFrame);
     }
 }, { capture: true, passive: true });
 
 // ============================================================================
-// High-Resource PDF.js Renderer (64-Page LRU Cache + 512px Preload + 2x HiDPI)
+// High-Resource Cancelable Double-Buffered PDF.js Renderer (Instant Page-1 Boot)
 // ============================================================================
 function markCacheUse(pageNo) {
     const idx = state.renderedOrder.indexOf(pageNo);
@@ -401,10 +686,18 @@ function markCacheUse(pageNo) {
         const evictNo = state.renderedOrder.shift();
         const shell = state.pageShells.get(evictNo);
         if (shell && !shell.isVisible) {
+            if (shell.activeRenderTask) {
+                try { shell.activeRenderTask.cancel(); } catch {}
+                shell.activeRenderTask = null;
+            }
             shell.pdfCanvas.width = 1;
             shell.pdfCanvas.height = 1;
             shell.renderedZoom = 0;
             shell.renderedThemeId = null;
+            if (!pageHasAnnotations(evictNo) && !(state.isPdfBacked && state.gridEnabled)) {
+                shell.inkCanvas.width = 1;
+                shell.inkCanvas.height = 1;
+            }
         }
     }
 }
@@ -419,57 +712,129 @@ async function renderPdfPage(pageNo) {
         return;
     }
 
+    if (shell.activeRenderTask) {
+        try { shell.activeRenderTask.cancel(); } catch {}
+        shell.activeRenderTask = null;
+    }
+
     const token = (state.renderTokens.get(pageNo) || 0) + 1;
     state.renderTokens.set(pageNo, token);
+    const targetZoom = state.zoom;
 
-    const page = await state.pdfDoc.getPage(pageNo);
+    let page;
+    try {
+        page = await state.pdfDoc.getPage(pageNo);
+    } catch {
+        return;
+    }
     if (state.renderTokens.get(pageNo) !== token) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
-    const viewport = page.getViewport({ scale: state.zoom * dpr });
+    // Refine page dimensions lazily if this page differs from Page 1
+    const vp1 = page.getViewport({ scale: 1.0 });
+    const existingDim = state.pageDims[pageNo - 1];
+    if (!existingDim || Math.abs(existingDim.width - vp1.width) > 0.5 || Math.abs(existingDim.height - vp1.height) > 0.5) {
+        state.pageDims[pageNo - 1] = { width: vp1.width, height: vp1.height };
+        shell.root.style.width = `${Math.round(vp1.width * targetZoom)}px`;
+        shell.root.style.height = `${Math.round(vp1.height * targetZoom)}px`;
+    }
 
-    const canvas = shell.pdfCanvas;
-    canvas.width = Math.max(1, Math.floor(viewport.width));
-    canvas.height = Math.max(1, Math.floor(viewport.height));
+    const cssW = Math.max(1, vp1.width * targetZoom);
+    const cssH = Math.max(1, vp1.height * targetZoom);
+    const dpr = getSafeDprForPage(cssW, cssH);
+    const viewport = page.getViewport({ scale: targetZoom * dpr });
 
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    // Double-buffer onto an offscreen canvas so pages NEVER flash white or throw concurrent render errors
+    const offscreen = document.createElement('canvas');
+    offscreen.width = Math.max(1, Math.floor(viewport.width));
+    offscreen.height = Math.max(1, Math.floor(viewport.height));
+    const offCtx = offscreen.getContext('2d');
+    offCtx.fillStyle = '#ffffff';
+    offCtx.fillRect(0, 0, offscreen.width, offscreen.height);
 
-    await page.render({ canvasContext: ctx, viewport }).promise;
+    const renderTask = page.render({ canvasContext: offCtx, viewport });
+    shell.activeRenderTask = renderTask;
+
+    try {
+        await renderTask.promise;
+    } catch (err) {
+        if (err && err.name === 'RenderingCancelledException') return;
+        return;
+    } finally {
+        if (shell.activeRenderTask === renderTask) {
+            shell.activeRenderTask = null;
+        }
+    }
     if (state.renderTokens.get(pageNo) !== token) return;
 
     if (theme.enabled) {
-        bakeThemeOnCanvas(ctx, canvas.width, canvas.height, theme);
+        bakeThemeOnCanvas(offCtx, offscreen.width, offscreen.height, theme);
     }
 
-    shell.renderedZoom = state.zoom;
+    // Atomic blit onto live page canvas
+    shell.pdfCanvas.width = offscreen.width;
+    shell.pdfCanvas.height = offscreen.height;
+    const dstCtx = shell.pdfCanvas.getContext('2d');
+    dstCtx.drawImage(offscreen, 0, 0);
+
+    shell.renderedZoom = targetZoom;
     shell.renderedThemeId = theme.id;
     markCacheUse(pageNo);
 }
 
+function rerenderVisiblePagesNow() {
+    const vRect = viewportEl.getBoundingClientRect();
+    let firstVis = Infinity;
+    let lastVis = -1;
+
+    for (let p = 1; p <= state.totalPages; p++) {
+        const shell = state.pageShells.get(p);
+        if (!shell) continue;
+        const r = shell.root.getBoundingClientRect();
+        const intersects = r.bottom >= vRect.top - 512 && r.top <= vRect.bottom + 512;
+        shell.isVisible = intersects;
+        if (intersects) {
+            if (p < firstVis) firstVis = p;
+            if (p > lastVis) lastVis = p;
+        }
+    }
+    if (lastVis >= firstVis) {
+        const lo = Math.max(1, firstVis - 1);
+        const hi = Math.min(state.totalPages, lastVis + 1);
+        for (let p = lo; p <= hi; p++) {
+            const shell = state.pageShells.get(p);
+            if (!shell) continue;
+            shell.isVisible = true;
+            if (shell.renderedZoom !== state.zoom || shell.renderedThemeId !== state.activeThemeId) {
+                renderPdfPage(p);
+            }
+            redrawPageInk(p);
+        }
+    }
+}
+
 function resizeAllPageShells() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     for (let p = 1; p <= state.totalPages; p++) {
         const shell = state.pageShells.get(p);
         const dim = state.pageDims[p - 1];
         if (!shell || !dim) continue;
 
-        const cssW = Math.round(dim.width * state.zoom);
-        const cssH = Math.round(dim.height * state.zoom);
-        shell.root.style.width = `${cssW}px`;
-        shell.root.style.height = `${cssH}px`;
-
-        shell.inkCanvas.width = Math.max(1, Math.round(cssW * dpr));
-        shell.inkCanvas.height = Math.max(1, Math.round(cssH * dpr));
-
-        if (shell.isVisible) {
-            renderPdfPage(p);
-        }
-        redrawPageInk(p);
+        shell.root.style.width = `${Math.round(dim.width * state.zoom)}px`;
+        shell.root.style.height = `${Math.round(dim.height * state.zoom)}px`;
     }
     updateReticleStyle();
+}
+
+async function decodeBase64ToUint8Array(base64) {
+    try {
+        const resp = await fetch(`data:application/pdf;base64,${base64}`);
+        const buf = await resp.arrayBuffer();
+        return new Uint8Array(buf);
+    } catch {
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return bytes;
+    }
 }
 
 async function loadPdfFromBase64(pdfBase64) {
@@ -478,14 +843,19 @@ async function loadPdfFromBase64(pdfBase64) {
         pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUri;
     }
 
-    const bin = atob(pdfBase64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-
+    const bytes = await decodeBase64ToUint8Array(pdfBase64);
     const loadingTask = pdfjsLib.getDocument({ data: bytes });
     state.pdfDoc = await loadingTask.promise;
     state.totalPages = state.pdfDoc.numPages;
-    state.pageDims = [];
+
+    // Fetch ONLY Page 1 upfront for instant boot!
+    const pg1 = await state.pdfDoc.getPage(1);
+    const vp1 = pg1.getViewport({ scale: 1.0 });
+    state.pageDims = Array.from({ length: state.totalPages }, () => ({ width: vp1.width, height: vp1.height }));
+
+    const availW = Math.max(300, viewportEl.clientWidth - 64);
+    state.zoom = Math.max(0.5, Math.min(2.5, availW / vp1.width));
+    state.fitMode = 'width';
 
     pagesLayerEl.innerHTML = '';
     state.pageShells.clear();
@@ -503,6 +873,7 @@ async function loadPdfFromBase64(pdfBase64) {
                 shell.isVisible = entry.isIntersecting;
                 if (entry.isIntersecting) {
                     renderPdfPage(pNo);
+                    redrawPageInk(pNo);
                     if (entry.intersectionRatio > bestRatio) {
                         bestRatio = entry.intersectionRatio;
                         bestPage = pNo;
@@ -516,38 +887,46 @@ async function loadPdfFromBase64(pdfBase64) {
         { root: viewportEl, rootMargin: '512px 0px 512px 0px', threshold: [0, 0.25, 0.6] }
     );
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const frag = document.createDocumentFragment();
     for (let p = 1; p <= state.totalPages; p++) {
-        const pg = await state.pdfDoc.getPage(p);
-        const vp = pg.getViewport({ scale: 1.0 });
-        state.pageDims.push({ width: vp.width, height: vp.height });
-
         const shellEl = document.createElement('div');
         shellEl.className = 'pdf-page-shell' + (p === 1 ? ' selected' : '');
         shellEl.dataset.pageNo = String(p);
-        shellEl.style.width = `${Math.round(vp.width * state.zoom)}px`;
-        shellEl.style.height = `${Math.round(vp.height * state.zoom)}px`;
+        shellEl.style.width = `${Math.round(vp1.width * state.zoom)}px`;
+        shellEl.style.height = `${Math.round(vp1.height * state.zoom)}px`;
 
         const pdfCanvas = document.createElement('canvas');
         pdfCanvas.className = 'pdf-canvas';
+        pdfCanvas.width = 1;
+        pdfCanvas.height = 1;
+
+        // Lazy inkCanvas allocation (1x1 until page becomes visible or has annotations)
         const inkCanvas = document.createElement('canvas');
         inkCanvas.className = 'ink-canvas';
-        inkCanvas.width = Math.max(1, Math.round(vp.width * state.zoom * dpr));
-        inkCanvas.height = Math.max(1, Math.round(vp.height * state.zoom * dpr));
+        inkCanvas.width = 1;
+        inkCanvas.height = 1;
 
         shellEl.appendChild(pdfCanvas);
         shellEl.appendChild(inkCanvas);
-        pagesLayerEl.appendChild(shellEl);
+        frag.appendChild(shellEl);
 
-        const shell = { root: shellEl, pdfCanvas, inkCanvas, isVisible: p <= 3, renderedZoom: 0, renderedThemeId: null };
+        const shell = {
+            root: shellEl,
+            pdfCanvas,
+            inkCanvas,
+            isVisible: p <= 3,
+            renderedZoom: 0,
+            renderedThemeId: null,
+            activeRenderTask: null,
+        };
         state.pageShells.set(p, shell);
         attachPageInkEvents(p, inkCanvas);
         observer.observe(shellEl);
-        redrawPageInk(p);
     }
+    pagesLayerEl.appendChild(frag);
 
     setCurrentPage(1);
-    fitZoomToWidth();
+    rerenderVisiblePagesNow();
 }
 
 function setCurrentPage(pageNo) {
@@ -582,18 +961,30 @@ function setZoomAnchored(newZoom, anchorClientX, anchorClientY) {
 
     viewportEl.scrollLeft = docX * state.zoom - vx;
     viewportEl.scrollTop = docY * state.zoom - vy;
+
+    // Immediately force crisp HiDPI re-rasterization for all visible pages (fixes blurry zoom!)
+    requestAnimationFrame(rerenderVisiblePagesNow);
 }
 
-function fitZoomToWidth() {
+function toggleFitWidthOrPage() {
     if (!state.pageDims.length) return;
-    const avail = Math.max(300, viewportEl.clientWidth - 64);
-    const target = Math.max(0.5, Math.min(2.5, avail / state.pageDims[0].width));
-    state.zoom = target;
-    resizeAllPageShells();
+    const dim = state.pageDims[Math.max(0, state.currentPage - 1)] || state.pageDims[0];
+    const availW = Math.max(300, viewportEl.clientWidth - 64);
+    const availH = Math.max(240, viewportEl.clientHeight - 40);
+    const fitWidth = Math.max(0.5, Math.min(3.0, availW / dim.width));
+    const fitPage = Math.max(0.35, Math.min(3.0, Math.min(availW / dim.width, availH / dim.height)));
+
+    if (state.fitMode === 'width' || Math.abs(state.zoom - fitWidth) < 0.02) {
+        state.fitMode = 'page';
+        setZoomAnchored(fitPage);
+    } else {
+        state.fitMode = 'width';
+        setZoomAnchored(fitWidth);
+    }
 }
 
 // ============================================================================
-// Okular Smooth Kinetic Hand Panning + Deferred-Raster Middle-Drag Zoom
+// Okular Smooth Kinetic Hand Panning + GPU-Transform Drag/Wheel Zoom
 // ============================================================================
 function stopKineticPan() {
     if (state.kineticRaf) {
@@ -628,15 +1019,25 @@ function runKineticFrame(ts) {
     }
 }
 
+function applyLiveLayerTransform(factor, anchorClientX, anchorClientY, startScrollLeft, startScrollTop) {
+    const rect = viewportEl.getBoundingClientRect();
+    const ax = anchorClientX - rect.left + startScrollLeft;
+    const ay = anchorClientY - rect.top + startScrollTop;
+    const tx = ax * (1 - factor);
+    const ty = ay * (1 - factor);
+    pagesLayerEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${factor})`;
+}
+
 function isDragZoomTrigger(ev) {
-    // Physical middle mouse button (1), Stylus Button 2 middle (buttons & 4), OR Huion factory Button 2 (pen right-click button 2 / buttons & 2)
     if (ev.button === 1 || (ev.buttons & 4)) return true;
     if (ev.pointerType === 'pen' && (ev.button === 2 || (ev.buttons & 2))) return true;
+    if (state.tool === 'zoom' && ev.button === 0) return true;
     return false;
 }
 
 function beginDragZoom(ev) {
     stopKineticPan();
+    state.fitMode = null;
     state.dragZoomActive = true;
     state.dragZoomPointerId = ev.pointerId;
     state.dragZoomStartScale = state.zoom;
@@ -651,7 +1052,7 @@ function beginDragZoom(ev) {
 
 function updateDragZoom(ev) {
     if (!state.dragZoomActive) return;
-    const deltaY = state.dragZoomLastY - ev.clientY;
+    const deltaY = Math.max(-120, Math.min(120, state.dragZoomLastY - ev.clientY));
     state.dragZoomLastY = ev.clientY;
     if (Math.abs(deltaY) < 0.1) return;
 
@@ -659,12 +1060,13 @@ function updateDragZoom(ev) {
     const nextZoom = Math.max(0.35, Math.min(5.0, state.dragZoomStartScale * state.dragZoomLiveFactor * mult));
     state.dragZoomLiveFactor = nextZoom / state.dragZoomStartScale;
 
-    const rect = viewportEl.getBoundingClientRect();
-    const ax = state.dragZoomAnchorClientX - rect.left + state.dragZoomStartScrollLeft;
-    const ay = state.dragZoomAnchorClientY - rect.top + state.dragZoomStartScrollTop;
-    const tx = ax * (1 - state.dragZoomLiveFactor);
-    const ty = ay * (1 - state.dragZoomLiveFactor);
-    pagesLayerEl.style.transform = `translate3d(${tx}px, ${ty}px, 0) scale(${state.dragZoomLiveFactor})`;
+    applyLiveLayerTransform(
+        state.dragZoomLiveFactor,
+        state.dragZoomAnchorClientX,
+        state.dragZoomAnchorClientY,
+        state.dragZoomStartScrollLeft,
+        state.dragZoomStartScrollTop
+    );
 }
 
 function endDragZoom() {
@@ -678,6 +1080,17 @@ function endDragZoom() {
     setZoomAnchored(targetZoom, ax, ay);
 }
 
+function commitWheelZoom() {
+    state.wheelZoomCommitTimer = 0;
+    if (!state.wheelZoomActive) return;
+    const targetZoom = state.wheelZoomStartScale * state.wheelZoomLiveFactor;
+    const ax = state.wheelZoomAnchorClientX;
+    const ay = state.wheelZoomAnchorClientY;
+    state.wheelZoomActive = false;
+    pagesLayerEl.style.transform = '';
+    setZoomAnchored(targetZoom, ax, ay);
+}
+
 viewportEl.addEventListener('contextmenu', (ev) => {
     if (state.dragZoomActive || ev.pointerType === 'pen') {
         ev.preventDefault();
@@ -687,6 +1100,7 @@ viewportEl.addEventListener('contextmenu', (ev) => {
 viewportEl.addEventListener('pointerdown', (ev) => {
     viewportEl.focus();
     themesPopoverEl.classList.add('hidden');
+    gridPopoverEl.classList.add('hidden');
 
     if (isDragZoomTrigger(ev)) {
         ev.preventDefault();
@@ -694,7 +1108,6 @@ viewportEl.addEventListener('pointerdown', (ev) => {
         return;
     }
 
-    // Native stylus eraser button (buttons & 32 || button === 5)
     if (ev.pointerType === 'pen' && ((ev.buttons & 32) || ev.button === 5)) {
         if (state.tool !== 'eraser') {
             state.stylusEraserPrevTool = state.tool;
@@ -714,13 +1127,12 @@ viewportEl.addEventListener('pointerdown', (ev) => {
 });
 
 viewportEl.addEventListener('pointermove', (ev) => {
-    // Support Huion Button 2 hover-hold drag-zoom even without tip contact
     if (!state.dragZoomActive && ev.pointerType === 'pen' && ((ev.buttons & 2) || (ev.buttons & 4))) {
         beginDragZoom(ev);
         return;
     }
     if (state.dragZoomActive) {
-        if (ev.pointerType === 'pen' && !((ev.buttons & 2) || (ev.buttons & 4))) {
+        if (ev.pointerType === 'pen' && state.tool !== 'zoom' && !((ev.buttons & 2) || (ev.buttons & 4))) {
             endDragZoom();
             return;
         }
@@ -777,16 +1189,47 @@ function finishViewportPointer() {
 viewportEl.addEventListener('pointerup', finishViewportPointer);
 viewportEl.addEventListener('pointercancel', finishViewportPointer);
 
+// Smooth GPU-transform Ctrl+Wheel zoom (matches middle-drag zoom smoothness, single crisp re-raster after 110ms)
 viewportEl.addEventListener('wheel', (ev) => {
-    if (ev.ctrlKey) {
-        ev.preventDefault();
-        const factor = ev.deltaY < 0 ? 1.1 : 1 / 1.1;
-        setZoomAnchored(state.zoom * factor, ev.clientX, ev.clientY);
+    if (!ev.ctrlKey && !ev.metaKey) return;
+    ev.preventDefault();
+    ev.stopImmediatePropagation();
+    stopKineticPan();
+    state.fitMode = null;
+
+    if (!state.wheelZoomActive) {
+        state.wheelZoomActive = true;
+        state.wheelZoomStartScale = state.zoom;
+        state.wheelZoomLiveFactor = 1.0;
+        state.wheelZoomAnchorClientX = ev.clientX;
+        state.wheelZoomAnchorClientY = ev.clientY;
+        state.wheelZoomStartScrollLeft = viewportEl.scrollLeft;
+        state.wheelZoomStartScrollTop = viewportEl.scrollTop;
     }
+
+    let dy = ev.deltaY;
+    if (ev.deltaMode === WheelEvent.DOM_DELTA_LINE) dy *= 32;
+    else if (ev.deltaMode === WheelEvent.DOM_DELTA_PAGE) dy *= 300;
+    dy = Math.max(-220, Math.min(220, dy));
+
+    const factor = Math.exp(-dy * 0.0014);
+    const nextZoom = Math.max(0.35, Math.min(5.0, state.wheelZoomStartScale * state.wheelZoomLiveFactor * factor));
+    state.wheelZoomLiveFactor = nextZoom / state.wheelZoomStartScale;
+
+    applyLiveLayerTransform(
+        state.wheelZoomLiveFactor,
+        state.wheelZoomAnchorClientX,
+        state.wheelZoomAnchorClientY,
+        state.wheelZoomStartScrollLeft,
+        state.wheelZoomStartScrollTop
+    );
+
+    if (state.wheelZoomCommitTimer) clearTimeout(state.wheelZoomCommitTimer);
+    state.wheelZoomCommitTimer = setTimeout(commitWheelZoom, 110);
 }, { passive: false });
 
 // ============================================================================
-// Page Ink Events (240Hz Coalesced Events + Mass-Spring Stabilizer)
+// Page Ink Events (240Hz Coalesced Events + Mass-Spring Stabilizer + Shift Lines + Lasso)
 // ============================================================================
 function clientToPagePt(inkCanvas, clientX, clientY) {
     const r = inkCanvas.getBoundingClientRect();
@@ -794,6 +1237,32 @@ function clientToPagePt(inkCanvas, clientX, clientY) {
         x: (clientX - r.left) / state.zoom,
         y: (clientY - r.top) / state.zoom,
     };
+}
+
+function pointInPolygon(pt, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const xi = poly[i].x; const yi = poly[i].y;
+        const xj = poly[j].x; const yj = poly[j].y;
+        const intersect = ((yi > pt.y) !== (yj > pt.y)) &&
+            (pt.x < (xj - xi) * (pt.y - yi) / ((yj - yi) || 1e-9) + xi);
+        if (intersect) inside = !inside;
+    }
+    return inside;
+}
+
+function computeBoundsForStrokes(strokes) {
+    let minX = Infinity; let minY = Infinity; let maxX = -Infinity; let maxY = -Infinity;
+    for (const s of strokes) {
+        for (const p of s.points || []) {
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+        }
+    }
+    if (!Number.isFinite(minX)) return null;
+    return { x: minX, y: minY, w: Math.max(4, maxX - minX), h: Math.max(4, maxY - minY) };
 }
 
 function eraseAtPoint(pageNo, pt) {
@@ -842,7 +1311,6 @@ function attachPageInkEvents(pageNo, inkCanvas) {
         if (isDragZoomTrigger(ev)) return;
         if (ev.button !== 0 && !(ev.pointerType === 'pen' && ((ev.buttons & 32) || ev.button === 5))) return;
 
-        // Native stylus eraser overrides current tool temporarily
         if (ev.pointerType === 'pen' && ((ev.buttons & 32) || ev.button === 5)) {
             if (state.tool !== 'eraser') {
                 state.stylusEraserPrevTool = state.tool;
@@ -850,7 +1318,7 @@ function attachPageInkEvents(pageNo, inkCanvas) {
             }
         }
 
-        if (state.tool === 'hand') return;
+        if (state.tool === 'hand' || state.tool === 'zoom') return;
         ev.stopPropagation();
         viewportEl.focus();
         setCurrentPage(pageNo);
@@ -865,6 +1333,24 @@ function attachPageInkEvents(pageNo, inkCanvas) {
         state.activePointerId = ev.pointerId;
         state.activePageNo = pageNo;
         try { inkCanvas.setPointerCapture(ev.pointerId); } catch {}
+
+        if (state.tool === 'lasso') {
+            // Check if dragging inside an existing lasso selection box
+            if (state.selectedLasso && state.selectedLasso.pageNo === pageNo && state.selectedLasso.bounds) {
+                const b = state.selectedLasso.bounds;
+                if (pt.x >= b.x - 4 && pt.x <= b.x + b.w + 4 && pt.y >= b.y - 4 && pt.y <= b.y + b.h + 4) {
+                    pushUndoSnapshot();
+                    state.selectedLasso.dragging = true;
+                    state.selectedLasso.lastPt = pt;
+                    state.selectedLasso.moved = false;
+                    return;
+                }
+            }
+            state.selectedLasso = null;
+            state.lassoPath = [pt];
+            redrawPageInk(pageNo);
+            return;
+        }
 
         if (state.tool === 'eraser') {
             if (state.eKeyHeld) state.eKeyUsedErasing = true;
@@ -887,8 +1373,8 @@ function attachPageInkEvents(pageNo, inkCanvas) {
         const pressure = ev.pointerType === 'pen' && ev.pressure > 0 ? Math.max(0.25, Math.min(1.5, ev.pressure * 1.35)) : 1.0;
         const w0 = state.tool === 'pen' ? baseW * pressure : baseW;
 
-        if (state.shapeType) {
-            state.shapeOrigin = pt;
+        state.shiftStartPt = ev.shiftKey ? pt : null;
+        if (ev.shiftKey) {
             state.activeStroke = {
                 id: `st-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
                 tool: state.tool === 'highlighter' ? 'highlighter' : 'pen',
@@ -896,7 +1382,7 @@ function attachPageInkEvents(pageNo, inkCanvas) {
                 alpha: state.tool === 'highlighter' ? 0.38 : 1.0,
                 width: baseW,
                 lineStyle: state.tool === 'pen' ? state.penLineStyle : 'plain',
-                points: [pt, pt],
+                points: [{ x: pt.x, y: pt.y, w: baseW }, { x: pt.x, y: pt.y, w: baseW }],
             };
         } else {
             const s0 = state.stabilizer.start(pt.x, pt.y);
@@ -916,6 +1402,39 @@ function attachPageInkEvents(pageNo, inkCanvas) {
     inkCanvas.addEventListener('pointermove', (ev) => {
         if (state.activePointerId !== ev.pointerId || state.activePageNo !== pageNo) return;
         const events = ev.getCoalescedEvents ? ev.getCoalescedEvents() : [ev];
+
+        if (state.tool === 'lasso') {
+            if (state.selectedLasso && state.selectedLasso.dragging) {
+                const pt = clientToPagePt(inkCanvas, ev.clientX, ev.clientY);
+                const dx = pt.x - state.selectedLasso.lastPt.x;
+                const dy = pt.y - state.selectedLasso.lastPt.y;
+                state.selectedLasso.lastPt = pt;
+                if (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05) {
+                    state.selectedLasso.moved = true;
+                    const pageData = ensurePageData(pageNo);
+                    const movedStrokes = [];
+                    for (const s of pageData.strokes) {
+                        if (state.selectedLasso.strokeIds.has(s.id)) {
+                            for (const p of s.points) {
+                                p.x += dx;
+                                p.y += dy;
+                            }
+                            movedStrokes.push(s);
+                        }
+                    }
+                    state.selectedLasso.bounds = computeBoundsForStrokes(movedStrokes);
+                    redrawPageInk(pageNo);
+                }
+                return;
+            }
+            if (state.lassoPath) {
+                for (const ce of events) {
+                    state.lassoPath.push(clientToPagePt(inkCanvas, ce.clientX, ce.clientY));
+                }
+                redrawPageInk(pageNo);
+            }
+            return;
+        }
 
         if (state.tool === 'eraser') {
             for (const ce of events) {
@@ -937,14 +1456,21 @@ function attachPageInkEvents(pageNo, inkCanvas) {
 
         if (!state.activeStroke) return;
 
-        if (state.shapeType && state.shapeOrigin) {
+        // Hold Shift -> crisp straight line (Pen) or straight highlight (Highlighter)
+        if (ev.shiftKey) {
             const pt = clientToPagePt(inkCanvas, ev.clientX, ev.clientY);
-            state.activeStroke.points = buildShapePoints(
-                state.shapeType, state.shapeOrigin.x, state.shapeOrigin.y, pt.x, pt.y,
-                state.activeStroke.width, ev.shiftKey
-            );
+            if (!state.shiftStartPt) {
+                state.shiftStartPt = state.activeStroke.points[0] || pt;
+            }
+            const w = state.activeStroke.width;
+            state.activeStroke.points = [
+                { x: state.shiftStartPt.x, y: state.shiftStartPt.y, w },
+                { x: pt.x, y: pt.y, w },
+            ];
             redrawPageInk(pageNo);
             return;
+        } else if (state.shiftStartPt) {
+            state.shiftStartPt = null;
         }
 
         const baseW = state.activeStroke.width;
@@ -962,6 +1488,41 @@ function attachPageInkEvents(pageNo, inkCanvas) {
     const finalizeInkPointer = (ev) => {
         if (state.activePointerId !== ev.pointerId || state.activePageNo !== pageNo) return;
         state.activePointerId = null;
+
+        if (state.tool === 'lasso') {
+            if (state.selectedLasso && state.selectedLasso.dragging) {
+                state.selectedLasso.dragging = false;
+                if (state.selectedLasso.moved) {
+                    triggerAutoSync();
+                } else {
+                    state.undoStack.pop();
+                    updateUndoRedoButtons();
+                }
+                state.activePageNo = null;
+                return;
+            }
+            const poly = state.lassoPath;
+            state.lassoPath = null;
+            state.activePageNo = null;
+            if (poly && poly.length >= 3) {
+                const pageData = ensurePageData(pageNo);
+                const selected = pageData.strokes.filter((s) =>
+                    (s.points || []).some((p) => pointInPolygon(p, poly))
+                );
+                if (selected.length) {
+                    state.selectedLasso = {
+                        pageNo,
+                        strokeIds: new Set(selected.map((s) => s.id)),
+                        bounds: computeBoundsForStrokes(selected),
+                        dragging: false,
+                        moved: false,
+                        lastPt: null,
+                    };
+                }
+            }
+            redrawPageInk(pageNo);
+            return;
+        }
 
         if (state.tool === 'eraser') {
             if (eraserModifiedThisDrag) {
@@ -987,12 +1548,13 @@ function attachPageInkEvents(pageNo, inkCanvas) {
         }
 
         const stroke = state.activeStroke;
+        const wasShiftLine = Boolean(state.shiftStartPt);
         state.activeStroke = null;
         state.activePageNo = null;
-        state.shapeOrigin = null;
+        state.shiftStartPt = null;
 
         if (stroke) {
-            if (!state.shapeType) {
+            if (!wasShiftLine) {
                 const pt = clientToPagePt(inkCanvas, ev.clientX, ev.clientY);
                 const tail = state.stabilizer.finish(pt.x, pt.y);
                 const lastW = stroke.points[stroke.points.length - 1]?.w || stroke.width;
@@ -1054,7 +1616,7 @@ function openInlineTextInput(pageNo, inkCanvas, pt) {
 }
 
 // ============================================================================
-// Keyboard Shortcuts, Left-Sidebar Arrow Navigation & Huion 'E' Hold Support
+// Keyboard Shortcuts (Capture Phase for Ctrl++/Ctrl+-/Ctrl+0 & Ctrl+Shift+F)
 // ============================================================================
 window.addEventListener('keydown', (ev) => {
     const tag = document.activeElement?.tagName;
@@ -1063,22 +1625,51 @@ window.addEventListener('keydown', (ev) => {
     // Ctrl+Shift+F -> Full View
     if (ev.ctrlKey && ev.shiftKey && ev.key.toLowerCase() === 'f') {
         ev.preventDefault();
+        ev.stopPropagation();
         vscode.postMessage({ type: 'toggleFullView', enabled: !state.fullView });
         return;
     }
 
-    // Undo / Redo / Zoom
+    // Undo / Redo / Zoom (intercept inside webview so VS Code UI never zooms)
     if (ev.ctrlKey && !ev.altKey) {
         const k = ev.key.toLowerCase();
-        if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); doUndo(); return; }
-        if (k === 'y' || (k === 'z' && ev.shiftKey)) { ev.preventDefault(); doRedo(); return; }
-        if (k === '=' || k === '+') { ev.preventDefault(); setZoomAnchored(state.zoom * 1.12); return; }
-        if (k === '-') { ev.preventDefault(); setZoomAnchored(state.zoom / 1.12); return; }
-        if (k === '0') { ev.preventDefault(); setZoomAnchored(1.25); return; }
+        if (k === 'z' && !ev.shiftKey) { ev.preventDefault(); ev.stopPropagation(); doUndo(); return; }
+        if (k === 'y' || (k === 'z' && ev.shiftKey)) { ev.preventDefault(); ev.stopPropagation(); doRedo(); return; }
+        if (k === '=' || k === '+') { ev.preventDefault(); ev.stopPropagation(); state.fitMode = null; setZoomAnchored(state.zoom * 1.12); return; }
+        if (k === '-') { ev.preventDefault(); ev.stopPropagation(); state.fitMode = null; setZoomAnchored(state.zoom / 1.12); return; }
+        if (k === '0') { ev.preventDefault(); ev.stopPropagation(); state.fitMode = null; setZoomAnchored(1.25); return; }
         return;
     }
 
-    // Left sidebar keyboard navigation (ArrowUp/Down, Enter/Escape -> canvas)
+    // Delete selected Lasso strokes
+    if ((ev.key === 'Delete' || ev.key === 'Backspace') && state.selectedLasso) {
+        ev.preventDefault();
+        const { pageNo, strokeIds } = state.selectedLasso;
+        pushUndoSnapshot();
+        const pageData = ensurePageData(pageNo);
+        pageData.strokes = pageData.strokes.filter((s) => !strokeIds.has(s.id));
+        state.selectedLasso = null;
+        redrawPageInk(pageNo);
+        triggerAutoSync();
+        return;
+    }
+
+    if (ev.key === 'Escape') {
+        themesPopoverEl.classList.add('hidden');
+        gridPopoverEl.classList.add('hidden');
+        if (state.tool === 'zoom') {
+            selectTool(state.prevToolBeforeZoom || 'hand');
+            return;
+        }
+        if (state.selectedLasso) {
+            const p = state.selectedLasso.pageNo;
+            state.selectedLasso = null;
+            redrawPageInk(p);
+            return;
+        }
+    }
+
+    // Left sidebar keyboard navigation
     if (leftToolbarEl.contains(document.activeElement)) {
         const focusables = [...leftToolbarEl.querySelectorAll('button, .color-picker-wrap')];
         const idx = focusables.indexOf(document.activeElement);
@@ -1113,26 +1704,38 @@ window.addEventListener('keydown', (ev) => {
         return;
     }
 
+    if (ev.key === 'ArrowLeft') { ev.preventDefault(); scrollToPage(state.currentPage - 1); return; }
+    if (ev.key === 'ArrowRight') { ev.preventDefault(); scrollToPage(state.currentPage + 1); return; }
+
     const low = ev.key.toLowerCase();
     if (low === 'p') { ev.preventDefault(); selectTool('pen', { focusSidebar: true }); return; }
     if (low === 'l') { ev.preventDefault(); selectTool('highlighter', { focusSidebar: true }); return; }
+    if (low === 's') { ev.preventDefault(); selectTool('lasso'); return; }
     if (low === 'h') { ev.preventDefault(); selectTool('hand'); return; }
+    if (low === 'z') {
+        ev.preventDefault();
+        selectTool(state.tool === 'zoom' ? (state.prevToolBeforeZoom || 'hand') : 'zoom');
+        return;
+    }
+    if (low === 'g') { ev.preventDefault(); setGridEnabled(!state.gridEnabled, true); return; }
+    if (low === 'w') { ev.preventDefault(); toggleFitWidthOrPage(); return; }
     if (low === 't') { ev.preventDefault(); cycleQuickTheme(); return; }
 
-    // Dual E: quick tap (<240ms) -> Eraser + focus left sidebar; hold (>=240ms / erasing) -> Huion Btn 1 temp Eraser
+    // Dual E: tap toggles Eraser <-> previous tool; hold = temporary Eraser
     if (low === 'e') {
         ev.preventDefault();
         if (!state.eKeyHeld) {
             state.eKeyHeld = true;
             state.eKeyDownAt = performance.now();
+            state.eKeyWasAlreadyEraser = state.tool === 'eraser';
             state.eKeyPrevTool = state.tool;
+            if (state.tool !== 'eraser') state.lastNonEraserTool = state.tool;
             state.eKeyUsedErasing = false;
             selectTool('eraser');
         }
         return;
     }
 
-    // Hold Spacebar -> 0ms Temporary Hand tool
     if (ev.code === 'Space') {
         ev.preventDefault();
         if (!state.spaceHeld) {
@@ -1143,7 +1746,6 @@ window.addEventListener('keydown', (ev) => {
         return;
     }
 
-    // Number keys 1..9, 0 -> dynamic palette colors
     if (/^[0-9]$/.test(ev.key)) {
         const idx = ev.key === '0' ? 9 : Number(ev.key) - 1;
         const theme = getActiveTheme();
@@ -1154,7 +1756,7 @@ window.addEventListener('keydown', (ev) => {
             updateReticleStyle();
         }
     }
-});
+}, true);
 
 window.addEventListener('keyup', (ev) => {
     if (ev.code === 'Space' && state.spaceHeld) {
@@ -1165,10 +1767,15 @@ window.addEventListener('keyup', (ev) => {
     if (ev.key.toLowerCase() === 'e' && state.eKeyHeld) {
         const heldMs = performance.now() - state.eKeyDownAt;
         const wasHold = state.eKeyUsedErasing || heldMs >= 240;
+        const wasAlreadyEraser = state.eKeyWasAlreadyEraser;
         state.eKeyHeld = false;
         state.eKeyUsedErasing = false;
+        state.eKeyWasAlreadyEraser = false;
         if (wasHold) {
             selectTool(state.eKeyPrevTool);
+            viewportEl.focus();
+        } else if (wasAlreadyEraser) {
+            selectTool(state.lastNonEraserTool || 'pen');
             viewportEl.focus();
         } else {
             selectTool('eraser', { focusSidebar: true });
@@ -1180,6 +1787,7 @@ function doUndo() {
     if (!state.undoStack.length) return;
     state.redoStack.push(snapshotAnnotations());
     state.pagesAnnotations = state.undoStack.pop();
+    state.selectedLasso = null;
     updateUndoRedoButtons();
     redrawAllInk();
     triggerAutoSync();
@@ -1189,6 +1797,7 @@ function doRedo() {
     if (!state.redoStack.length) return;
     state.undoStack.push(snapshotAnnotations());
     state.pagesAnnotations = state.redoStack.pop();
+    state.selectedLasso = null;
     updateUndoRedoButtons();
     redrawAllInk();
     triggerAutoSync();
@@ -1214,12 +1823,6 @@ document.getElementById('eraserModeSelect').addEventListener('change', (e) => {
     state.eraserMode = e.target.value;
     selectTool('eraser');
 });
-document.getElementById('shapeSelect').addEventListener('change', (e) => {
-    state.shapeType = e.target.value;
-    if (state.shapeType && state.tool !== 'pen' && state.tool !== 'highlighter') {
-        selectTool('pen');
-    }
-});
 customColorInputEl.addEventListener('input', (e) => {
     state.colorIndex = -1;
     state.colorHex = e.target.value;
@@ -1231,18 +1834,44 @@ btnUndo.addEventListener('click', doUndo);
 btnRedo.addEventListener('click', doRedo);
 document.getElementById('btnPrevPage').addEventListener('click', () => scrollToPage(state.currentPage - 1));
 document.getElementById('btnNextPage').addEventListener('click', () => scrollToPage(state.currentPage + 1));
-document.getElementById('btnZoom100').addEventListener('click', () => setZoomAnchored(1.25));
-document.getElementById('btnZoomFit').addEventListener('click', fitZoomToWidth);
-document.getElementById('btnZoomOut').addEventListener('click', () => setZoomAnchored(state.zoom / 1.15));
-document.getElementById('btnZoomIn').addEventListener('click', () => setZoomAnchored(state.zoom * 1.15));
+document.getElementById('btnFitToggle').addEventListener('click', toggleFitWidthOrPage);
+document.getElementById('btnZoom100').addEventListener('click', () => { state.fitMode = null; setZoomAnchored(1.25); });
+document.getElementById('btnZoomFit').addEventListener('click', toggleFitWidthOrPage);
+document.getElementById('btnZoomOut').addEventListener('click', () => { state.fitMode = null; setZoomAnchored(state.zoom / 1.15); });
+document.getElementById('btnZoomIn').addEventListener('click', () => { state.fitMode = null; setZoomAnchored(state.zoom * 1.15); });
 document.getElementById('btnFloatingToolbox').addEventListener('click', () => floatingToolboxEl.classList.toggle('hidden'));
 document.getElementById('btnFullView').addEventListener('click', () => {
     vscode.postMessage({ type: 'toggleFullView', enabled: !state.fullView });
 });
-document.getElementById('btnMoreThemes').addEventListener('click', (e) => {
+
+btnMoreThemes.addEventListener('click', (e) => {
     e.stopPropagation();
+    gridPopoverEl.classList.add('hidden');
     rebuildThemesPopover();
+    const r = btnMoreThemes.getBoundingClientRect();
+    themesPopoverEl.style.left = `${Math.max(8, Math.min(window.innerWidth - 340, r.left - 120))}px`;
     themesPopoverEl.classList.toggle('hidden');
+});
+
+btnGridToggle.addEventListener('click', () => setGridEnabled(!state.gridEnabled, true));
+btnGridPopover.addEventListener('click', (e) => {
+    e.stopPropagation();
+    themesPopoverEl.classList.add('hidden');
+    const r = btnGridPopover.getBoundingClientRect();
+    gridPopoverEl.style.left = `${Math.max(8, Math.min(window.innerWidth - 230, r.left - 100))}px`;
+    gridPopoverEl.classList.toggle('hidden');
+});
+gridOpacitySliderEl.addEventListener('input', (e) => {
+    setGridOpacity(Number(e.target.value) / 100, true);
+});
+
+document.addEventListener('click', (e) => {
+    if (!themesPopoverEl.contains(e.target) && e.target !== btnMoreThemes) {
+        themesPopoverEl.classList.add('hidden');
+    }
+    if (!gridPopoverEl.contains(e.target) && e.target !== btnGridPopover) {
+        gridPopoverEl.classList.add('hidden');
+    }
 });
 
 window.addEventListener('message', async (ev) => {
@@ -1254,8 +1883,11 @@ window.addEventListener('message', async (ev) => {
         if (Array.isArray(msg.quickSlots) && msg.quickSlots.length === 5) {
             state.quickSlots = msg.quickSlots;
         }
-        applyTheme(msg.activeThemeId || 'original-white', false);
-        selectTool('hand'); // Default active tool on launch: Hand; default pen color: adaptive black!
+        if (typeof msg.gridEnabled === 'boolean') state.gridEnabled = msg.gridEnabled;
+        if (typeof msg.gridOpacity === 'number') state.gridOpacity = Math.max(0.05, Math.min(1, msg.gridOpacity));
+        syncGridUI();
+        applyTheme(msg.activeThemeId || 'firefox-sepia', false);
+        selectTool('hand');
         if (msg.pdfBase64) {
             await loadPdfFromBase64(msg.pdfBase64);
         }
@@ -1271,6 +1903,11 @@ window.addEventListener('message', async (ev) => {
     } else if (msg.type === 'setFullView') {
         state.fullView = Boolean(msg.enabled);
         rootEl.classList.toggle('full-view', state.fullView);
+    } else if (msg.type === 'zoomCommand') {
+        state.fitMode = null;
+        if (msg.action === 'in') setZoomAnchored(state.zoom * 1.12);
+        else if (msg.action === 'out') setZoomAnchored(state.zoom / 1.12);
+        else if (msg.action === 'reset') setZoomAnchored(1.25);
     }
 });
 

@@ -8,14 +8,15 @@
                  style-src {{CSP_SOURCE}} 'unsafe-inline';
                  script-src 'nonce-{{NONCE}}' {{CSP_SOURCE}} blob:;
                  worker-src {{CSP_SOURCE}} blob:;
-                 font-src {{CSP_SOURCE}} data:;" />
+                 font-src {{CSP_SOURCE}} data:;
+                 connect-src data: blob: {{CSP_SOURCE}};" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Zournal PDF Studio</title>
   <link rel="stylesheet" href="{{CSS_URI}}" />
 </head>
 <body>
   <div id="studioRoot">
-    <!-- Top Toolbar (Floating Toolbox layout: Pen, Eraser, Highlighter, Laser, Text, Shapes, Hand, Themes, Page Nav, Full View) -->
+    <!-- Top Toolbar mirroring Zournal++ (T1): no shape dropdown, enlarged circular DnD themes, PDF grid overlay + slider -->
     <header id="topToolbar" role="toolbar" aria-label="Main tools">
       <div class="tb-group">
         <button id="btnUndo" class="tb-btn" title="Undo (Ctrl+Z)" disabled>↶</button>
@@ -23,7 +24,7 @@
       </div>
       <div class="tb-sep"></div>
       <div class="tb-group">
-        <button class="tb-btn tool-btn" data-tool="pen" title="Pen (P)">✏️</button>
+        <button class="tb-btn tool-btn" data-tool="pen" title="Pen (P • Hold Shift for straight line)">✏️</button>
         <select id="penStyleSelect" class="tb-select" title="Pen Line Style">
           <option value="plain">Solid</option>
           <option value="dash">Dashed</option>
@@ -35,43 +36,54 @@
           <option value="stroke">Delete Stroke</option>
           <option value="partial">Partial</option>
         </select>
-        <button class="tb-btn tool-btn" data-tool="highlighter" title="Highlighter (L)">🖍️</button>
+        <button class="tb-btn tool-btn" data-tool="highlighter" title="Highlighter (L • Hold Shift for straight highlight)">🖍️</button>
         <button class="tb-btn tool-btn" data-tool="laser" title="Laser Pointer">🔴</button>
         <button class="tb-btn tool-btn" data-tool="text" title="Text Tool">T</button>
-        <select id="shapeSelect" class="tb-select" title="Shape Tool (Hold Shift to snap angle)">
-          <option value="">Freehand</option>
-          <option value="line">Line</option>
-          <option value="rect">Rectangle</option>
-          <option value="ellipse">Ellipse</option>
-          <option value="arrow">Arrow</option>
-        </select>
       </div>
       <div class="tb-sep"></div>
       <div class="tb-group">
+        <button class="tb-btn tool-btn" data-tool="lasso" title="Lasso Selection (S)">⬡</button>
         <button class="tb-btn tool-btn active" data-tool="hand" title="Hand Tool (H / Hold Space)">✋</button>
+        <button class="tb-btn tool-btn" data-tool="zoom" title="Magnifying Glass Drag-Zoom (Z)">🔍</button>
         <button id="btnFloatingToolbox" class="tb-btn" title="Toggle Floating Toolbox (F4)">🧰</button>
       </div>
       <div class="tb-sep"></div>
-      <!-- Quick Theme Switcher (6 slots: Original White + 5 customizable + More Themes popover) -->
+      <!-- Quick Theme Switcher (Fixed Slot 0 + 5 enlarged 26px drag-and-drop slots + More Themes popover) -->
       <div class="tb-group" id="themeQuickBar" aria-label="PDF Themes">
         <div id="themeSwatches"></div>
-        <button id="btnMoreThemes" class="tb-btn" title="More PDF Themes &amp; Quick Slots (T to cycle)">▾</button>
+        <button id="btnMoreThemes" class="tb-btn" title="More PDF Themes — Drag &amp; Drop Quick Slots (T to cycle)">▾</button>
+      </div>
+      <div class="tb-sep"></div>
+      <!-- Semi-transparent PDF Grid Overlay (G) + Opacity Slider (default 31%) -->
+      <div class="tb-group" id="gridOverlayBar">
+        <button id="btnGridToggle" class="tb-btn" title="PDF Grid Overlay (G)">#</button>
+        <button id="btnGridPopover" class="tb-btn tb-mini-caret" title="Adjust PDF Grid Opacity">▾</button>
       </div>
       <div class="tb-sep"></div>
       <div class="tb-group">
-        <button id="btnPrevPage" class="tb-btn" title="Previous Page (PageUp)">◀</button>
+        <button id="btnPrevPage" class="tb-btn" title="Previous Page (Left / PageUp)">◀</button>
         <span id="pageIndicator" title="Current Page">1 / 1</span>
-        <button id="btnNextPage" class="tb-btn" title="Next Page (PageDown)">▶</button>
+        <button id="btnNextPage" class="tb-btn" title="Next Page (Right / PageDown)">▶</button>
       </div>
       <div class="tb-spacer"></div>
       <div class="tb-group">
+        <button id="btnFitToggle" class="tb-btn" title="Toggle Fit Width / Fit Page (W)">⤢</button>
         <span id="syncBadge" class="sync-badge" title="Shared .xopp + _annotated.pdf status">Ready</span>
         <button id="btnFullView" class="tb-btn" title="Full View (Ctrl+Shift+F)">⛶</button>
       </div>
     </header>
 
-    <!-- More Themes Popover -->
+    <!-- More Themes Drag-and-Drop Popover -->
     <div id="themesPopover" class="popover hidden" role="dialog" aria-label="PDF Themes"></div>
+
+    <!-- PDF Grid Opacity Slider Popover -->
+    <div id="gridPopover" class="popover grid-popover hidden" role="dialog" aria-label="PDF Grid Opacity">
+      <div class="grid-pop-header">
+        <strong>PDF Grid Opacity</strong>
+        <span id="gridOpacityLabel">31%</span>
+      </div>
+      <input type="range" id="gridOpacitySlider" min="5" max="100" step="1" value="31" />
+    </div>
 
     <!-- Main workspace -->
     <div id="mainBody">
@@ -97,7 +109,7 @@
         <div class="left-sep"></div>
         <div class="left-group">
           <button id="btnZoom100" class="left-btn" title="Zoom 100% (Ctrl+0)">1:1</button>
-          <button id="btnZoomFit" class="left-btn" title="Zoom to Fit Width">⤢</button>
+          <button id="btnZoomFit" class="left-btn" title="Fit Width / Fit Page (W)">⤢</button>
           <button id="btnZoomOut" class="left-btn" title="Zoom Out (Ctrl+-)">−</button>
           <button id="btnZoomIn" class="left-btn" title="Zoom In (Ctrl++)">+</button>
         </div>
@@ -115,8 +127,9 @@
         <button class="tb-btn tool-btn" data-tool="pen" title="Pen (P)">✏️</button>
         <button class="tb-btn tool-btn" data-tool="eraser" title="Eraser (E)">🧽</button>
         <button class="tb-btn tool-btn" data-tool="highlighter" title="Highlighter (L)">🖍️</button>
-        <button class="tb-btn tool-btn" data-tool="laser" title="Laser Pointer">🔴</button>
+        <button class="tb-btn tool-btn" data-tool="lasso" title="Lasso (S)">⬡</button>
         <button class="tb-btn tool-btn" data-tool="hand" title="Hand (H)">✋</button>
+        <button class="tb-btn tool-btn" data-tool="zoom" title="Magnifying Glass (Z)">🔍</button>
       </div>
       <div class="ft-row">
         <button class="tb-btn size-btn" data-size="fine" title="Fine">•</button>

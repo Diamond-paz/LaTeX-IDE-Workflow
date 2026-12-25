@@ -13,7 +13,13 @@ const {
 const VIEW_TYPE = 'pazPdfStudio.editor';
 const STATE_THEME_KEY = 'pazPdfStudio.activeThemeId';
 const STATE_SLOTS_KEY = 'pazPdfStudio.quickThemeSlots';
-const DEFAULT_SLOTS = ['dracula', 'catppuccin-mocha', 'nord-dark', 'obsidian-dark', 'firefox-sepia'];
+const STATE_SLOTS_VERSION_KEY = 'pazPdfStudio.quickThemeSlotsVersion';
+const STATE_GRID_ENABLED_KEY = 'pazPdfStudio.gridOverlayEnabled';
+const STATE_GRID_OPACITY_KEY = 'pazPdfStudio.gridOverlayOpacity';
+
+const SLOTS_VERSION = 2;
+const DEFAULT_THEME_ID = 'firefox-sepia';
+const DEFAULT_SLOTS = ['catppuccin-latte', 'firefox-sepia', 'dracula', 'catppuccin-mocha', 'bw-inverted'];
 
 class PdfStudioDocument {
     constructor(uri) {
@@ -49,6 +55,23 @@ class PdfStudioEditorProvider {
 
     async openCustomDocument(uri) {
         return new PdfStudioDocument(uri);
+    }
+
+    async getMigratedThemeState() {
+        const storedVer = this.context.globalState.get(STATE_SLOTS_VERSION_KEY, 0);
+        let activeThemeId = this.context.globalState.get(STATE_THEME_KEY, DEFAULT_THEME_ID);
+        let quickSlots = this.context.globalState.get(STATE_SLOTS_KEY, DEFAULT_SLOTS);
+
+        if (storedVer < SLOTS_VERSION || !Array.isArray(quickSlots) || quickSlots.length !== 5) {
+            quickSlots = DEFAULT_SLOTS.slice();
+            if (!activeThemeId || activeThemeId === 'original-white') {
+                activeThemeId = DEFAULT_THEME_ID;
+            }
+            await this.context.globalState.update(STATE_SLOTS_VERSION_KEY, SLOTS_VERSION);
+            await this.context.globalState.update(STATE_SLOTS_KEY, quickSlots);
+            await this.context.globalState.update(STATE_THEME_KEY, activeThemeId);
+        }
+        return { activeThemeId, quickSlots };
     }
 
     async resolveCustomEditor(document, webviewPanel) {
@@ -105,10 +128,12 @@ class PdfStudioEditorProvider {
 
         webviewPanel.webview.onDidReceiveMessage(async (msg) => {
             if (!msg || typeof msg !== 'object') return;
+            this.activePanel = webviewPanel;
             switch (msg.type) {
                 case 'ready': {
-                    const activeThemeId = this.context.globalState.get(STATE_THEME_KEY, 'original-white');
-                    const quickSlots = this.context.globalState.get(STATE_SLOTS_KEY, DEFAULT_SLOTS);
+                    const { activeThemeId, quickSlots } = await this.getMigratedThemeState();
+                    const gridEnabled = this.context.globalState.get(STATE_GRID_ENABLED_KEY, false);
+                    const gridOpacity = this.context.globalState.get(STATE_GRID_OPACITY_KEY, 0.31);
                     webviewPanel.webview.postMessage({
                         type: 'initDocument',
                         fileName: document.target.displayName,
@@ -117,6 +142,8 @@ class PdfStudioEditorProvider {
                         isPdfBacked: document.target.isPdfBacked,
                         activeThemeId,
                         quickSlots,
+                        gridEnabled,
+                        gridOpacity,
                     });
                     break;
                 }
@@ -147,6 +174,7 @@ class PdfStudioEditorProvider {
                     break;
                 }
                 case 'saveThemeState': {
+                    await this.context.globalState.update(STATE_SLOTS_VERSION_KEY, SLOTS_VERSION);
                     if (typeof msg.activeThemeId === 'string') {
                         await this.context.globalState.update(STATE_THEME_KEY, msg.activeThemeId);
                     }
@@ -155,8 +183,17 @@ class PdfStudioEditorProvider {
                     }
                     break;
                 }
+                case 'saveGridState': {
+                    if (typeof msg.enabled === 'boolean') {
+                        await this.context.globalState.update(STATE_GRID_ENABLED_KEY, msg.enabled);
+                    }
+                    if (typeof msg.opacity === 'number' && Number.isFinite(msg.opacity)) {
+                        await this.context.globalState.update(STATE_GRID_OPACITY_KEY, Math.max(0.05, Math.min(1, msg.opacity)));
+                    }
+                    break;
+                }
                 case 'toggleFullView': {
-                    await this.toggleFullView(msg.enabled);
+                    await this.toggleFullView(webviewPanel, msg.enabled);
                     break;
                 }
                 default:
@@ -165,16 +202,30 @@ class PdfStudioEditorProvider {
         });
     }
 
-    async toggleFullView(forceState) {
+    async toggleFullView(panel = null, forceState = undefined) {
+        const targetPanel = panel || this.activePanel;
         const next = typeof forceState === 'boolean' ? forceState : !this.fullViewState;
         this.fullViewState = next;
-        if (this.activePanel) {
-            this.activePanel.webview.postMessage({ type: 'setFullView', enabled: next });
+        if (targetPanel) {
+            try {
+                targetPanel.webview.postMessage({ type: 'setFullView', enabled: next });
+            } catch {
+                // disposed
+            }
         }
         try {
             await vscode.commands.executeCommand('workbench.action.toggleFullScreen');
         } catch {
             // Optional if host disallows fullscreen toggle
+        }
+    }
+
+    sendZoomCommand(action) {
+        if (!this.activePanel) return;
+        try {
+            this.activePanel.webview.postMessage({ type: 'zoomCommand', action });
+        } catch {
+            // disposed
         }
     }
 
@@ -244,6 +295,15 @@ function activate(context) {
         vscode.commands.registerCommand('pazPdfStudio.toggleFullView', async () => {
             await provider.toggleFullView();
         })
+    );
+    context.subscriptions.push(
+        vscode.commands.registerCommand('pazPdfStudio.zoomIn', () => provider.sendZoomCommand('in'))
+    );
+    context.subscriptions.push(
+        vscode.commands.registerCommand('pazPdfStudio.zoomOut', () => provider.sendZoomCommand('out'))
+    );
+    context.subscriptions.push(
+        vscode.commands.registerCommand('pazPdfStudio.zoomReset', () => provider.sendZoomCommand('reset'))
     );
 }
 

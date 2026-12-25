@@ -1,6 +1,6 @@
 :root {
-  --studio-surround: #1e1e1e;
-  --studio-border: #ff0000;
+  --studio-surround: #2b2620;
+  --studio-border: #a1683a;
   --studio-bar-bg: #141414;
   --studio-bar-border: #2a2a2a;
   --studio-fg: #e6e6e6;
@@ -35,7 +35,8 @@ html, body {
 /* Full View hides ALL toolbars and chrome */
 #studioRoot.full-view #topToolbar,
 #studioRoot.full-view #leftToolbar,
-#studioRoot.full-view #themesPopover {
+#studioRoot.full-view #themesPopover,
+#studioRoot.full-view #gridPopover {
   display: none !important;
 }
 
@@ -47,7 +48,7 @@ html, body {
   background: var(--studio-bar-bg);
   border-bottom: 1px solid var(--studio-bar-border);
   flex-shrink: 0;
-  min-height: 36px;
+  min-height: 38px;
   flex-wrap: wrap;
 }
 
@@ -59,7 +60,7 @@ html, body {
 
 .tb-sep {
   width: 1px;
-  height: 20px;
+  height: 22px;
   background: #333;
   margin: 0 3px;
 }
@@ -81,6 +82,12 @@ html, body {
   color: var(--studio-fg);
   cursor: pointer;
   font-size: 13px;
+}
+
+.tb-mini-caret {
+  min-width: 18px;
+  padding: 0 2px;
+  font-size: 11px;
 }
 
 .tb-btn:hover, .left-btn:hover {
@@ -110,30 +117,60 @@ html, body {
 #themeSwatches {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 }
 
+/* Enlarged 26px circular characteristic-color theme swatches mirroring Zournal++ Cairo circles */
 .theme-swatch-btn {
-  width: 20px;
-  height: 20px;
+  position: relative;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.28);
+  border: 2px solid rgba(255, 255, 255, 0.24);
   padding: 0;
   cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, var(--sw-bg, #ffffff) 50%, var(--sw-accent, #888888) 50%);
+  transition: transform 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease;
+}
+
+.theme-swatch-btn:hover {
+  transform: scale(1.08);
+  border-color: rgba(255, 255, 255, 0.65);
 }
 
 .theme-swatch-btn.active {
   border-color: var(--studio-accent);
-  box-shadow: 0 0 0 1px var(--studio-accent);
+  box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.45);
+}
+
+.theme-swatch-btn.drag-over {
+  border-color: #ffd43b;
+  box-shadow: 0 0 0 2px rgba(255, 212, 59, 0.72);
+  transform: scale(1.12);
 }
 
 .theme-swatch-dot {
-  width: 7px;
-  height: 7px;
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
+  background: var(--sw-fg, #000000);
+  pointer-events: none;
+}
+
+.theme-swatch-btn.swatch-sm {
+  width: 22px;
+  height: 22px;
+}
+
+.theme-swatch-btn.swatch-sm .theme-swatch-dot {
+  top: 3px;
+  left: 3px;
+  width: 6px;
+  height: 6px;
 }
 
 .sync-badge {
@@ -248,6 +285,8 @@ html, body {
 
 #viewport.tool-hand { cursor: grab; }
 #viewport.tool-hand.dragging { cursor: grabbing; }
+#viewport.tool-zoom { cursor: zoom-in; }
+#viewport.tool-lasso { cursor: crosshair; }
 #viewport.tool-pen,
 #viewport.tool-eraser,
 #viewport.tool-highlighter,
@@ -290,23 +329,43 @@ html, body {
   touch-action: none;
 }
 
-/* Themes popover */
+/* Themes Drag-and-Drop Popover */
 .popover {
   position: fixed;
-  top: 40px;
-  left: 260px;
-  width: 340px;
-  max-height: 72vh;
+  top: 42px;
+  left: 280px;
+  width: 330px;
+  max-height: 74vh;
   overflow-y: auto;
   background: #1b1d22;
   border: 1px solid #3a3f4b;
   border-radius: 8px;
-  padding: 10px;
+  padding: 10px 12px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
   z-index: 2000;
 }
 
 .popover.hidden { display: none; }
+
+.pop-header {
+  font-size: 11px;
+  color: #cfd6e0;
+  margin-bottom: 6px;
+}
+
+.pop-header small {
+  color: #8b949e;
+}
+
+.pop-slots-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 6px 4px 10px 4px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #2e3440;
+}
 
 .pop-cat {
   font-size: 10px;
@@ -316,44 +375,51 @@ html, body {
   margin: 8px 0 4px 0;
 }
 
-.pop-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 3px;
-}
-
-.pop-apply {
-  flex: 1;
+.pop-theme-row {
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   color: var(--studio-fg);
   padding: 4px 6px;
-  border-radius: 4px;
+  border-radius: 5px;
   cursor: pointer;
   text-align: left;
+  margin-bottom: 2px;
 }
 
-.pop-apply:hover { background: rgba(255, 255, 255, 0.08); }
+.pop-theme-row:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
 
-.pop-pin {
-  width: 22px;
-  height: 22px;
-  border-radius: 4px;
-  border: 1px solid #3a3f4b;
-  background: #252830;
-  color: #cbd5e1;
-  font-size: 11px;
+.pop-theme-name {
+  flex: 1;
+}
+
+.pop-drag-handle {
+  opacity: 0.55;
+  font-size: 13px;
+  cursor: grab;
+}
+
+/* Grid Opacity Popover */
+.grid-popover {
+  width: 220px;
+}
+
+.grid-pop-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+#gridOpacitySlider {
+  width: 100%;
   cursor: pointer;
-}
-
-.pop-pin.pinned {
-  background: #1f6feb;
-  border-color: #58a6ff;
-  color: #fff;
 }
 
 /* Floating Toolbox */

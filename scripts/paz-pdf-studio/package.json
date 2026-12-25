@@ -1,7 +1,7 @@
 {
   "name": "paz-pdf-studio",
   "displayName": "Zournal PDF Studio",
-  "description": "Standalone high-performance VS Code PDF & XOPP annotation editor reverse-integrating Zournal ink, Okular kinetic drag & middle-drag zoom, unified 19-theme dynamic palette engine, duplicate-tab focus, and conflict-free .xopp + _annotated.pdf sync.",
+  "description": "Standalone high-performance VS Code PDF & XOPP annotation editor reverse-integrating Zournal++ ink, Okular kinetic drag & middle-drag zoom, unified 19-theme dynamic palette engine, drag-and-drop theme slots, PDF grid overlay, duplicate-tab focus, and conflict-free .xopp + _annotated.pdf sync.",
   "version": "1.0.0",
   "publisher": "paz-local",
   "engines": {
@@ -43,12 +43,62 @@
         "command": "pazPdfStudio.toggleFullView",
         "title": "Toggle Full View",
         "category": "Zournal PDF Studio"
+      },
+      {
+        "command": "pazPdfStudio.zoomIn",
+        "title": "Zoom In",
+        "category": "Zournal PDF Studio"
+      },
+      {
+        "command": "pazPdfStudio.zoomOut",
+        "title": "Zoom Out",
+        "category": "Zournal PDF Studio"
+      },
+      {
+        "command": "pazPdfStudio.zoomReset",
+        "title": "Reset Zoom",
+        "category": "Zournal PDF Studio"
       }
     ],
     "keybindings": [
       {
         "command": "pazPdfStudio.toggleFullView",
         "key": "ctrl+shift+f",
+        "when": "activeCustomEditorId == 'pazPdfStudio.editor'"
+      },
+      {
+        "command": "pazPdfStudio.zoomIn",
+        "key": "ctrl+=",
+        "when": "activeCustomEditorId == 'pazPdfStudio.editor'"
+      },
+      {
+        "command": "pazPdfStudio.zoomIn",
+        "key": "ctrl+shift+=",
+        "when": "activeCustomEditorId == 'pazPdfStudio.editor'"
+      },
+      {
+        "command": "pazPdfStudio.zoomIn",
+        "key": "ctrl+numpad_add",
+        "when": "activeCustomEditorId == 'pazPdfStudio.editor'"
+      },
+      {
+        "command": "pazPdfStudio.zoomOut",
+        "key": "ctrl+-",
+        "when": "activeCustomEditorId == 'pazPdfStudio.editor'"
+      },
+      {
+        "command": "pazPdfStudio.zoomOut",
+        "key": "ctrl+numpad_subtract",
+        "when": "activeCustomEditorId == 'pazPdfStudio.editor'"
+      },
+      {
+        "command": "pazPdfStudio.zoomReset",
+        "key": "ctrl+0",
+        "when": "activeCustomEditorId == 'pazPdfStudio.editor'"
+      },
+      {
+        "command": "pazPdfStudio.zoomReset",
+        "key": "ctrl+numpad0",
         "when": "activeCustomEditorId == 'pazPdfStudio.editor'"
       }
     ],
