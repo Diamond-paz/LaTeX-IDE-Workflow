@@ -14,6 +14,7 @@ $cssSrc    = Join-Path $scriptDir 'doq-themes.css'
 $jsSrc     = Join-Path $scriptDir 'doq-themes.js'
 $inkCssSrc = Join-Path $scriptDir 'doq-ink.css'
 $inkJsSrc  = Join-Path $scriptDir 'doq-ink.js'
+$stylusJsSrc = Join-Path $scriptDir 'doq-stylus.js'
 $zIconSrc  = Join-Path $scriptDir 'zournal-open-icon.png'
 
 $roots = @(
@@ -32,6 +33,7 @@ if ($hasInk) {
     <link rel="stylesheet" href="doq-ink.css" />
     <script src="doq-themes.js" type="module"></script>
     <script src="doq-ink.js" type="module"></script>
+    <script src="doq-stylus.js" type="module"></script>
     $tagEnd
 "@
 } else {
@@ -62,6 +64,9 @@ foreach ($r in $roots) {
         } else {
             Remove-Item -LiteralPath (Join-Path $viewerDir 'doq-ink.css') -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath (Join-Path $viewerDir 'doq-ink.js')  -ErrorAction SilentlyContinue
+        }
+        if (Test-Path $stylusJsSrc) {
+            Copy-Item -LiteralPath $stylusJsSrc -Destination (Join-Path $viewerDir 'doq-stylus.js') -Force
         }
 
         $bakPath = "$viewerHtml.doq.bak"

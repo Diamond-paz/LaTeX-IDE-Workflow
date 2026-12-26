@@ -85,10 +85,12 @@ let hasUnsavedChanges = false;
 let popoverOpen = false;
 let popoverPinnedByKey = false;
 
-/** @type {Record<number, Array<{id: string, tool: string, color: string, adaptiveInk?: boolean, width: number, opacity: number, points: Array<[number, number]>}>>} */
+/** @type {Record<number, Array<{id: string, origin?: string, tool: string, color: string, adaptiveInk?: boolean, width: number, widths?: Array<number>, opacity: number, points: Array<[number, number]>}>>} */
 const strokesByPage = Object.create(null);
 /** @type {Array<{kind: 'add', page: number, strokeId: string} | {kind: 'snapshot', page: number, prev: Array<object>}>} */
 const undoStack = [];
+const redoStack = [];
+let pendingExternalInk = null;
 
 let ws = null;
 let wsConnecting = false;
@@ -160,25 +162,25 @@ function getCurrentScale() {
 }
 
 function computeSafeCanvasSize(cssW, cssH) {
-  const dpr = Math.min(2.0, Math.max(1.5, window.devicePixelRatio || 1));
+  const dpr = Math.max(1, window.devicePixelRatio || 1);
   const w = Math.max(1, cssW);
   const h = Math.max(1, cssH);
-  let targetW = Math.round(w * dpr);
-  let targetH = Math.round(h * dpr);
+  let targetW = Math.ceil(w * dpr);
+  let targetH = Math.ceil(h * dpr);
 
-  // Cap backing dimensions to stay 100% GPU-accelerated even at 400% zoom (max 3600px / 10 MP)
-  const MAX_DIM = 3600;
-  const MAX_PIXELS = 10000000;
+  // Preserve full HiDPI crispness across standard 100%-300% zoom; cap only extreme allocations
+  const MAX_DIM = 8192;
+  const MAX_PIXELS = 48000000;
   const dimScale = Math.min(1, MAX_DIM / Math.max(targetW, targetH));
   if (dimScale < 1) {
-    targetW = Math.max(1, Math.round(targetW * dimScale));
-    targetH = Math.max(1, Math.round(targetH * dimScale));
+    targetW = Math.max(1, Math.floor(targetW * dimScale));
+    targetH = Math.max(1, Math.floor(targetH * dimScale));
   }
   const pixels = targetW * targetH;
   if (pixels > MAX_PIXELS) {
     const pxScale = Math.sqrt(MAX_PIXELS / pixels);
-    targetW = Math.max(1, Math.round(targetW * pxScale));
-    targetH = Math.max(1, Math.round(targetH * pxScale));
+    targetW = Math.max(1, Math.floor(targetW * pxScale));
+    targetH = Math.max(1, Math.floor(targetH * pxScale));
   }
 
   return {
@@ -478,6 +480,21 @@ function updateInkCursor() {
 /* ==========================================================================
    Unsaved Indicator (Red Dot Only While Pending 800 ms Autosave)
    ========================================================================== */
+function applyIncomingStrokesByPage(incomingMap, markDirty) {
+  const prevPages = new Set(Object.keys(strokesByPage).map(Number));
+  for (const p of prevPages) delete strokesByPage[p];
+  for (const [pStr, list] of Object.entries(incomingMap || {})) {
+    const pNum = Number(pStr);
+    if (!Number.isFinite(pNum) || pNum < 1 || !Array.isArray(list) || list.length === 0) continue;
+    strokesByPage[pNum] = list;
+    prevPages.add(pNum);
+  }
+  for (const pNum of prevPages) {
+    renderPageInkLayer(pNum);
+  }
+  setUnsavedState(Boolean(markDirty));
+}
+
 function setUnsavedState(dirty) {
   hasUnsavedChanges = Boolean(dirty);
   const btn = document.getElementById('doqPenButton');
@@ -524,24 +541,13 @@ function ensureWebSocket(onOpenCb) {
       try {
         const msg = JSON.parse(evt.data);
         if ((msg.type === 'loaded_ink' || msg.type === 'external_ink_updated') && msg.strokesByPage) {
-          // Never interrupt an active mid-stroke draw on live external sync
-          if (msg.type === 'external_ink_updated' && drawingState) return;
-          const prevPages = new Set(Object.keys(strokesByPage).map(Number));
-          for (const p of prevPages) delete strokesByPage[p];
-          for (const [pStr, list] of Object.entries(msg.strokesByPage)) {
-            const pNum = Number(pStr);
-            if (!Number.isFinite(pNum) || !Array.isArray(list) || list.length === 0) continue;
-            strokesByPage[pNum] = list;
-            prevPages.add(pNum);
+          if (msg.type === 'external_ink_updated' && drawingState) {
+            // Queue latest external snapshot so it applies immediately when the active stroke lifts!
+            pendingExternalInk = msg.strokesByPage;
+            return;
           }
-          for (const pNum of prevPages) {
-            renderPageInkLayer(pNum);
-          }
-          if (msg.type === 'loaded_ink') {
-            setUnsavedState(Boolean(msg.isDirtyDraft));
-          } else {
-            setUnsavedState(false);
-          }
+          pendingExternalInk = null;
+          applyIncomingStrokesByPage(msg.strokesByPage, msg.type === 'loaded_ink' ? msg.isDirtyDraft : Boolean(msg.isDirtyDraft));
         } else if (msg.type === 'opened_in_zournal') {
           toast('Focused in Zournal++', 1000);
         } else if (msg.type === 'saved_ink') {
@@ -691,6 +697,24 @@ function drawVectorStrokeOnCtx(ctx, stroke, pageW, pageH) {
     ctx.beginPath();
     ctx.arc(sx(pts[0][0]), sy(pts[0][1]), lw * 0.5, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
+    return;
+  }
+
+  // Per-segment variable-width rendering for pressure-sensitive Zournal++ strokes!
+  if (Array.isArray(stroke.widths) && stroke.widths.length >= 2 && pts.length >= 2) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const wNorm = stroke.widths[Math.min(i, stroke.widths.length - 1)] || stroke.width || 2.2;
+      ctx.lineWidth = Math.max(0.45, (Number(wNorm) / 1000) * pageW);
+      const ax = sx(pts[i][0]);
+      const ay = sy(pts[i][1]);
+      const bx = sx(pts[i + 1][0]);
+      const by = sy(pts[i + 1][1]);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(bx, by);
+      ctx.stroke();
+    }
     ctx.restore();
     return;
   }
@@ -860,6 +884,7 @@ function eraseAtPoint(pageNum, nx, ny, pagePixelWidth, pagePixelHeight) {
   };
 
   let removed = false;
+  let skippedZournal = false;
   const step = Math.max(2.5, Math.min(rx, ry) * 0.6);
   for (let i = list.length - 1; i >= 0; i--) {
     const pts = densifyPoints(list[i].points, step);
@@ -871,9 +896,16 @@ function eraseAtPoint(pageNum, nx, ny, pagePixelWidth, pagePixelHeight) {
       }
     }
     if (hit) {
+      if (list[i].origin === 'zournal') {
+        skippedZournal = true;
+        continue;
+      }
       list.splice(i, 1);
       removed = true;
     }
+  }
+  if (!removed && skippedZournal) {
+    toast('Zournal++ stroke — edit in Zournal++', 900);
   }
   if (removed) {
     if (list.length === 0) delete strokesByPage[pageNum];
@@ -1034,6 +1066,7 @@ function attachDrawingListeners() {
 
     const stroke = {
       id: `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+      origin: 'pdf-reader',
       tool: effectiveTool,
       color: colInfo.hex,
       adaptiveInk: Boolean(colInfo.adaptive),
@@ -1207,10 +1240,25 @@ function attachDrawingListeners() {
     strokesByPage[st.pageNum].push(st.stroke);
     undoStack.push({ kind: 'add', page: st.pageNum, strokeId: st.stroke.id });
     if (undoStack.length > 100) undoStack.shift();
+    redoStack.length = 0;
 
     // Commit O(1) directly to the page's persistent canvas, then simply clear pooled live canvas!
     appendStrokeToCommittedCanvas(st.pageDiv, st.pageNum, st.stroke);
     if (st.liveCtx) st.liveCtx.clearRect(0, 0, st.pageW, st.pageH);
+
+    if (pendingExternalInk) {
+      const queued = pendingExternalInk;
+      pendingExternalInk = null;
+      // Merge latest Zournal++ strokes with our just-finished PDF Reader stroke
+      const merged = Object.create(null);
+      const allP = new Set([...Object.keys(queued).map(Number), ...Object.keys(strokesByPage).map(Number)]);
+      for (const p of allP) {
+        const zPart = (queued[p] || []).filter((s) => s.origin === 'zournal');
+        const rPart = (strokesByPage[p] || []).filter((s) => s.origin !== 'zournal');
+        if (zPart.length || rPart.length) merged[p] = [...zPart, ...rPart];
+      }
+      applyIncomingStrokesByPage(merged, true);
+    }
 
     scheduleAutoSave();
   };
@@ -1231,6 +1279,11 @@ function attachDrawingListeners() {
       e.preventDefault();
       e.stopImmediatePropagation();
       undoLastStroke();
+    } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+      if (redoStack.length === 0) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      redoLastStroke();
     }
   }, { capture: true });
 }
@@ -1239,6 +1292,8 @@ function undoLastStroke() {
   const entry = undoStack.pop();
   if (!entry) return;
   if (entry.kind === 'snapshot') {
+    const curSnap = cloneStrokesArray(strokesByPage[entry.page]);
+    redoStack.push({ kind: 'snapshot', page: entry.page, prev: curSnap });
     if (!entry.prev || entry.prev.length === 0) delete strokesByPage[entry.page];
     else strokesByPage[entry.page] = entry.prev;
     renderPageInkLayer(entry.page);
@@ -1249,11 +1304,37 @@ function undoLastStroke() {
   const list = strokesByPage[entry.page];
   if (list) {
     const idx = list.findIndex((s) => s.id === entry.strokeId);
-    if (idx !== -1) list.splice(idx, 1);
+    if (idx !== -1) {
+      const [removedStroke] = list.splice(idx, 1);
+      redoStack.push({ kind: 'add', page: entry.page, stroke: removedStroke });
+    }
     if (list.length === 0) delete strokesByPage[entry.page];
     renderPageInkLayer(entry.page);
     scheduleAutoSave();
     toast('Undo stroke', 600);
+  }
+}
+
+function redoLastStroke() {
+  const entry = redoStack.pop();
+  if (!entry) return;
+  if (entry.kind === 'snapshot') {
+    const curSnap = cloneStrokesArray(strokesByPage[entry.page]);
+    undoStack.push({ kind: 'snapshot', page: entry.page, prev: curSnap });
+    if (!entry.prev || entry.prev.length === 0) delete strokesByPage[entry.page];
+    else strokesByPage[entry.page] = entry.prev;
+    renderPageInkLayer(entry.page);
+    scheduleAutoSave();
+    toast('Redo', 600);
+    return;
+  }
+  if (entry.stroke) {
+    if (!strokesByPage[entry.page]) strokesByPage[entry.page] = [];
+    strokesByPage[entry.page].push(entry.stroke);
+    undoStack.push({ kind: 'add', page: entry.page, strokeId: entry.stroke.id });
+    renderPageInkLayer(entry.page);
+    scheduleAutoSave();
+    toast('Redo stroke', 600);
   }
 }
 
@@ -1825,6 +1906,46 @@ function initInkModule() {
     updateInkCursor();
     redrawAllVisibleInkPages();
   });
+
+  // Watch for monitor/DPR resolution changes and keep ink backing buffers razor sharp
+  const bindDprListener = () => {
+    try {
+      const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+      const onChange = () => {
+        redrawAllVisibleInkPages();
+        bindDprListener();
+      };
+      if (mq.addEventListener) mq.addEventListener('change', onChange, { once: true });
+    } catch (_) { /* ignore */ }
+  };
+  bindDprListener();
+
+  // Flush dirty strokes before webview unload/hide so rapid refreshes never lose strokes
+  const flushDirtyNow = () => {
+    if (!hasUnsavedChanges || !PDF_URI) return;
+    saveInkToDisk(false);
+  };
+  window.addEventListener('beforeunload', flushDirtyNow);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') flushDirtyNow();
+  });
+
+  // Bridge API for doq-stylus.js deterministic state machine & live readout
+  window.__doqInkApi = {
+    getActiveState: () => ({ inkModeActive, currentTool, hasUnsavedChanges }),
+    setTool: (tool, openPop = false) => {
+      enterInkMode(tool, openPop, false);
+      document.dispatchEvent(new CustomEvent('doq:tool-changed'));
+    },
+    exitInk: () => {
+      exitInkMode();
+      document.dispatchEvent(new CustomEvent('doq:tool-changed'));
+    },
+    undo: () => undoLastStroke(),
+    redo: () => redoLastStroke(),
+    beginTempEraser: () => beginTempEraser('stylus'),
+    endTempEraser: () => endTempEraser('stylus'),
+  };
 
   document.addEventListener('doq:open-dropped-pdf', (evt) => {
     const detail = evt?.detail || {};

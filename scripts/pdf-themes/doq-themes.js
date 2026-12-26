@@ -1400,7 +1400,11 @@ function mountOkularUX() {
       if (midActive && midButtonMask === 0) {
         endMiddleZoom();
       }
-      document.dispatchEvent(new CustomEvent('doq:eraser-key-up'));
+      if (window.__doqStylus?.onButtonUp) {
+        window.__doqStylus.onButtonUp('btn1');
+      } else {
+        document.dispatchEvent(new CustomEvent('doq:eraser-key-up'));
+      }
     }
   }, { capture: true });
 
@@ -1503,7 +1507,11 @@ function mountOkularUX() {
         return;
       }
       if (!e.repeat) {
-        document.dispatchEvent(new CustomEvent('doq:eraser-key-down'));
+        if (window.__doqStylus?.onButtonDown) {
+          window.__doqStylus.onButtonDown('btn1', { pointerType: 'keyboard', key: 'e', button: 2, buttons: 0, clientX: 0, clientY: 0 }, false);
+        } else {
+          document.dispatchEvent(new CustomEvent('doq:eraser-key-down'));
+        }
       }
       return;
     }
@@ -1813,25 +1821,17 @@ function mountOkularUX() {
     }
 
     // Stylus Button 2 (Huion factory right-click button===2 on pen, WITHOUT Space):
-    // Bind cleanly to Selection tool (zero stray dot, zero context menu!)
+    // Routed through deterministic doq-stylus.js state machine (tap=Selection<->Prev, double-tap=Redo, hold=temp Selection)
     if (isStylus && e.button === 2 && !spaceHeld) {
       if (isInteractiveElement(e.target)) return;
-      midSuppressContextMenuUntil = performance.now() + 500;
+      midSuppressContextMenuUntil = performance.now() + 600;
       e.preventDefault();
       e.stopPropagation();
-      const app = window.PDFViewerApplication;
-      const inInk = document.documentElement.getAttribute('data-doq-ink-active') === 'true';
-      const curTool = app?.pdfCursorTools?.activeTool ?? 1;
-      if (!inInk && curTool === 0) {
-        // Already on Text Selection -> toggle back to previous non-select mode!
-        if (lastNonSelectMode.ink) {
-          document.dispatchEvent(new CustomEvent('doq:pen-hotkey'));
-        } else {
-          switchCursorToolAndExitInk(1, 'Hand Tool (H)');
+      if (window.__doqStylus?.onButtonDown) {
+        const res = window.__doqStylus.onButtonDown('btn2', e, spaceHeld);
+        if (res && res.startDragZoom) {
+          startMiddleZoom(e, 2);
         }
-      } else {
-        lastNonSelectMode = { ink: inInk, tool: curTool };
-        switchCursorToolAndExitInk(0, 'Selection (Stylus Btn 2)');
       }
       return;
     }
@@ -1875,6 +1875,25 @@ function mountOkularUX() {
       window.addEventListener('pointerup', onHandPointerUp, true);
       window.addEventListener('pointercancel', endHandPan, true);
       window.addEventListener('blur', endHandPan);
+    }
+  }, { capture: true });
+
+  // Expose nav bridge for doq-stylus.js
+  window.__doqNavApi = {
+    switchCursorToolAndExitInk: (toolIdx, msg) => {
+      switchCursorToolAndExitInk(toolIdx, msg || '');
+      document.dispatchEvent(new CustomEvent('doq:tool-changed'));
+    },
+    getActiveCursorTool: () => window.PDFViewerApplication?.pdfCursorTools?.activeTool ?? 1,
+    isSpaceHeld: () => spaceHeld,
+    setSpacePanned: (v) => { spacePanned = Boolean(v); },
+    startChordZoom: (ev, mask) => startMiddleZoom(ev, mask),
+    showToast: (msg, ms) => showHudToast(msg, ms),
+  };
+
+  window.addEventListener('pointerup', (e) => {
+    if (e.pointerType === 'pen' && e.button === 2) {
+      window.__doqStylus?.onButtonUp?.('btn2');
     }
   }, { capture: true });
 
