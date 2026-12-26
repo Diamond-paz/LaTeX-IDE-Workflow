@@ -579,6 +579,22 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
   }
 
   async function handleMessage(msg, socket, sockMeta) {
+    if (msg.type === 'synctex_goto') {
+      const targetFile = typeof msg.file === 'string' ? msg.file.trim() : '';
+      const targetLine = Math.max(1, Number(msg.line) || 1);
+      const targetCol = Math.max(0, Number(msg.column) || 0);
+      if (!targetFile) {
+        return { type: 'error', message: 'Missing file in synctex_goto' };
+      }
+      if (typeof hooks.onSyncTexGoto === 'function') {
+        const ok = await hooks.onSyncTexGoto(targetFile, targetLine, targetCol);
+        return ok
+          ? { type: 'synctex_ok', file: targetFile, line: targetLine }
+          : { type: 'error', message: 'Could not open target .tex file' };
+      }
+      return { type: 'error', message: 'SyncTeX jump hook unavailable' };
+    }
+
     if (msg.type === 'open_pdf') {
       const curPath = pdfUriToLocalPath(msg.currentPdfUri);
       const wsDirs = typeof hooks.getWorkspaceDirs === 'function' ? hooks.getWorkspaceDirs() : [];

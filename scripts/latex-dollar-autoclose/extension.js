@@ -459,6 +459,28 @@ function activate(context) {
         });
       }
     },
+    async onSyncTexGoto(filePath, line, column) {
+      try {
+        const resolved = path.resolve(filePath);
+        if (!fs.existsSync(resolved)) {
+          return false;
+        }
+        const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(resolved));
+        const lineIdx = Math.max(0, Math.min(doc.lineCount - 1, (Number(line) || 1) - 1));
+        const colIdx = Math.max(0, Number(column) || 0);
+        const pos = new vscode.Position(lineIdx, colIdx);
+        const range = new vscode.Range(pos, pos);
+        const editor = await vscode.window.showTextDocument(doc, {
+          selection: range,
+          preview: false,
+          preserveFocus: false,
+        });
+        editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+        return true;
+      } catch (_) {
+        return false;
+      }
+    },
     async onOpenInZournal(pdfPath, page) {
       const exePath = await resolveZournalExecutable(context.extensionPath);
       if (!exePath) {

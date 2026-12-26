@@ -40,11 +40,6 @@ const THEMES = {
     bg: '#ECEFF4',
     fg: '#3B4252',
   },
-  'sky-blue': {
-    label: 'Sky Blue',
-    bg: '#BBC3CE',
-    fg: '#28374C',
-  },
   'firefox-sepia': {
     label: 'Firefox Sepia',
     bg: '#F4ECD8',
@@ -1400,11 +1395,7 @@ function mountOkularUX() {
       if (midActive && midButtonMask === 0) {
         endMiddleZoom();
       }
-      if (window.__doqStylus?.onButtonUp) {
-        window.__doqStylus.onButtonUp('btn1');
-      } else {
-        document.dispatchEvent(new CustomEvent('doq:eraser-key-up'));
-      }
+      document.dispatchEvent(new CustomEvent('doq:eraser-key-up'));
     }
   }, { capture: true });
 
@@ -1507,11 +1498,7 @@ function mountOkularUX() {
         return;
       }
       if (!e.repeat) {
-        if (window.__doqStylus?.onButtonDown) {
-          window.__doqStylus.onButtonDown('btn1', { pointerType: 'keyboard', key: 'e', button: 2, buttons: 0, clientX: 0, clientY: 0 }, false);
-        } else {
-          document.dispatchEvent(new CustomEvent('doq:eraser-key-down'));
-        }
+        document.dispatchEvent(new CustomEvent('doq:eraser-key-down'));
       }
       return;
     }
@@ -1808,7 +1795,7 @@ function mountOkularUX() {
     stopSmoothScroll();
 
     const isStylus = e.pointerType === 'pen';
-    const isSpaceChordZoom = spaceHeld && (e.button === 1 || e.button === 2);
+    const isSpaceChordZoom = spaceHeld && (e.button === 1 || (isStylus && e.button === 2));
     const isEyeglassZoom = eyeglassActive && !spaceHeld && e.button === 0;
 
     // Middle mouse button (button===1) OR Hold-Z Eyeglass drag OR Space+StylusBtn2 -> Continuous Zoom!
@@ -1820,18 +1807,26 @@ function mountOkularUX() {
       return;
     }
 
-    // Stylus Button 2 (button===2 on pen OR mouse-emulated right-click on PDF canvas, WITHOUT Space):
-    // Routed through deterministic doq-stylus.js state machine (tap=Selection<->Prev, double-tap=Redo, hold=temp Selection)
-    if (e.button === 2 && !spaceHeld) {
+    // Stylus Button 2 (Huion factory right-click button===2 on pen, WITHOUT Space):
+    // Bind cleanly to Selection tool (zero stray dot, zero context menu!)
+    if (isStylus && e.button === 2 && !spaceHeld) {
       if (isInteractiveElement(e.target)) return;
-      midSuppressContextMenuUntil = performance.now() + 600;
+      midSuppressContextMenuUntil = performance.now() + 500;
       e.preventDefault();
       e.stopPropagation();
-      if (window.__doqStylus?.onButtonDown) {
-        const res = window.__doqStylus.onButtonDown('btn2', e, spaceHeld);
-        if (res && res.startDragZoom) {
-          startMiddleZoom(e, 2);
+      const app = window.PDFViewerApplication;
+      const inInk = document.documentElement.getAttribute('data-doq-ink-active') === 'true';
+      const curTool = app?.pdfCursorTools?.activeTool ?? 1;
+      if (!inInk && curTool === 0) {
+        // Already on Text Selection -> toggle back to previous non-select mode!
+        if (lastNonSelectMode.ink) {
+          document.dispatchEvent(new CustomEvent('doq:pen-hotkey'));
+        } else {
+          switchCursorToolAndExitInk(1, 'Hand Tool (H)');
         }
+      } else {
+        lastNonSelectMode = { ink: inInk, tool: curTool };
+        switchCursorToolAndExitInk(0, 'Selection (Stylus Btn 2)');
       }
       return;
     }
@@ -1878,7 +1873,7 @@ function mountOkularUX() {
     }
   }, { capture: true });
 
-  // Expose nav bridge for doq-stylus.js
+  // Expose nav bridge for Stylus Settings modal live readout
   window.__doqNavApi = {
     switchCursorToolAndExitInk: (toolIdx, msg) => {
       switchCursorToolAndExitInk(toolIdx, msg || '');
@@ -1890,12 +1885,6 @@ function mountOkularUX() {
     startChordZoom: (ev, mask) => startMiddleZoom(ev, mask),
     showToast: (msg, ms) => showHudToast(msg, ms),
   };
-
-  window.addEventListener('pointerup', (e) => {
-    if (e.button === 2) {
-      window.__doqStylus?.onButtonUp?.('btn2');
-    }
-  }, { capture: true });
 
   // Space + Stylus Button hover-drag zoom (only when Space is held — Button 2 alone is Selection!)
   document.addEventListener('pointermove', (e) => {
@@ -1955,7 +1944,11 @@ enableHighDpiRendering();
 let bootTheme = 'nord-light';
 try {
   const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved && THEMES[saved]) bootTheme = saved;
+  if (saved && THEMES[saved]) {
+    bootTheme = saved;
+  } else if (saved) {
+    localStorage.setItem(STORAGE_KEY, bootTheme);
+  }
 } catch (_) { /* ignore */ }
 applyThemeInstant(bootTheme, false);
 document.documentElement.setAttribute('data-doq-sb-touching', 'false');

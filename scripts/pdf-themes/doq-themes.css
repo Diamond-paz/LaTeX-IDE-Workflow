@@ -54,12 +54,6 @@ html[data-doq-theme="nord-light"] #thumbnailsView .thumbnailImageContainer canva
   filter: url(#doq-filter-nord-light);
 }
 
-html[data-doq-theme="sky-blue"] .thumbnailImage,
-html[data-doq-theme="sky-blue"] #thumbnailsView .thumbnailImageContainer img,
-html[data-doq-theme="sky-blue"] #thumbnailsView .thumbnailImageContainer canvas {
-  filter: url(#doq-filter-sky-blue);
-}
-
 html[data-doq-theme="firefox-sepia"] .thumbnailImage,
 html[data-doq-theme="firefox-sepia"] #thumbnailsView .thumbnailImageContainer img,
 html[data-doq-theme="firefox-sepia"] #thumbnailsView .thumbnailImageContainer canvas {
@@ -323,20 +317,6 @@ html[data-doq-theme="firefox-sepia"] .pdfViewer .page,
 html[data-doq-theme="firefox-sepia"] #thumbnailsView .thumbnailImageContainer {
   background-color: #f4ecd8 !important;
   border-color: #cbbfa4 !important;
-}
-
-html[data-doq-theme="sky-blue"] {
-  --doq-sb-track: #232a35;
-  --doq-sb-thumb: #4b7bec;
-  --doq-sb-thumb-hover: #6c96ff;
-}
-html[data-doq-theme="sky-blue"] #viewerContainer {
-  background-color: #232a35 !important;
-}
-html[data-doq-theme="sky-blue"] .pdfViewer .page,
-html[data-doq-theme="sky-blue"] #thumbnailsView .thumbnailImageContainer {
-  background-color: #bbc3ce !important;
-  border-color: #8b9bb4 !important;
 }
 
 html[data-doq-theme="nord-dark"] {
@@ -697,14 +677,6 @@ html[data-doq-stylus-reticle="true"] #viewerContainer .pdfViewer .page * {
   stroke: #3b4252;
 }
 
-.doq-swatch[data-theme="sky-blue"] {
-  background-color: #bbc3ce;
-  border-color: #4b7bec;
-}
-.doq-swatch[data-theme="sky-blue"] svg {
-  stroke: #28374c;
-}
-
 .doq-swatch[data-theme="firefox-sepia"] {
   background-color: #f4ecd8;
 }
@@ -746,15 +718,27 @@ html[data-doq-stylus-reticle="true"] #viewerContainer .pdfViewer .page * {
   color: #d8dee9;
 }
 
-/* === Stylus & Hotkeys Toolbar Button & Settings Modal === */
-#doqStylusButton {
-  display: inline-flex;
+/* === Stylus & Hotkeys Secondary Menu Item & Settings Modal === */
+#doqStylusMenuItem::before {
+  display: none !important;
+  content: none !important;
+}
+
+#doqStylusMenuItem {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  color: var(--toggled-btn-color, #d8dee9);
+  gap: 8px;
+}
+
+#doqStylusMenuItem .doq-menu-icon {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 #doqStylusModal {
