@@ -701,8 +701,9 @@ function drawVectorStrokeOnCtx(ctx, stroke, pageW, pageH) {
     return;
   }
 
-  // Per-segment variable-width rendering for pressure-sensitive Zournal++ strokes!
-  if (Array.isArray(stroke.widths) && stroke.widths.length >= 2 && pts.length >= 2) {
+  // Per-segment variable-width rendering for opaque pressure-sensitive Pen strokes!
+  // Highlighters stay as a single unified translucent path to avoid overlapping joint dots.
+  if (!isHl && Array.isArray(stroke.widths) && stroke.widths.length >= 2 && pts.length >= 2) {
     for (let i = 0; i < pts.length - 1; i++) {
       const wNorm = stroke.widths[Math.min(i, stroke.widths.length - 1)] || stroke.width || 2.2;
       ctx.lineWidth = Math.max(0.45, (Number(wNorm) / 1000) * pageW);

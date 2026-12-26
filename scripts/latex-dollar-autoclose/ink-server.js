@@ -203,7 +203,7 @@ async function exportAnnotatedPdf(pdfPath, strokesByPage) {
         ? Math.max(0.05, Math.min(1, Number(stroke.opacity) || 0.36))
         : 1.0;
 
-      if (Array.isArray(stroke.widths) && stroke.widths.length >= 2 && stroke.points.length >= 2) {
+      if (stroke.tool !== 'highlighter' && Array.isArray(stroke.widths) && stroke.widths.length >= 2 && stroke.points.length >= 2) {
         const pts = stroke.points;
         for (let i = 0; i < pts.length - 1; i++) {
           const wNorm = stroke.widths[Math.min(i, stroke.widths.length - 1)] || stroke.width || 2.2;

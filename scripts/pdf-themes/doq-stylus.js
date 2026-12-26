@@ -411,13 +411,13 @@ function installContextMenuBlocking() {
     vc.addEventListener('contextmenu', blockCtx, { capture: true });
     vc.addEventListener('auxclick', blockAux, { capture: true });
     vc.addEventListener('pointerdown', (e) => {
-      if (e.button === 2 && e.pointerType === 'pen' && isInsidePdfViewport(e.target)) {
+      if (e.button === 2 && isInsidePdfViewport(e.target)) {
         e.preventDefault();
         e.stopPropagation();
       }
     }, { capture: true });
     vc.addEventListener('pointerup', (e) => {
-      if (e.button === 2 && e.pointerType === 'pen' && isInsidePdfViewport(e.target)) {
+      if (e.button === 2 && isInsidePdfViewport(e.target)) {
         e.preventDefault();
         e.stopPropagation();
       }
