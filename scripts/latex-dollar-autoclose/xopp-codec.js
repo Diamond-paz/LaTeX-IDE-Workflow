@@ -292,9 +292,28 @@ function parseXoppDocument(rawBuf) {
   return { xml, preamble, pages, epilogue, hasPdfBackgroundDeclaration };
 }
 
-function parseStrokesFromLayer(layer, pageW, pageH, pageNo, startIdx) {
+/**
+ * Decide which page of the file stands for each PDF page in the viewer: the
+ * first one with that number. Further pages with the same number (duplicated in
+ * Zournal++) are extra sheets, like inserted blank pages. Pages past the end of
+ * the PDF were left behind by a recompile. The viewer shows neither kind.
+ *
+ * Returns one entry per page: { pageNo, kind: 'pdf' | 'extra' | 'beyond' }.
+ */
+function classifyPages(pages, pdfPageCount) {
+  const seen = new Set();
+  return pages.map((page) => {
+    const pageNo = page.pdfPageNo;
+    if (page.bgType !== 'pdf' || !Number.isInteger(pageNo) || seen.has(pageNo)) {
+      return { pageNo: null, kind: 'extra' };
+    }
+    seen.add(pageNo);
+    return { pageNo, kind: pdfPageCount > 0 && pageNo > pdfPageCount ? 'beyond' : 'pdf' };
+  });
+}
+
+function parseStrokesFromLayer(layer, pageW, pageH, pageNo, startIdx, readerIds) {
   const list = [];
-  const idCopies = new Map();
 
   for (const el of layer.elements) {
     if (el.tag !== 'stroke') continue;
@@ -335,10 +354,10 @@ function parseStrokesFromLayer(layer, pageW, pageH, pageNo, startIdx) {
     let id = `xopp_${origin}_${pageNo}_${startIdx + list.length}`;
     if (isReader) {
       // The id carries the content identity, so a later save finds this exact node.
+      // Exact copies can only be leftovers of earlier versions, so show one.
       id = `xopp_${origin}_${pageNo}_${strokeFingerprint(el)}`;
-      const copies = idCopies.get(id) || 0;
-      idCopies.set(id, copies + 1);
-      if (copies > 0) id += `_${copies}`;
+      if (readerIds.has(id)) continue;
+      readerIds.add(id);
     }
 
     const strokeObj = {
@@ -365,36 +384,29 @@ function parseStrokesFromLayer(layer, pageW, pageH, pageNo, startIdx) {
  * Non-PDF inserted pages (type="solid", etc.) and out-of-range pageno pages are excluded.
  */
 function parseXoppBufferToStrokes(rawBuf, opts = {}) {
-  const maxPdfPage = Number.isInteger(opts.pdfPageCount) && opts.pdfPageCount > 0 ? opts.pdfPageCount : null;
   const doc = parseXoppDocument(rawBuf);
+  const places = classifyPages(doc.pages, opts.pdfPageCount);
   const strokesByPage = Object.create(null);
   const pageDims = [];
   let hasNonPdfPages = false;
   let hasZournalContent = false;
 
-  for (const page of doc.pages) {
-    if (page.bgType !== 'pdf' || !Number.isInteger(page.pdfPageNo)) {
-      hasNonPdfPages = true;
-      continue;
-    }
-    const pNo = page.pdfPageNo;
-    if (maxPdfPage !== null && (pNo < 1 || pNo > maxPdfPage)) {
-      continue;
-    }
+  for (const [i, page] of doc.pages.entries()) {
+    const { pageNo: pNo, kind } = places[i];
+    if (kind === 'extra') hasNonPdfPages = true;
+    if (kind !== 'pdf') continue;
 
     pageDims[pNo - 1] = { width: page.width, height: page.height };
     const collected = [];
+    const readerIds = new Set();
     for (const seg of page.segments) {
       if (seg.kind !== 'layer') continue;
       if (seg.hasZournalContent) hasZournalContent = true;
-      const parsed = parseStrokesFromLayer(seg, page.width, page.height, pNo, collected.length);
+      const parsed = parseStrokesFromLayer(seg, page.width, page.height, pNo, collected.length, readerIds);
       for (const s of parsed) collected.push(s);
     }
 
-    if (collected.length > 0) {
-      if (!strokesByPage[pNo]) strokesByPage[pNo] = [];
-      for (const s of collected) strokesByPage[pNo].push(s);
-    }
+    if (collected.length > 0) strokesByPage[pNo] = collected;
   }
 
   return {
@@ -489,7 +501,7 @@ function mergeReaderLayer(elements, viewerStrokes, pageNo, pageW, pageH) {
     let xml = null;
     let key = String(s.id || '');
     if (key.startsWith(idPrefix)) {
-      key = key.slice(idPrefix.length).split('_')[0];
+      key = key.slice(idPrefix.length);
     } else {
       xml = serializeStrokeXml(s, pageW, pageH);
       key = strokeFingerprint(parseLayerElements(xml)[0]);
@@ -534,16 +546,24 @@ function mergePdfReaderStrokesIntoXopp(existingBufOrNull, pdfPath, pdfPageDims, 
     let hasAnyContent = false;
     let out = doc.preamble;
 
-    for (const page of doc.pages) {
-      if (page.bgType !== 'pdf' || !Number.isInteger(page.pdfPageNo)) {
-        // Non-PDF inserted page: preserve byte-for-byte verbatim!
+    const places = classifyPages(doc.pages, (pdfPageDims || []).length);
+
+    for (const [i, page] of doc.pages.entries()) {
+      const { pageNo: pNo, kind } = places[i];
+      if (kind === 'extra') {
+        // Inserted or duplicated page: preserve byte-for-byte verbatim!
         hasAnyContent = true;
         out += page.rawXml + (page.trailingGap || '');
         continue;
       }
 
-      const pNo = page.pdfPageNo;
       handledPdfPages.add(pNo);
+      if (kind === 'beyond' && !cleanPdfReader[pNo]) {
+        // The viewer was never given this page, so its silence is not an erase.
+        if (page.segments.some((s) => s.kind === 'layer' && s.elements.length > 0)) hasAnyContent = true;
+        out += page.rawXml + (page.trailingGap || '');
+        continue;
+      }
       const readerLayers = page.segments.filter((s) => s.kind === 'layer' && s.isPdfReaderLayer);
       const oldNodes = readerLayers.flatMap((s) => s.elements);
       const newNodes = mergeReaderLayer(oldNodes, cleanPdfReader[pNo] || [], pNo, page.width, page.height);
@@ -555,7 +575,7 @@ function mergePdfReaderStrokesIntoXopp(existingBufOrNull, pdfPath, pdfPageDims, 
 
       const isUnchanged = readerLayers.length <= 1
         && newNodes.length === oldNodes.length
-        && newNodes.every((xml, i) => xml === oldNodes[i].rawXml);
+        && newNodes.every((xml, n) => xml === oldNodes[n].rawXml);
       if (isUnchanged) {
         // Untouched page: emit exact original bytes verbatim!
         out += page.rawXml + (page.trailingGap || '');
