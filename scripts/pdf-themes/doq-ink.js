@@ -42,12 +42,38 @@ const BRUSH_PRESETS = [
   { id: 'medium', penWidth: 3.6, hlWidth: 38, eraserRadiusPx: 24, label: 'Large' },
 ];
 
+const BRUSH_STORAGE_KEY = 'doq-ink-brush-sizes-v1';
+
 let inkModeActive = false;
 let currentTool = 'pen'; // 'pen' | 'highlighter' | 'eraser'
 let lastDrawTool = 'pen';
 let penColorId = 'ink'; // Default pen color: Adaptive Black (exports crisp black)
-let hlColorId = 'yellow';
-let activeBrushIdx = 1; // 0=Small, 1=Medium, 2=Large
+let hlColorId = 'yellow'; // Default highlighter color: Yellow
+
+// Independent persisted brush sizes for Pen, Highlighter, and Eraser!
+const brushIdxByTool = { pen: 1, highlighter: 1, eraser: 1 };
+try {
+  const savedBrushes = JSON.parse(localStorage.getItem(BRUSH_STORAGE_KEY) || 'null');
+  if (savedBrushes && typeof savedBrushes === 'object') {
+    for (const k of ['pen', 'highlighter', 'eraser']) {
+      const v = Number(savedBrushes[k]);
+      if (Number.isInteger(v) && v >= 0 && v < BRUSH_PRESETS.length) {
+        brushIdxByTool[k] = v;
+      }
+    }
+  }
+} catch (_) { /* ignore */ }
+
+function activeBrushIdxFor(tool = getEffectiveDisplayTool()) {
+  const key = (tool === 'highlighter' || tool === 'eraser') ? tool : 'pen';
+  return brushIdxByTool[key] ?? 1;
+}
+
+function saveBrushSizes() {
+  try {
+    localStorage.setItem(BRUSH_STORAGE_KEY, JSON.stringify(brushIdxByTool));
+  } catch (_) { /* ignore */ }
+}
 
 let tempEraserState = null; // { source: 'key'|'stylus', prevInkActive, prevTool, keyDownTs, didErase }
 let lastPointerType = 'mouse';
@@ -124,8 +150,8 @@ function activeColorId() {
   return currentTool === 'highlighter' ? hlColorId : penColorId;
 }
 
-function activePreset() {
-  return BRUSH_PRESETS[activeBrushIdx] || BRUSH_PRESETS[1];
+function activePreset(tool = getEffectiveDisplayTool()) {
+  return BRUSH_PRESETS[activeBrushIdxFor(tool)] || BRUSH_PRESETS[1];
 }
 
 function getCurrentScale() {
@@ -237,6 +263,7 @@ function ensureCursorReticle() {
 }
 
 function hideCursorReticle() {
+  document.documentElement.removeAttribute('data-doq-reticle-exclusive');
   if (cursorReticleEl) {
     cursorReticleEl.style.display = 'none';
   }
@@ -247,7 +274,8 @@ function renderCursorReticleGraphics() {
   if (!el) return;
   const tool = getEffectiveDisplayTool();
   const dark = isDarkThemeActive();
-  const preset = activePreset();
+  const bIdx = activeBrushIdxFor(tool);
+  const preset = activePreset(tool);
 
   if (tool === 'eraser') {
     const r = preset.eraserRadiusPx;
@@ -270,11 +298,11 @@ function renderCursorReticleGraphics() {
       `</svg>`;
   } else if (tool === 'highlighter') {
     const colHex = getEffectiveDisplayHex(getColorInfo(hlColorId));
-    const key = `hl|${colHex}|${activeBrushIdx}|${dark}`;
+    const key = `hl|${colHex}|${bIdx}|${dark}`;
     if (cursorReticleKey === key) return;
     cursorReticleKey = key;
-    const barW = activeBrushIdx === 0 ? 5.5 : activeBrushIdx === 1 ? 7.5 : 10;
-    const barH = activeBrushIdx === 0 ? 16 : activeBrushIdx === 1 ? 24 : 36;
+    const barW = bIdx === 0 ? 5.5 : bIdx === 1 ? 7.5 : 10;
+    const barH = bIdx === 0 ? 16 : bIdx === 1 ? 24 : 36;
     const boxW = Math.ceil(barW + 10);
     const boxH = Math.ceil(barH + 10);
     const x = (boxW - barW) / 2;
@@ -290,10 +318,10 @@ function renderCursorReticleGraphics() {
       `</svg>`;
   } else {
     const colHex = getEffectiveDisplayHex(getColorInfo(penColorId));
-    const key = `pen|${colHex}|${activeBrushIdx}|${dark}`;
+    const key = `pen|${colHex}|${bIdx}|${dark}`;
     if (cursorReticleKey === key) return;
     cursorReticleKey = key;
-    const diam = activeBrushIdx === 0 ? 5 : activeBrushIdx === 1 ? 7.2 : 10;
+    const diam = bIdx === 0 ? 5 : bIdx === 1 ? 7.2 : 10;
     const box = 20;
     const c = box / 2;
     const r = diam / 2;
@@ -316,6 +344,7 @@ function shouldShowReticleAtTarget(target) {
   const docEl = document.documentElement;
   if (
     docEl.getAttribute('data-doq-space-pan') === 'true' ||
+    docEl.getAttribute('data-doq-eyeglass') === 'true' ||
     docEl.classList.contains('doq-space-panning') ||
     docEl.classList.contains('doq-hand-grabbing') ||
     docEl.classList.contains('doq-middle-zooming')
@@ -323,12 +352,14 @@ function shouldShowReticleAtTarget(target) {
     return false;
   }
   const tool = getEffectiveDisplayTool();
-  // Always show true-to-scale GPU reticle for Eraser & Highlighter (mouse + stylus!),
-  // and also for Pen whenever stylus is active (Windows Ink hides CSS cursors).
+  // Mouse + Pen uses ONLY the native OS hardware PNG cursor (zero double cursor!)
   if (tool === 'pen' && lastPointerType !== 'pen') return false;
-  if (!target || typeof target.closest !== 'function') return Boolean(drawingState);
+  if (drawingState) return true;
+  if (!target || typeof target.closest !== 'function') return false;
   if (isInteractiveUi(target)) return false;
-  return Boolean(drawingState || target.closest('.pdfViewer .page'));
+  // Keep reticle visible across page gaps inside #viewerContainer (zero page-gap flicker!)
+  const vc = document.getElementById('viewerContainer');
+  return Boolean(vc && vc.contains(target));
 }
 
 let lastAppliedCssCursor = '';
@@ -339,16 +370,18 @@ let reticleRafId = 0;
 
 function flushCursorReticleFrame() {
   reticleRafId = 0;
-  // During active strokes, keep reticle locked at pointer coordinates with ZERO DOM traversal!
+  const rx = Math.round(pendingReticleX);
+  const ry = Math.round(pendingReticleY);
   if (drawingState) {
     const el = ensureCursorReticle();
     if (!el) return;
     const tool = getEffectiveDisplayTool();
     if (tool === 'pen' && lastPointerType !== 'pen') {
-      el.style.display = 'none';
+      hideCursorReticle();
       return;
     }
-    el.style.transform = `translate3d(${pendingReticleX}px, ${pendingReticleY}px, 0)`;
+    document.documentElement.setAttribute('data-doq-reticle-exclusive', 'true');
+    el.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
     if (el.style.display !== 'block') {
       renderCursorReticleGraphics();
       el.style.display = 'block';
@@ -362,7 +395,9 @@ function flushCursorReticleFrame() {
   renderCursorReticleGraphics();
   const el = ensureCursorReticle();
   if (!el) return;
-  el.style.transform = `translate3d(${pendingReticleX}px, ${pendingReticleY}px, 0)`;
+  // Strictly ONE cursor layer: hide CSS cursor while GPU reticle is active -> ZERO ghosting!
+  document.documentElement.setAttribute('data-doq-reticle-exclusive', 'true');
+  el.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
   if (el.style.display !== 'block') {
     el.style.display = 'block';
   }
@@ -379,25 +414,12 @@ function positionCursorReticle(clientX, clientY, target) {
 }
 
 function refreshReticleVisibilityNow() {
-  if (drawingState) {
-    // Avoid elementFromPoint() forced reflow mid-stroke
-    if (lastPointerPos) {
-      pendingReticleX = lastPointerPos.x;
-      pendingReticleY = lastPointerPos.y;
-      if (!reticleRafId) {
-        reticleRafId = requestAnimationFrame(flushCursorReticleFrame);
-      }
-    }
-    return;
-  }
   if (!lastPointerPos) {
     hideCursorReticle();
     return;
   }
-  const elAt = document.elementFromPoint(lastPointerPos.x, lastPointerPos.y);
   pendingReticleX = lastPointerPos.x;
   pendingReticleY = lastPointerPos.y;
-  pendingReticleTarget = elAt;
   if (!reticleRafId) {
     reticleRafId = requestAnimationFrame(flushCursorReticleFrame);
   }
@@ -417,34 +439,17 @@ function updateInkCursor() {
 
   const tool = getEffectiveDisplayTool();
   const dark = isDarkThemeActive();
-  let cacheKey = '';
-  let cssVal = '';
+  const bIdx = activeBrushIdxFor(tool);
+  let cssVal = 'none';
 
-  if (tool === 'eraser' || tool === 'highlighter') {
-    // Crisp minimal 12x12 center-pip PNG cursor (strictly <= 32px so Windows DPI never
-    // drops it) paired with the true-to-scale GPU #doqInkCursorReticle -> zero ghosting!
-    cacheKey = `pip|${dark}`;
-    cssVal = cursorCache.get(cacheKey);
-    if (!cssVal) {
-      cssVal = buildPngCursor((ctx, size) => {
-        const c = size / 2;
-        ctx.beginPath();
-        ctx.arc(c, c, 2.4, 0, Math.PI * 2);
-        ctx.fillStyle = dark ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.92)';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(c, c, 1.3, 0, Math.PI * 2);
-        ctx.fillStyle = dark ? '#F1F5F9' : '#111111';
-        ctx.fill();
-      }, 12, 6, 6);
-      cursorCache.set(cacheKey, cssVal);
-    }
-  } else {
+  // Only Mouse + Pen uses hardware PNG cursor; Eraser, Highlighter & ALL Stylus tools use
+  // strictly cursor:none + single GPU reticle so two cursors NEVER ghost or jitter!
+  if (tool === 'pen' && lastPointerType !== 'pen') {
     const colHex = getEffectiveDisplayHex(getColorInfo(penColorId));
-    cacheKey = `pen-png|${colHex}|${activeBrushIdx}|${dark}`;
+    const cacheKey = `pen-png|${colHex}|${bIdx}|${dark}`;
     cssVal = cursorCache.get(cacheKey);
     if (!cssVal) {
-      const diam = activeBrushIdx === 0 ? 4.8 : activeBrushIdx === 1 ? 7.0 : 9.8;
+      const diam = bIdx === 0 ? 4.8 : bIdx === 1 ? 7.0 : 9.8;
       const size = 20;
       const c = size / 2;
       const r = diam / 2;
@@ -518,14 +523,27 @@ function ensureWebSocket(onOpenCb) {
     sock.addEventListener('message', (evt) => {
       try {
         const msg = JSON.parse(evt.data);
-        if (msg.type === 'loaded_ink' && msg.strokesByPage) {
+        if ((msg.type === 'loaded_ink' || msg.type === 'external_ink_updated') && msg.strokesByPage) {
+          // Never interrupt an active mid-stroke draw on live external sync
+          if (msg.type === 'external_ink_updated' && drawingState) return;
+          const prevPages = new Set(Object.keys(strokesByPage).map(Number));
+          for (const p of prevPages) delete strokesByPage[p];
           for (const [pStr, list] of Object.entries(msg.strokesByPage)) {
             const pNum = Number(pStr);
             if (!Number.isFinite(pNum) || !Array.isArray(list) || list.length === 0) continue;
             strokesByPage[pNum] = list;
+            prevPages.add(pNum);
+          }
+          for (const pNum of prevPages) {
             renderPageInkLayer(pNum);
           }
-          setUnsavedState(Boolean(msg.isDirtyDraft));
+          if (msg.type === 'loaded_ink') {
+            setUnsavedState(Boolean(msg.isDirtyDraft));
+          } else {
+            setUnsavedState(false);
+          }
+        } else if (msg.type === 'opened_in_zournal') {
+          toast('Focused in Zournal++', 1000);
         } else if (msg.type === 'saved_ink') {
           setUnsavedState(false);
           if (msg.exportedFile) {
@@ -927,18 +945,20 @@ function attachDrawingListeners() {
 
   container.addEventListener('pointerdown', (e) => {
     lastPointerType = e.pointerType || 'mouse';
-    // Spacebar hold or middle/stylus-2 zoom temporarily overrides ink — never draw!
+    // Spacebar hold, Hold-Z Eyeglass, or middle/chord zoom overrides ink — never draw!
     if (document.documentElement.getAttribute('data-doq-space-pan') === 'true') return;
+    if (document.documentElement.getAttribute('data-doq-eyeglass') === 'true') return;
     if (document.documentElement.classList.contains('doq-middle-zooming')) return;
 
     const isStylus = e.pointerType === 'pen';
-    // Stylus Button 2 (middle click button===1, or Huion factory right-click button===2 on pen) -> zoom handled in doq-themes.js!
+    // Middle click or Stylus Button 2 (Selection / chord zoom) handled in doq-themes.js — zero stray dots!
     if (e.button === 1 || (isStylus && e.button === 2)) return;
 
     const isTempEraser = Boolean(tempEraserState && tempEraserState.active);
     const isNativeStylusEraser = isStylus && ((e.buttons & 32) !== 0 || e.button === 5);
-    if (!inkModeActive && !isStylus && !isTempEraser) return;
-    if (e.button !== 0 && !isStylus && !isTempEraser) return;
+    // Do NOT hijack stylus when the user is explicitly in Hand or Text Selection mode!
+    if (!inkModeActive && !isTempEraser && !isNativeStylusEraser) return;
+    if (e.button !== 0 && !isTempEraser && !isNativeStylusEraser) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     const pageDiv = e.target?.closest?.('.pdfViewer .page');
@@ -949,8 +969,6 @@ function attachDrawingListeners() {
     if (popoverOpen) closePenPopoverAndFocusDoc();
     if (isNativeStylusEraser && (!tempEraserState || !tempEraserState.active)) {
       beginTempEraser('stylus');
-    } else if (isStylus && !inkModeActive && !isTempEraser) {
-      enterInkMode(currentTool, false, false);
     }
 
     e.preventDefault();
@@ -1272,11 +1290,12 @@ function updatePenPopoverUI() {
       b.classList.toggle('active', inkModeActive && b.dataset.inkTool === currentTool);
     });
     const selColor = activeColorId();
+    const curBrushIdx = activeBrushIdxFor(currentTool);
     pop.querySelectorAll('[data-ink-color-id]').forEach((b) => {
       b.classList.toggle('active', b.dataset.inkColorId === selColor);
     });
     pop.querySelectorAll('[data-brush-idx]').forEach((b) => {
-      b.classList.toggle('active', Number(b.dataset.brushIdx) === activeBrushIdx);
+      b.classList.toggle('active', Number(b.dataset.brushIdx) === curBrushIdx);
     });
     const statusEl = pop.querySelector('.doq-pen-status');
     if (statusEl) {
@@ -1304,7 +1323,8 @@ let penHideTimer = null;
 function focusActiveBrushButton() {
   const pop = document.getElementById('doqPenPopover');
   if (!pop) return;
-  const activeBrush = pop.querySelector(`[data-brush-idx="${activeBrushIdx}"]`) || menuGrid[1]?.[1];
+  const curIdx = activeBrushIdxFor(currentTool);
+  const activeBrush = pop.querySelector(`[data-brush-idx="${curIdx}"]`) || menuGrid[1]?.[1];
   if (activeBrush) {
     activeBrush.focus({ preventScroll: true });
   }
@@ -1392,7 +1412,10 @@ function selectColorForCurrentTool(colorId) {
 }
 
 function selectBrushPreset(idx) {
-  activeBrushIdx = Math.max(0, Math.min(BRUSH_PRESETS.length - 1, idx));
+  const clamped = Math.max(0, Math.min(BRUSH_PRESETS.length - 1, idx));
+  const targetTool = (currentTool === 'highlighter' || currentTool === 'eraser') ? currentTool : 'pen';
+  brushIdxByTool[targetTool] = clamped;
+  saveBrushSizes();
   if (!inkModeActive) {
     enterInkMode(lastDrawTool, true, false);
   } else {
@@ -1769,6 +1792,31 @@ function initInkModule() {
     exitInkMode();
   });
   document.addEventListener('doq:save-ink', () => saveInkToDisk(true));
+  document.addEventListener('doq:reload-ink', () => {
+    if (!PDF_URI) return;
+    ensureWebSocket((sock) => {
+      sock.send(JSON.stringify({ type: 'load_ink', pdfUri: PDF_URI, forceDisk: true }));
+    });
+    toast('Refreshed annotations (F5)', 900);
+  });
+  document.addEventListener('doq:open-in-zournal', (evt) => {
+    if (!PDF_URI) return;
+    const page = Number(evt?.detail?.page) || 1;
+    ensureWebSocket((sock) => {
+      if (hasUnsavedChanges) {
+        if (draftSyncTimer) { clearTimeout(draftSyncTimer); draftSyncTimer = null; }
+        if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = null; }
+        sock.send(JSON.stringify({
+          type: 'save_ink',
+          pdfUri: PDF_URI,
+          strokesByPage,
+          exportPdf: true,
+          notify: false,
+        }));
+      }
+      sock.send(JSON.stringify({ type: 'open_in_zournal', pdfUri: PDF_URI, page }));
+    });
+  });
   document.addEventListener('doq:theme-changed', () => {
     updateInkCursor();
     redrawAllVisibleInkPages();

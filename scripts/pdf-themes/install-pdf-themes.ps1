@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Installs the doqment-style live PDF theme switcher, Okular UX engine, and
   optional Wacom/stylus PDF ink overlay into LaTeX Workshop's internal PDF.js
@@ -14,6 +14,7 @@ $cssSrc    = Join-Path $scriptDir 'doq-themes.css'
 $jsSrc     = Join-Path $scriptDir 'doq-themes.js'
 $inkCssSrc = Join-Path $scriptDir 'doq-ink.css'
 $inkJsSrc  = Join-Path $scriptDir 'doq-ink.js'
+$zIconSrc  = Join-Path $scriptDir 'zournal-open-icon.png'
 
 $roots = @(
     @{ Name = 'VS Code';         Path = Join-Path $env:USERPROFILE '.vscode\extensions' },
@@ -52,6 +53,9 @@ foreach ($r in $roots) {
 
         Copy-Item -LiteralPath $cssSrc -Destination (Join-Path $viewerDir 'doq-themes.css') -Force
         Copy-Item -LiteralPath $jsSrc  -Destination (Join-Path $viewerDir 'doq-themes.js')  -Force
+        if (Test-Path $zIconSrc) {
+            Copy-Item -LiteralPath $zIconSrc -Destination (Join-Path $viewerDir 'zournal-open-icon.png') -Force
+        }
         if ($hasInk) {
             Copy-Item -LiteralPath $inkCssSrc -Destination (Join-Path $viewerDir 'doq-ink.css') -Force
             Copy-Item -LiteralPath $inkJsSrc  -Destination (Join-Path $viewerDir 'doq-ink.js')  -Force

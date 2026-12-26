@@ -54,6 +54,12 @@ html[data-doq-theme="nord-light"] #thumbnailsView .thumbnailImageContainer canva
   filter: url(#doq-filter-nord-light);
 }
 
+html[data-doq-theme="sky-blue"] .thumbnailImage,
+html[data-doq-theme="sky-blue"] #thumbnailsView .thumbnailImageContainer img,
+html[data-doq-theme="sky-blue"] #thumbnailsView .thumbnailImageContainer canvas {
+  filter: url(#doq-filter-sky-blue);
+}
+
 html[data-doq-theme="firefox-sepia"] .thumbnailImage,
 html[data-doq-theme="firefox-sepia"] #thumbnailsView .thumbnailImageContainer img,
 html[data-doq-theme="firefox-sepia"] #thumbnailsView .thumbnailImageContainer canvas {
@@ -319,6 +325,20 @@ html[data-doq-theme="firefox-sepia"] #thumbnailsView .thumbnailImageContainer {
   border-color: #cbbfa4 !important;
 }
 
+html[data-doq-theme="sky-blue"] {
+  --doq-sb-track: #232a35;
+  --doq-sb-thumb: #4b7bec;
+  --doq-sb-thumb-hover: #6c96ff;
+}
+html[data-doq-theme="sky-blue"] #viewerContainer {
+  background-color: #232a35 !important;
+}
+html[data-doq-theme="sky-blue"] .pdfViewer .page,
+html[data-doq-theme="sky-blue"] #thumbnailsView .thumbnailImageContainer {
+  background-color: #bbc3ce !important;
+  border-color: #8b9bb4 !important;
+}
+
 html[data-doq-theme="nord-dark"] {
   --doq-sb-track: #242933;
   --doq-sb-thumb: #4c566a;
@@ -441,6 +461,46 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   pointer-events: none !important;
 }
 
+/* Hold Z Eyeglass Zoom cursor & Stylus Hand reticle cursor suppression (zero double-cursor!) */
+html[data-doq-eyeglass="true"]:not(.doq-space-panning) #viewerContainer {
+  cursor: zoom-in !important;
+  user-select: none !important;
+}
+
+html[data-doq-eyeglass="true"]:not(.doq-space-panning) #viewerContainer .pdfViewer {
+  pointer-events: none !important;
+}
+
+html[data-doq-stylus-reticle="true"] #viewerContainer,
+html[data-doq-stylus-reticle="true"] #viewerContainer .pdfViewer,
+html[data-doq-stylus-reticle="true"] #viewerContainer .pdfViewer .page,
+html[data-doq-stylus-reticle="true"] #viewerContainer .pdfViewer .page * {
+  cursor: none !important;
+}
+
+/* Lightweight GPU Stylus Hand / Eyeglass reticle (only visible when stylus uses Hand or Eyeglass!) */
+#doqStylusNavReticle {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  display: none;
+  pointer-events: none;
+  z-index: 99999;
+  will-change: transform;
+  contain: layout style;
+}
+
+#doqStylusNavReticle svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+
 /* Transient Zoom / Shortcut HUD Pill */
 #doqZoomHud {
   position: fixed;
@@ -468,7 +528,8 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   transform: translateY(0);
 }
 
-/* Toolbar container & icon buttons: [Theme] [Pen] [>>] */
+/* Toolbar container & icon buttons: [Open in Zournal++] [Theme] [Pen] [>>] */
+#doqZournalContainer,
 #doqThemeContainer,
 #doqPenContainer {
   position: relative;
@@ -477,6 +538,8 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   height: 100%;
 }
 
+#doqOpenZournalButton::before,
+#doqOpenZournalButton::after,
 #doqThemeButton::before,
 #doqThemeButton::after,
 #doqPenButton::before,
@@ -488,6 +551,7 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   background: none !important;
 }
 
+#doqOpenZournalButton,
 #doqThemeButton,
 #doqPenButton {
   display: inline-flex;
@@ -505,11 +569,26 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   cursor: pointer;
 }
 
+#doqOpenZournalButton:hover,
 #doqThemeButton:hover,
 #doqThemeButton.toggled,
 #doqPenButton:hover,
 #doqPenButton.toggled {
   background-color: var(--button-hover-color, rgba(255, 255, 255, 0.14));
+}
+
+#doqOpenZournalButton img {
+  width: 17px;
+  height: 17px;
+  display: block;
+  object-fit: contain;
+  opacity: 0.92;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+#doqOpenZournalButton:hover img {
+  opacity: 1;
+  transform: scale(1.06);
 }
 
 #doqPenButton.toggled {
@@ -534,7 +613,7 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   top: 30px;
   right: 0;
   z-index: 99999;
-  min-width: 226px;
+  min-width: 258px;
   padding: 11px 12px 9px;
   border-radius: 8px;
   background: #23262e;
@@ -616,6 +695,14 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
 }
 .doq-swatch[data-theme="nord-light"] svg {
   stroke: #3b4252;
+}
+
+.doq-swatch[data-theme="sky-blue"] {
+  background-color: #bbc3ce;
+  border-color: #4b7bec;
+}
+.doq-swatch[data-theme="sky-blue"] svg {
+  stroke: #28374c;
 }
 
 .doq-swatch[data-theme="firefox-sepia"] {

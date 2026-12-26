@@ -73,19 +73,20 @@ Type the following line by line to build muscle memory with **LaTeX Smart Math H
 
 With your compiled PDF open in the VS Code split pane, practice the enhanced **LaTeX Workshop PDF Reader** controls:
 
-1. **IDE-synced GPU Themes (6 themes, 0 ms per-frame overhead):**
-   - Hover over the **Theme icon** in the top-right PDF toolbar (or press **`T`**) to switch between **Original White**, **Nord Light**, **Firefox Sepia**, **Nord Dark**, **Darker (Obsidian)**, and **Pure B&W Inverted**.
+1. **IDE-synced GPU Themes (7 themes, 0 ms per-frame overhead):**
+   - Hover over the **Theme icon** in the top-right PDF toolbar (or press **`T`**) to switch between **Original White**, **Nord Light**, **Sky Blue**, **Firefox Sepia**, **Nord Dark**, **Darker (Obsidian)**, and **Pure B&W Inverted**.
    - Press **`Ctrl+Alt+T`** anywhere in VS Code to toggle Light/Dark mode — watch the PDF viewer automatically follow (**Nord Light ↔ Nord Dark**)!
-2. **Okular-style smooth navigation:**
-   - **Hand drag:** Click and drag smoothly across pages (105% Okular-tuned drag response + 64-page RAM cache).
+2. **Okular-style smooth navigation (Mouse & Stylus):**
+   - **Hand drag:** Click and drag smoothly with mouse OR stylus (105% Okular-tuned RAF-coalesced drag + visible Open/Grabbing Hand reticle cursor + 64-page RAM cache).
    - **Zero-delay `Space` hold-to-pan:** While in Pen/Highlighter/Eraser mode, hold **`Spacebar`** to pan instantly with zero accidental marks; release to snap straight back to your tool.
-   - **Precision zoom:** Use **`Ctrl+Wheel`**, **Middle-Drag**, or **Stylus Button 2** hold + drag for 1%-precision zoom with a transient zoom HUD pill. Notice the PDF toolbar keeps the **page counter** clearly visible as you scroll.
+   - **Precision zoom:** Use **`Ctrl+Wheel`**, **Middle-Drag**, **Hold `Z` (Eyeglass Zoom)**, or **`Space` + Stylus Button 1/2** hold + drag for 1%-precision zoom with a transient zoom HUD pill. Notice the PDF toolbar keeps the **page counter** clearly visible as you scroll.
+   - **One-click handoff:** Click the **Open in Zournal++** toolbar button next to the Theme/Pen icons to open (or raise the existing tab for) the same PDF inside **Zournal++** with shared `.xopp` annotations!
    - **Pop-out distraction-free reading:** Drag the PDF tab to a second monitor/window and press **`F11`** to toggle Full Screen + Compact Mode together.
 3. **Quick stylus & mouse ink markup:**
-   - Press **`P`** (Pen — defaults to **adaptive black**, which stays dark on light themes and flips to crisp light ink on dark themes!), **`L`** (3-size Highlighter), or **`E`** (whole-stroke Eraser). Notice the **GPU reticle cursor stays visible** for Pen, Highlighter, and Eraser!
+   - Press **`P`** (Pen — defaults to **adaptive black**), **`L`** (Highlighter — defaults to **yellow**), or **`E`** (whole-stroke Eraser). Each tool tracks its own **independent persisted brush size**, and the single-layer **GPU reticle cursor stays visible with zero ghosting or jitter**!
    - Use **`Up`/`Down`/`Left`/`Right`** arrows while the vertical brush menu is open to pick brush size or color.
-   - With a pen tablet: **Hold Stylus Button 1** to temporarily erase and release to resume writing; **Hold Stylus Button 2 + drag** to zoom.
-   - Stop writing for 800 ms — your markup automatically exports to `<doc>_annotated.pdf` (clean white paper + crisp black/color ink) without altering `<doc>.pdf`.
+   - With a pen tablet (matching **Zournal++**): **Stylus Button 1** taps/holds **Eraser**; **Stylus Button 2** taps/holds **Text Selection** (zero stray dot, zero context menu); **`Space` + Stylus Button 1/2** drags to zoom.
+   - Stop writing for 800 ms — your markup automatically saves into shared **`<doc>.xopp`** and exports clean white **`<doc>_annotated.pdf`** without altering `<doc>.pdf`. Press **`F5`** anytime to force-reload external edits (though `.xopp` changes from Zournal++ also live-sync automatically onto your `<canvas>` overlays!).
 
 ---
 
@@ -100,21 +101,22 @@ When you move from quick compile-checks to **long study sessions, heavy handwrit
    *(Optional one-time Start Menu & "Open With" registration without admin rights: `.\windows-setup\register-zournalpp.ps1`.)*
 2. **Explore the default cockpit:**
    - Pure-black Windows title bars on the main window and every dialog (*Preferences*, *Select Background Color*, *Insert LaTeX*).
-   - **Floating Toolbox** layout with `Fine / Medium / Thick` above 11 dynamic colors on the left sidebar, `#fee7c4` warm graph canvas, **Hand** active on launch, **adaptive black** default pen, and shortcut tooltips on every button.
+   - **Floating Toolbox** layout with `Fine / Medium / Thick` above 11 dynamic colors on the left sidebar, light warm `#F8EAD3` graph canvas, **Hand** active on launch, **adaptive black** default pen, **yellow** default highlighter, screen-wide multi-monitor **Eyedropper** inside every color picker, and shortcut tooltips on every button.
 3. **Practice keyboard + stylus speed:**
-   - **`P`** / **`L`** → selects Pen / Highlighter and shifts focus to the left sidebar (`↑`/`↓` + `Enter` picks thickness/color and jumps back to canvas; `Esc` cancels). Press **`1`–`9`/`0`** for instant palette colors.
-   - **`E`** → quick tap toggles Eraser ↔ last tool; holding **`E`** / **Stylus Button 1** acts as a temporary hold-to-erase trigger.
-   - **`H`** or **Hold `Spacebar`** → smooth VSync kinetic Hand drag.
-   - **Middle-Drag**, **`Z`** (Eyeglass Zoom), or **Stylus Button 2 / `Space` + Button 1/2** → smooth continuous drag-to-zoom; **`W`** toggles Fit Width ↔ Fit Page.
+   - **`P`** / **`L`** → selects Pen (returns from Draw Shape → freehand) / Highlighter (yellow default) and shifts focus to the left sidebar (`↑`/`↓` + `Enter` picks thickness/color and jumps back to canvas; `Esc` cancels). Press **`1`–`9`/`0`** for instant palette colors.
+   - **`E`** → quick tap toggles Eraser ↔ last tool; holding **`E`** / **Stylus Button 1** acts as a temporary hold-to-erase trigger. **Stylus Button 2** taps/holds **Lasso Selection** (zero stray dot, zero context menu).
+   - **`H`** or **Hold `Spacebar`** → smooth VSync kinetic Hand drag with `50%` left/right horizontal overscroll. **Tap `Spacebar`** (`< 220 ms`) to scroll forward slightly; **`Backspace`** (or `Shift+Space`) to scroll backward slightly across all tools.
+   - **Hold `Z`** (Eyeglass Zoom — preserves eyeglass across `Space` pan), **Middle-Drag**, or **`Space` + Stylus Button 1/2** → smooth continuous drag-to-zoom; **`W`** toggles Fit Width ↔ Fit Page.
+   - **Draw Shape** automatically reverts to your prior tool once you finish drawing a shape.
    - **`Ctrl+Shift+X`** → opens the `675 × 415` dark-chrome **Insert LaTeX** dialog to drop rendered math directly onto your notes.
-   - **`Ctrl+Shift+F`** → enters complete OS fullscreen **Full View** (hiding all bars and tabs; press again to restore).
-4. **Master the 19-theme switcher & PDF Grid Overlay:**
-   - Press **`T`** to cycle your 6 quick-slot themes (Slot 0 fixed to **Original White**; Slots 1–5 default to **Catppuccin Latte**, **Sepia**, **Dracula**, **Catppuccin Mocha**, **Pure B&W Inverted**).
-   - **Drag and drop** quick-slot swatches on the toolbar to reorder them, or click **`▾ More Themes`** to apply any of the **19 themes** and drag favorites onto Slots 1–5. Notice the left-sidebar colors update dynamically with each theme!
+   - **`Ctrl+Shift+F`** → enters complete OS fullscreen **Full View** (hiding toolbars & tab bar while preserving your left pages sidebar open/closed state).
+4. **Master the 20-theme switcher & PDF Grid Overlay:**
+   - Press **`T`** to cycle your 6 quick-slot themes (Slot 0 fixed to **Original White**; active theme highlighted with a crisp blue ring).
+   - **Drag and drop** quick-slot swatches on the toolbar to reorder them, or click **`▾ More Themes`** to browse all **20 themes** (including **Sky Blue**, Nord, Gruvbox, Tokyo Night, Solarized, Everforest, Rosé Pine, Obsidian, Warm Graph Cream). The menu stays open while clicking themes for rapid live comparison, and left-sidebar colors update in place with zero toolbar flicker!
    - Press **`G`** on any PDF to toggle the **5 mm graph grid overlay** and click its chevron to adjust grid opacity (`5%–100%`).
 5. **Practice Multi-File Tabs:**
-   - Drag two PDFs onto Zournal++ to open them side-by-side in tabs; press **`Ctrl+T`** for a blank scratchpad tab, **`Ctrl+Tab`** / **`Ctrl+Shift+Tab`** to switch, **`Ctrl+W`** (or middle-click) to close, and **`Ctrl+Shift+T`** to reopen a closed tab.
-   - Try dragging an **already-open** PDF onto Zournal++ again — it automatically **focuses the open tab** instead of creating a duplicate!
+   - Drag two PDFs onto Zournal++ to open them side-by-side in tabs; click the enlarged **`+`** button (or **`Ctrl+T`**) for an instant RAM blank scratchpad tab, **`Ctrl+Tab`** / **`Ctrl+Shift+Tab`** to switch, **`Ctrl+W`** (or middle-click) to close, and **`Ctrl+Shift+T`** to reopen a closed tab. Closing the window with multiple tabs shows an **Okular-style close confirmation dialog**.
+   - Try clicking **Open in Zournal++** in VS Code (or dragging an already-open PDF onto Zournal++) — it immediately **focuses and raises the already-open tab**!
 
 ---
 
@@ -122,18 +124,19 @@ When you move from quick compile-checks to **long study sessions, heavy handwrit
 
 Complete this 3-minute round-trip to see how VS Code and Zournal++ interoperate cleanly without conflicts:
 
-1. Take the `practice_demo.pdf` you compiled in Part 2 and drag it into **Zournal++**.
+1. Take the `practice_demo.pdf` you compiled in Part 2 and click the **Open in Zournal++** button in VS Code's PDF Reader toolbar (or drag it into **Zournal++**).
    - Before drawing, verify the folder contains only `practice_demo.tex` and `practice_demo.pdf`.
-2. Switch Zournal++ to **Dracula** (dark mode), press **`P`**, and write a quick proof step using the default **Adaptive Black** pen (Color `1`) plus a colored accent (Color `2`).
-3. Inspect the folder right away:
+2. Switch Zournal++ to **Dracula** or **Sky Blue**, press **`P`**, and write a quick proof step using the default **Adaptive Black** pen (Color `1`) plus a colored accent (Color `2`).
+3. Inspect the folder and VS Code right away:
    - `practice_demo.pdf` — **pristine & unlocked** (loaded into RAM on Windows).
-   - `practice_demo.xopp` — **created on your 1st stroke**; stores lossless editable vector ink.
-   - `practice_demo_annotated.pdf` — **atomically updated on every stroke** in the background.
-4. Open `practice_demo_annotated.pdf` in VS Code or any PDF viewer:
+   - `practice_demo.xopp` — **created immediately on your 1st stroke** (`< 2 ms`); stores lossless editable vector ink shared with VS Code, which automatically draws your new stroke live onto its PDF `<canvas>` overlay!
+   - `practice_demo_annotated.pdf` — **atomically updated in the background** after 500 ms idle (and synchronously flushed on tab switch/close/quit).
+4. Try adding a quick highlight in VS Code's **LaTeX Workshop PDF Reader**, then switch back to **Zournal++**:
+   - Zournal++ shows a **`↻ Updated (F5)`** pill in the tab bar and reloads cleanly when focused and idle (or immediately on **`F5`**).
+5. Open `practice_demo_annotated.pdf` in any PDF viewer:
    - Confirm that despite annotating in **Dracula** dark mode, `practice_demo_annotated.pdf` has **clean white paper and crisp black + colored ink** ready for printing or submission!
-5. Close the tab in Zournal++, then drag **`practice_demo.pdf`**, **`practice_demo.xopp`**, or **`practice_demo_annotated.pdf`** back into Zournal++:
+6. Close the tab in Zournal++, then drag **`practice_demo.pdf`**, **`practice_demo.xopp`**, or **`practice_demo_annotated.pdf`** back into Zournal++:
    - Confirm your earlier strokes are still **100% editable and erasable**, and no `practice_demo_annotated_annotated.pdf` is ever created.
-   - *(Note: Edit a given file sequentially — finish/close in one app before editing in the other — to avoid overwriting concurrent changes.)*
 
 ---
 

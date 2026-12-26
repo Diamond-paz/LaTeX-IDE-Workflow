@@ -17,6 +17,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { fileURLToPath } = require('url');
+const { readXoppToStrokes, buildXoppBuffer, getXoppPath } = require('./xopp-codec');
 
 const INK_WS_PORT = 41937;
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
@@ -85,6 +86,48 @@ function getInkJsonPath(pdfPath) {
   return pdfPath.replace(/\.pdf$/i, '.ink.json');
 }
 
+const pageDimsCache = new Map();
+const lastSelfWriteByXopp = new Map();
+
+function normKey(p) {
+  return process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p);
+}
+
+async function atomicWriteFile(dstPath, data) {
+  const tmpPath = `${dstPath}.vsink.tmp`;
+  await fs.promises.writeFile(tmpPath, data);
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      await fs.promises.rename(tmpPath, dstPath);
+      return;
+    } catch (err) {
+      if (attempt === 5) {
+        try { await fs.promises.unlink(tmpPath); } catch (_) { /* ignore */ }
+        throw err;
+      }
+      await new Promise((r) => setTimeout(r, 35 * (attempt + 1)));
+    }
+  }
+}
+
+async function getPdfPageDims(pdfPath) {
+  const key = normKey(pdfPath);
+  const st = await fs.promises.stat(pdfPath);
+  const cached = pageDimsCache.get(key);
+  if (cached && cached.mtimeMs === st.mtimeMs) {
+    return cached.dims;
+  }
+  const { PDFDocument } = getPdfLib();
+  const rawBytes = await fs.promises.readFile(pdfPath);
+  const pdfDoc = await PDFDocument.load(rawBytes, { ignoreEncryption: true });
+  const dims = pdfDoc.getPages().map((p) => {
+    const s = p.getSize();
+    return { width: s.width, height: s.height };
+  });
+  pageDimsCache.set(key, { mtimeMs: st.mtimeMs, dims });
+  return dims;
+}
+
 async function exportAnnotatedPdf(pdfPath, strokesByPage) {
   const { PDFDocument, rgb, LineCapStyle } = getPdfLib();
   const rawBytes = await fs.promises.readFile(pdfPath);
@@ -103,7 +146,6 @@ async function exportAnnotatedPdf(pdfPath, strokesByPage) {
       if (!stroke?.points || stroke.points.length === 0) continue;
       const svgPath = pointsToScaledSvgPath(stroke.points, pageW, pageH);
       if (!svgPath) continue;
-      // Adaptive dark/light black ink always exports as crisp charcoal black on white paper!
       const exportHex = stroke.adaptiveInk ? '#1A1D23' : stroke.color;
       const [r, g, b] = hexToRgb01(exportHex);
       const strokePt = Math.max(0.5, ((Number(stroke.width) || 2.2) / 1000) * pageW);
@@ -123,11 +165,12 @@ async function exportAnnotatedPdf(pdfPath, strokesByPage) {
 
   const outPath = getAnnotatedPdfPath(pdfPath);
   const outBytes = await pdfDoc.save();
-  await fs.promises.writeFile(outPath, outBytes);
+  await atomicWriteFile(outPath, outBytes);
   return outPath;
 }
 
 async function saveInkFiles(pdfPath, strokesByPage, exportPdf = true) {
+  const xoppPath = getXoppPath(pdfPath);
   const inkJsonPath = getInkJsonPath(pdfPath);
   const annPdfPath = getAnnotatedPdfPath(pdfPath);
   const annotatedPages = Object.keys(strokesByPage || {})
@@ -136,20 +179,24 @@ async function saveInkFiles(pdfPath, strokesByPage, exportPdf = true) {
     .sort((a, b) => a - b);
 
   if (annotatedPages.length === 0) {
+    lastSelfWriteByXopp.set(normKey(xoppPath), Date.now());
+    if (fs.existsSync(xoppPath)) await fs.promises.unlink(xoppPath);
     if (fs.existsSync(inkJsonPath)) await fs.promises.unlink(inkJsonPath);
     if (fs.existsSync(annPdfPath)) await fs.promises.unlink(annPdfPath);
     return { annotatedPages: [], exportedFile: 'Annotations cleared' };
   }
 
-  const payload = {
-    version: 1,
-    pdfFile: path.basename(pdfPath),
-    annotatedPdfFile: path.basename(annPdfPath),
-    updatedAt: new Date().toISOString(),
-    annotatedPages,
-    strokesByPage,
-  };
-  await fs.promises.writeFile(inkJsonPath, JSON.stringify(payload, null, 2), 'utf8');
+  // Write shared standard Zournal++ .xopp file atomically (< 2 ms)
+  const dims = await getPdfPageDims(pdfPath);
+  const xoppBuf = buildXoppBuffer(pdfPath, dims, strokesByPage);
+  lastSelfWriteByXopp.set(normKey(xoppPath), Date.now());
+  await atomicWriteFile(xoppPath, xoppBuf);
+  lastSelfWriteByXopp.set(normKey(xoppPath), Date.now());
+
+  // Clean up legacy .ink.json once migrated to shared .xopp
+  if (fs.existsSync(inkJsonPath)) {
+    try { await fs.promises.unlink(inkJsonPath); } catch (_) { /* ignore */ }
+  }
 
   let exportedFile = null;
   if (exportPdf) {
@@ -336,6 +383,54 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
   const socketsByPdf = new Map();
   /** @type {Map<string, NodeJS.Timeout>} */
   const closeTimers = new Map();
+  /** @type {Map<string, { watcher: fs.FSWatcher, timer: NodeJS.Timeout|null, xoppNameLower: string }>} */
+  const xoppWatchersByPdf = new Map();
+
+  function ensureXoppWatcher(pdfPath) {
+    if (xoppWatchersByPdf.has(pdfPath)) return;
+    const dir = path.dirname(pdfPath);
+    const xoppPath = getXoppPath(pdfPath);
+    const xoppNameLower = path.basename(xoppPath).toLowerCase();
+    try {
+      const entry = { watcher: null, timer: null, xoppNameLower };
+      entry.watcher = fs.watch(dir, (_eventType, filename) => {
+        if (!filename || String(filename).toLowerCase() !== xoppNameLower) return;
+        const selfStamp = lastSelfWriteByXopp.get(normKey(xoppPath)) || 0;
+        if (Date.now() - selfStamp < 750) return;
+        if (entry.timer) clearTimeout(entry.timer);
+        entry.timer = setTimeout(() => {
+          entry.timer = null;
+          const stampNow = lastSelfWriteByXopp.get(normKey(xoppPath)) || 0;
+          if (Date.now() - stampNow < 750) return;
+          const socks = socketsByPdf.get(pdfPath);
+          if (!socks || socks.size === 0) return;
+          try {
+            const parsed = fs.existsSync(xoppPath) ? readXoppToStrokes(xoppPath) : { strokesByPage: {} };
+            ramDrafts.delete(pdfPath);
+            const frame = encodeWsTextFrame(JSON.stringify({
+              type: 'external_ink_updated',
+              strokesByPage: parsed.strokesByPage || {},
+            }));
+            for (const s of socks) {
+              if (!s.destroyed) {
+                try { s.write(frame); } catch (_) { /* ignore */ }
+              }
+            }
+          } catch (_) { /* ignore transient partial read */ }
+        }, 250);
+      });
+      entry.watcher.on('error', () => { /* ignore */ });
+      xoppWatchersByPdf.set(pdfPath, entry);
+    } catch (_) { /* ignore */ }
+  }
+
+  function releaseXoppWatcher(pdfPath) {
+    const entry = xoppWatchersByPdf.get(pdfPath);
+    if (!entry) return;
+    xoppWatchersByPdf.delete(pdfPath);
+    if (entry.timer) clearTimeout(entry.timer);
+    try { entry.watcher.close(); } catch (_) { /* ignore */ }
+  }
 
   async function handleMessage(msg, socket, sockMeta) {
     if (msg.type === 'open_pdf') {
@@ -394,35 +489,62 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
       sockMeta.pdfPath = pdfPath;
       if (!socketsByPdf.has(pdfPath)) socketsByPdf.set(pdfPath, new Set());
       socketsByPdf.get(pdfPath).add(socket);
+      ensureXoppWatcher(pdfPath);
     }
     if (closeTimers.has(pdfPath)) {
       clearTimeout(closeTimers.get(pdfPath));
       closeTimers.delete(pdfPath);
     }
 
-    if (msg.type === 'load_ink') {
-      // If an unsaved RAM draft exists (e.g. from Ctrl+S LaTeX reload), restore it!
+    if (msg.type === 'open_in_zournal') {
+      // Flush any unsaved RAM strokes first so Zournal++ opens with the latest edits!
       const draft = ramDrafts.get(pdfPath);
       if (draft && draft.dirty) {
+        await saveInkFiles(pdfPath, draft.strokesByPage, true);
+        ramDrafts.delete(pdfPath);
+      }
+      if (typeof hooks.onOpenInZournal === 'function') {
+        const ok = await hooks.onOpenInZournal(pdfPath, Number(msg.page) || 1);
+        if (ok) return { type: 'opened_in_zournal' };
+        return { type: 'error', message: 'Zournal++ executable not found — run register-zournalpp.ps1' };
+      }
+      return { type: 'error', message: 'Zournal++ bridge unavailable' };
+    }
+
+    if (msg.type === 'load_ink') {
+      const draft = ramDrafts.get(pdfPath);
+      if (!msg.forceDisk && draft && draft.dirty) {
         return { type: 'loaded_ink', strokesByPage: draft.strokesByPage, isDirtyDraft: true };
       }
 
+      const xoppPath = getXoppPath(pdfPath);
       const inkJsonPath = getInkJsonPath(pdfPath);
       const annPdfPath = getAnnotatedPdfPath(pdfPath);
-      if (!fs.existsSync(inkJsonPath)) {
-        return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false };
+
+      if (fs.existsSync(xoppPath)) {
+        try {
+          const parsed = readXoppToStrokes(xoppPath);
+          ramDrafts.delete(pdfPath);
+          return { type: 'loaded_ink', strokesByPage: parsed.strokesByPage || {}, isDirtyDraft: false };
+        } catch (_) {
+          return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false };
+        }
       }
-      // Bug fix: if user deleted <doc>_annotated.pdf, also clean up orphaned <doc>.ink.json!
-      if (!fs.existsSync(annPdfPath)) {
-        try { await fs.promises.unlink(inkJsonPath); } catch (_) { /* ignore */ }
-        return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false };
+
+      // Backward-compatible one-time read of legacy .ink.json (if present alongside _annotated.pdf)
+      if (fs.existsSync(inkJsonPath)) {
+        if (!fs.existsSync(annPdfPath)) {
+          try { await fs.promises.unlink(inkJsonPath); } catch (_) { /* ignore */ }
+          return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false };
+        }
+        try {
+          const parsed = JSON.parse(await fs.promises.readFile(inkJsonPath, 'utf8'));
+          return { type: 'loaded_ink', strokesByPage: parsed.strokesByPage || {}, isDirtyDraft: false };
+        } catch (_) {
+          return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false };
+        }
       }
-      try {
-        const parsed = JSON.parse(await fs.promises.readFile(inkJsonPath, 'utf8'));
-        return { type: 'loaded_ink', strokesByPage: parsed.strokesByPage || {}, isDirtyDraft: false };
-      } catch (_) {
-        return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false };
-      }
+      return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false };
     }
 
     if (msg.type === 'sync_draft') {
@@ -548,6 +670,7 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
         set.delete(socket);
         if (set.size === 0) {
           socketsByPdf.delete(pdfPath);
+          releaseXoppWatcher(pdfPath);
           const draft = ramDrafts.get(pdfPath);
           if (draft && draft.dirty && typeof hooks.onUnsavedClose === 'function') {
             // 450 ms grace period avoids false prompt on fast Ctrl+S LaTeX viewer reload
@@ -579,6 +702,7 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
     dispose() {
       for (const t of closeTimers.values()) clearTimeout(t);
       closeTimers.clear();
+      for (const pdfPath of Array.from(xoppWatchersByPdf.keys())) releaseXoppWatcher(pdfPath);
       for (const s of allSockets) {
         try { s.destroy(); } catch (_) { /* ignore */ }
       }

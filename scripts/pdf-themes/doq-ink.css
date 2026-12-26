@@ -42,16 +42,26 @@ html[data-doq-theme="inverted-bw"] canvas.doq-ink-live.is-hl {
   mix-blend-mode: screen;
 }
 
-/* O(1) custom cursor in Paint Mode (overrides .grab-to-pan-grab cleanly!) */
-html[data-doq-ink-active="true"]:not(.doq-space-panning):not(.doq-middle-zooming) #viewerContainer .pdfViewer .page,
-html[data-doq-ink-active="true"]:not(.doq-space-panning):not(.doq-middle-zooming) #viewerContainer .pdfViewer .page .canvasWrapper,
-html[data-doq-ink-active="true"]:not(.doq-space-panning):not(.doq-middle-zooming) #viewerContainer .pdfViewer .page canvas {
+/* Single-layer cursor policy (ZERO double-cursor ghosting or jitter!):
+   - Mouse + Pen uses native hardware PNG cursor (0 ms latency, reticle hidden).
+   - Eraser, Highlighter, and ANY Stylus Ink tool set cursor:none so ONLY the
+     integer-snapped GPU #doqInkCursorReticle renders! */
+html[data-doq-ink-active="true"]:not(.doq-space-panning):not(.doq-middle-zooming):not([data-doq-eyeglass="true"]) #viewerContainer .pdfViewer .page,
+html[data-doq-ink-active="true"]:not(.doq-space-panning):not(.doq-middle-zooming):not([data-doq-eyeglass="true"]) #viewerContainer .pdfViewer .page .canvasWrapper,
+html[data-doq-ink-active="true"]:not(.doq-space-panning):not(.doq-middle-zooming):not([data-doq-eyeglass="true"]) #viewerContainer .pdfViewer .page canvas {
   cursor: var(--doq-ink-cursor, crosshair) !important;
   touch-action: none;
   user-select: none !important;
 }
 
-/* 0-ms GPU-composited visual cursor reticle (always visible for Eraser, Highlighter & Stylus!) */
+html[data-doq-reticle-exclusive="true"] #viewerContainer,
+html[data-doq-reticle-exclusive="true"] #viewerContainer .pdfViewer,
+html[data-doq-reticle-exclusive="true"] #viewerContainer .pdfViewer .page,
+html[data-doq-reticle-exclusive="true"] #viewerContainer .pdfViewer .page * {
+  cursor: none !important;
+}
+
+/* 0-ms GPU-composited visual cursor reticle (single compositor layer, integer-snapped) */
 #doqInkCursorReticle {
   position: fixed;
   top: 0;
@@ -60,7 +70,8 @@ html[data-doq-ink-active="true"]:not(.doq-space-panning):not(.doq-middle-zooming
   pointer-events: none;
   z-index: 99999;
   will-change: transform;
-  contain: layout style;
+  contain: layout style paint;
+  isolation: isolate;
 }
 
 #doqInkCursorReticle svg {

@@ -1,25 +1,20 @@
-# Visual Showcase Screenshots — Capture Guide
+# Visual Showcase Screenshots
 
-This folder holds live desktop screenshots and GIFs for the GitHub README.
-Right now, the root [`README.md`](../../README.md) renders verified vector graphics (`docs/assets/*.svg`) and the official `Zournal++` logo so visitors never encounter broken images. Add live screenshots here whenever you are ready.
+All screenshots in this directory are privacy-verified (no local user paths, usernames, or private files) and are embedded directly in the root [`README.md`](../../README.md).
 
-> **Privacy Check Before Capturing:** Make sure no personal folders, local usernames, or private course files are visible in window titles or sidebars. Use the bundled starter exercise [`practice/jacobian_exercise/jacobian_exercise.tex`](../../practice/jacobian_exercise/jacobian_exercise.tex) or any generic template in [`templates/`](../../templates/).
+## Inventory
 
----
-
-## Recommended Captures (4 Shots)
-
-| Target Filename | Recommended Size | What to Capture |
-| :--- | :--- | :--- |
-| `zournal-floating-toolbox.png` | `1600 × 960` | **Zournal++** in its default Floating Toolbox layout with pure-black Windows title bar, `#fee7c4` graph canvas, `Fine / Medium / Thick` above dynamic colors on the left, top theme swatches + grid toggle, and a short handwritten note + Insert LaTeX dialog. |
-| `zournal-themes-side-by-side.png` | `1600 × 900` | The **More Themes** drag-and-drop popover alongside a Light / Sepia / Dark side-by-side comparison (or short GIF `zournal-theme-switch.gif`) on the same compiled math PDF. |
-| `shared-pdf-export-white.png` | `1600 × 900` | Split screen showing an annotated PDF open in **Zournal++** in a dark theme (e.g., Dracula or Catppuccin Mocha) next to its auto-exported **`<doc>_annotated.pdf`** open in a standard PDF viewer showing **clean white paper with crisp black ink**. |
-| `vscode-pdf-reader-ink.png` | `1600 × 960` | **VS Code** with `practice/jacobian_exercise/jacobian_exercise.tex` on the left and the enhanced **LaTeX Workshop PDF Reader** on the right showing the 6-theme switcher, page counter, and adaptive black stylus ink markup. |
-
----
-
-## Quick Capture Tips (Windows)
-
-1. **Static PNGs:** Use **`Win+Shift+S`** (Window Snip) and save into `docs/screenshots/` using the exact filenames above.
-2. **Short GIFs (optional):** Record at `15–20 FPS` and `1280 px` width using [ScreenToGif](https://www.screentogif.com/) (target `< 5 MB` per GIF).
-3. **Display on the GitHub page:** Uncomment the screenshot table inside [`README.md`](../../README.md) once the PNG/GIF files are added here and commit both.
+| Filename | Description |
+| :--- | :--- |
+| `zournal-theme-wave-comparison.jpg` | Composite hero banner comparing **Original White**, **Dark**, **Sepia**, and **Sky Blue** themes on the same math diagram. |
+| `zournal-floating-toolbox.png` | **Zournal++** default workspace: pure-black Windows title bar, floating toolbox, multi-file tab strip, thickness + dynamic color sidebar, and Sepia PDF markup. |
+| `zournal-theme-menu.png` | **Zournal++** `▾ More Themes` popover with drag-and-drop Quick Slots 1–5. |
+| `zournal-theme-white.png` | **Original White** theme on a Riemannian metrics PDF diagram. |
+| `zournal-theme-sepia.png` | **Sepia** theme on the same PDF diagram. |
+| `zournal-theme-nord-light.png` | **Nord Light** theme on the same PDF diagram. |
+| `zournal-theme-dark.png` | **Dark** theme with adaptive foreground text and vector diagram coloring. |
+| `zournal-dynamic-ink-light.png` | Adaptive black ink + palette strokes on light graph paper. |
+| `zournal-dynamic-ink-dark.png` | Same strokes dynamically adapted for OLED dark paper (while `_annotated.pdf` exports stay crisp black on white). |
+| `vscode-pdf-reader-topbar.png` | Enhanced **LaTeX Workshop PDF Reader** toolbar with page counter, 7 GPU-baked themes, stylus ink, and **Open in Zournal++** button. |
+| `vscode-adaptive-light.png` | Side-by-side VS Code `.tex` editor + **LaTeX Workshop PDF Reader** synced in Light Mode. |
+| `vscode-adaptive-dark.png` | Side-by-side VS Code `.tex` editor + **LaTeX Workshop PDF Reader** synced in Dark Mode. |

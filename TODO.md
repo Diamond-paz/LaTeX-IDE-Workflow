@@ -6,13 +6,31 @@ This document tracks the active roadmap and optional backlog for **LaTeX-IDE-Wor
 
 ## 1. Primary Focus — Zournal++ & Native VS Code Integration
 
+- [x] **One-click "Open in Zournal++" & shared `.xopp` live sync:** Added the **Open in Zournal++** toolbar button inside **LaTeX Workshop PDF Reader**, unified both tools on `<doc>.xopp` + clean white `<doc>_annotated.pdf`, and added hybrid debounced `.xopp` live refresh (`F5` + idle focus-in reload in Zournal++, live `<canvas>` overlay push in VS Code).
 - [ ] **Zournal++ ongoing stability & stylus polish (Primary):** Continue refining Windows pen-tablet ergonomics, kinetic panning/zoom tuning, dark-chrome edge cases, and deferred UI improvements inside the standalone **Zournal++** fork (`feat/zournal-workflow`).
-- [ ] **Native VS Code ↔ Zournal++ auto-open & auto-reload:** Enable VS Code / LaTeX Workshop to open compiled PDFs directly inside **Zournal++** and automatically refresh/reload the open document inside Zournal++ every time LaTeX finishes compiling — reusing the existing tab and preserving active `.xopp` annotations without locking the PDF on Windows.
-- [ ] **Zournal PDF Studio (Experimental / Low Priority):** Kept isolated on `feat/track3-pdf-studio-editor` as an experimental VS Code Custom Editor prototype. Active feature work prioritizes **Zournal++** and native VS Code ↔ Zournal++ integration rather than duplicating native ink capabilities inside a webview.
+- [ ] **Native VS Code ↔ Zournal++ auto-open on compile:** Optionally configure LaTeX Workshop to open compiled PDFs directly in **Zournal++** and refresh the existing tab seamlessly on every build without locking PDFs on Windows.
+
+### Deferred Zournal++ Feature Backlog
+
+- [ ] **`.xopp` file-association icon:** Decide whether `.xopp` files on Windows should display the new **Zournal++** icon or keep the classic Xournal++ icon.
+- [ ] **Dynamically sized Eraser tool:** Add live dynamic eraser sizing (e.g., pressure-adaptive or drag-resizable eraser radius).
+- [ ] **PDF content selection & copy tool:** Add a dedicated PDF text/region selection & copy tool (distinct from stroke Lasso Select) so underlying PDF formulas or figures can be copied and pasted onto inserted blank/graph pages.
+- [ ] **Full dynamic color remapping across themes:** Dynamically remap every stroke/palette color (beyond adaptive black/white ink) to harmonize cleanly with the active PDF theme.
 
 ---
 
-## 2. LaTeX Workshop PDF Reader Polish
+## 2. Zournal PDF Studio (Experimental / Deprecated for Now)
+
+> Kept isolated on the separate `feat/track3-pdf-studio-editor` branch as an experimental VS Code Custom Editor prototype. Active feature development focuses on **Zournal++** and **LaTeX Workshop PDF Reader** instead.
+
+- [ ] **Slow startup / long open time:** Optimize initial webview boot, `pdfjs-dist` worker startup, and large PDF opening latency.
+- [ ] **Titlebar theme icons visual leak / clipping:** Fix toolbar/titlebar theme swatch icons clipping or bleeding past container bounds.
+- [ ] **Default Highlighter color should be yellow:** Update the default Highlighter color to yellow (already applied as the global default across **Zournal++** and **LaTeX Workshop PDF Reader**).
+- [ ] **Hand-mode inverse SyncTeX (`Ctrl+Left Click`):** Support `Ctrl+Left Click` on PDF text in Hand mode to jump back to the corresponding `.tex` line, matching **LaTeX Workshop PDF Reader**.
+
+---
+
+## 3. LaTeX Workshop PDF Reader Polish
 
 - [ ] **Pen handwriting & partial-eraser refinements:** Further reduce rapid-writing micro-jitter in `doq-ink.js` and optionally revisit partial segment erasing and live `Alt+Drag` eraser resizing.
 - [ ] **Auto-heal verification across extension updates:** Keep the startup guard and re-install scripts resilient whenever `james-yu.latex-workshop` ships upstream viewer updates.

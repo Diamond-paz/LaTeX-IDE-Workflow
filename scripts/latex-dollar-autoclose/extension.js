@@ -1,6 +1,6 @@
 const path = require('path');
 const fs = require('fs');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 const vscode = require('vscode');
 const { startInkServer, saveInkFiles } = require('./ink-server');
 
@@ -459,6 +459,33 @@ function activate(context) {
         });
       }
     },
+    async onOpenInZournal(pdfPath, page) {
+      const exePath = await resolveZournalExecutable(context.extensionPath);
+      if (!exePath) {
+        vscode.window.showWarningMessage(
+          'Zournal++ executable was not found. Run Zournal\\windows-setup\\register-zournalpp.ps1 or set "pazLatex.zournalExecutablePath" in VS Code settings.'
+        );
+        return false;
+      }
+      const args = [];
+      if (Number.isInteger(page) && page >= 1) {
+        args.push(`--page=${page}`);
+      }
+      args.push(pdfPath);
+      try {
+        const child = spawn(exePath, args, {
+          cwd: path.dirname(exePath),
+          detached: true,
+          stdio: 'ignore',
+          windowsHide: false,
+        });
+        child.unref();
+        return true;
+      } catch (err) {
+        vscode.window.showErrorMessage(`Failed to launch Zournal++: ${err.message || err}`);
+        return false;
+      }
+    },
     async onUnsavedClose(pdfPath, strokesByPage) {
       // Silently flush any stroke made within the last 800 ms autosave window on close
       try {
@@ -486,6 +513,52 @@ function runCmdAsync(cmd, args, cwd) {
       resolve(!err);
     });
   });
+}
+
+function queryRegAppPath(exeName) {
+  if (process.platform !== 'win32') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    execFile(
+      'reg.exe',
+      ['query', `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\${exeName}`, '/ve'],
+      { windowsHide: true, timeout: 3000 },
+      (err, stdout) => {
+        if (err || !stdout) return resolve(null);
+        const m = stdout.match(/REG_(?:EXPAND_)?SZ\s+(.+)/i);
+        const p = m ? m[1].trim().replace(/^"|"$/g, '') : null;
+        resolve(p && fs.existsSync(p) ? p : null);
+      }
+    );
+  });
+}
+
+async function resolveZournalExecutable(extPath) {
+  // 1. Explicit user setting (zero hardcoded paths)
+  const cfgPath = (vscode.workspace.getConfiguration('pazLatex').get('zournalExecutablePath') || '').trim();
+  if (cfgPath && fs.existsSync(cfgPath)) return cfgPath;
+
+  // 2. HKCU Windows App Paths registered by windows-setup/register-zournalpp.ps1
+  const regExe = await queryRegAppPath('Zournal++.exe');
+  if (regExe) return regExe;
+
+  // 3. Sibling Zournal portable build relative to local repo-root.txt
+  try {
+    const repoPtr = path.join(extPath, 'repo-root.txt');
+    if (fs.existsSync(repoPtr)) {
+      const repoRoot = fs.readFileSync(repoPtr, 'utf8').trim();
+      const parentDir = path.dirname(repoRoot);
+      const candidates = [
+        path.join(parentDir, 'Zournal', 'build', 'dist', 'bin', 'Zournal++.exe'),
+        path.join(parentDir, 'Zournal', 'build', 'dist', 'bin', 'zournal.exe'),
+        path.join(parentDir, 'Zournal++', 'build', 'dist', 'bin', 'Zournal++.exe'),
+      ];
+      for (const c of candidates) {
+        if (fs.existsSync(c)) return c;
+      }
+    }
+  } catch (_) { /* ignore */ }
+
+  return null;
 }
 
 async function checkAndAutoHealLatexWorkshop(extPath) {

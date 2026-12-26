@@ -1,7 +1,7 @@
 <div align="center">
   <img src="docs/assets/zournalpp-logo.png" alt="Zournal++ & LaTeX IDE Workflow Logo" width="116" height="116" />
   <h1>LaTeX-IDE-Workflow &amp; Zournal++</h1>
-  <p><strong>A complete, bilingual (English + Hebrew RTL) mathematical LaTeX environment for VS Code &amp; Antigravity IDE paired with Zournal++ for stylus PDF annotation and dynamic themes.</strong></p>
+  <p><strong>A complete, bilingual (English + Hebrew RTL) mathematical LaTeX environment for VS Code &amp; Antigravity IDE paired with Zournal++ for stylus PDF annotation, dynamic themes, and live <code>.xopp</code> sync.</strong></p>
 
   <p>
     <img src="https://img.shields.io/badge/OS-Windows%20(macOS%2FLinux%20manual)-0078D4?style=flat-square" alt="OS: Windows" />
@@ -12,8 +12,8 @@
   </p>
 
   <p>
-    <a href="#quick-start-windows--5-minutes">Quick Start</a> •
     <a href="#visual-showcase">Visual Showcase</a> •
+    <a href="#quick-start-windows--5-minutes">Quick Start</a> •
     <a href="#choosing-the-right-pdf-tool">Comparison</a> •
     <a href="docs/WORKFLOW_TUTORIAL.md"><strong>End-to-End Walkthrough Tutorial</strong></a> •
     <a href="https://diamond-paz.github.io/LaTeX-IDE-Workflow/">Interactive Showcase</a> •
@@ -22,63 +22,125 @@
   </p>
 </div>
 
+<p align="center">
+  <img src="docs/screenshots/zournal-theme-wave-comparison.jpg" alt="Dynamic PDF Themes: Original White, Dark, Sepia, and Sky Blue" width="100%" />
+  <br />
+  <em>Write LaTeX in VS Code, preview with 7 GPU themes &amp; SyncTeX, and hand off with one click to <strong>Zournal++</strong> across 20 dynamic themes — always exporting clean white <code>_annotated.pdf</code> files.</em>
+</p>
+
 ---
 
-> **New here?** Start with the **[End-to-End Walkthrough Tutorial](docs/WORKFLOW_TUTORIAL.md)** to practice the entire workflow from compiling your first template in VS Code to annotating PDFs in **Zournal++** with clean white `_annotated.pdf` exports.
+> **New here?** Start with the **[End-to-End Walkthrough Tutorial](docs/WORKFLOW_TUTORIAL.md)** to practice the entire workflow from compiling your first template in VS Code to annotating PDFs live across **LaTeX Workshop PDF Reader** and **Zournal++** with clean white `_annotated.pdf` exports.
 >
 > **More Documentation:**
-> - **[Interactive Showcase & Template Browser (GitHub Pages)](https://diamond-paz.github.io/LaTeX-IDE-Workflow/)** — Preview all 6 IDE PDF themes live & filter all 22 templates.
+> - **[Interactive Showcase & Template Browser (GitHub Pages)](https://diamond-paz.github.io/LaTeX-IDE-Workflow/)** — Preview IDE PDF themes live & filter all 22 templates.
 > - **[Complete From-Scratch Rebuild Guide](docs/REBUILD_FROM_SCRATCH.md)** — Every binary, TeX package, font, setting, recipe, keybinding, snippet, and PDF.js patch explained step by step.
 > - **[Keybindings & Snippets Reference](docs/KEYBINDINGS_AND_SNIPPETS.md)** — Every shortcut, `when`-clause, tab trigger, and built-in math macro.
 > - **[5-Level LaTeX + Keybindings Mastery Plan](LATEX_MASTERY_PLAN.md)** — Progressive training roadmap with drills, books, and communities.
-> - **[Roadmap & Deferred Backlog](TODO.md)** — Upcoming native VS Code ↔ Zournal++ integration and optional upgrades.
+> - **[Roadmap & Deferred Backlog](TODO.md)** — Deferred Zournal++ items, experimental Zournal PDF Studio backlog, and optional upgrades.
 
 ---
 
 ## Visual Showcase
 
-### 1. Dynamic Theme Switcher & Side-by-Side Comparison (Original White · Sepia · Dracula)
+### 1. VS Code Side-by-Side LaTeX Editing & Adaptive PDF Reader (`Ctrl+Alt+T`)
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/vscode-adaptive-light.png" alt="VS Code Light Mode with Nord Light PDF Reader" width="100%" />
+      <br /><strong>Light Mode</strong> (IDE + Nord Light PDF auto-sync)
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/vscode-adaptive-dark.png" alt="VS Code Dark Mode with Nord Dark PDF Reader" width="100%" />
+      <br /><strong>Dark Mode</strong> (IDE + Nord Dark PDF auto-sync)
+    </td>
+  </tr>
+</table>
 
 <p align="center">
-  <img src="docs/assets/theme-switcher-comparison.svg" alt="Dynamic Theme Switcher and Light vs Sepia vs Dracula Comparison" width="100%" />
+  <img src="docs/screenshots/vscode-pdf-reader-topbar.png" alt="LaTeX Workshop PDF Reader Top Bar with Theme Switcher, Pen Markup, and Open in Zournal++ Button" width="92%" />
+  <br />
+  <em>Enhanced LaTeX Workshop PDF Reader toolbar: page counter, 7 GPU-baked themes (incl. Sky Blue), always-visible stylus ink reticles, and one-click <strong>Open in Zournal++</strong> handoff.</em>
 </p>
 
-### 2. Shared PDF Annotation Workflow (`.xopp` + Clean White `_annotated.pdf`)
+### 2. Companion Zournal++ Workspace, 20 Themes & Adaptive Ink
+
+<p align="center">
+  <img src="docs/screenshots/zournal-floating-toolbox.png" alt="Zournal++ Floating Toolbox, Dark Titlebar, Multi-File Tabs, and Sepia PDF Markup" width="100%" />
+</p>
+
+<details>
+<summary><strong>Explore More Screenshots: 4-Theme Comparison, Drag-and-Drop Theme Menu &amp; Adaptive Ink — Click to Expand</strong></summary>
+
+<br />
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/zournal-theme-white.png" alt="Original White PDF Theme" width="100%" />
+      <br /><strong>Original White</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/zournal-theme-sepia.png" alt="Sepia PDF Theme" width="100%" />
+      <br /><strong>Sepia</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/zournal-theme-nord-light.png" alt="Nord Light PDF Theme" width="100%" />
+      <br /><strong>Nord Light</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/zournal-theme-dark.png" alt="Dark Mode PDF Theme" width="100%" />
+      <br /><strong>Dark Mode (Adaptive Text &amp; Diagrams)</strong>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="34%" align="center">
+      <img src="docs/screenshots/zournal-theme-menu.png" alt="Zournal++ Theme Menu with Drag-and-Drop Quick Slots" width="100%" />
+      <br /><em>Drag any of the 20 themes onto Quick Slots 1–5; menu stays open for rapid comparison.</em>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/screenshots/zournal-dynamic-ink-light.png" alt="Adaptive Black Ink on Light Canvas" width="100%" />
+      <br /><em>Adaptive Black ink + palette strokes on light paper.</em>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/screenshots/zournal-dynamic-ink-dark.png" alt="Adaptive White Ink on OLED Dark Canvas" width="100%" />
+      <br /><em>Same strokes automatically adapt on dark themes while exports remain clean white.</em>
+    </td>
+  </tr>
+</table>
+
+</details>
+
+### 3. Shared Live `.xopp` + Clean White `_annotated.pdf` Workflow
 
 <p align="center">
   <img src="docs/assets/shared-pdf-workflow.svg" alt="Shared PDF Annotation Workflow between VS Code LaTeX and Zournal++" width="100%" />
 </p>
 
-<details>
-<summary><strong>Live Desktop Screenshots & GIFs (Capture Slots — Click to Expand)</strong></summary>
-
-Drop live desktop captures into [`docs/screenshots/`](docs/screenshots/README.md) (see [docs/screenshots/README.md](docs/screenshots/README.md) for privacy-safe capture sizes and instructions using the bundled starter exercise):
-
-- `docs/screenshots/zournal-floating-toolbox.png` — **Zournal++** floating toolbox, pure-black Windows title bars, `#fee7c4` graph canvas & dynamic themes
-- `docs/screenshots/zournal-themes-side-by-side.png` — Theme switcher drag-and-drop popover & live Light / Sepia / Dark side-by-side comparison
-- `docs/screenshots/shared-pdf-export-white.png` — Shared `.xopp` + `_annotated.pdf` workflow showing dark-mode screen rendering vs. clean white PDF export
-- `docs/screenshots/vscode-pdf-reader-ink.png` — Enhanced **LaTeX Workshop PDF Reader** in VS Code with adaptive black ink, GPU themes, and page counter
-
-</details>
-
 ---
 
 ## Choosing the Right PDF Tool
 
-This workflow pairs **LaTeX-IDE-Workflow** (in VS Code / Antigravity IDE) with its companion portable desktop app **Zournal++** (fork of Xournal++ `v1.3.8`). All three tools share the same `_annotated.pdf` suffix so exports stay clean and predictable:
+This workflow pairs **LaTeX-IDE-Workflow** (in VS Code / Antigravity IDE) with its companion portable desktop app **Zournal++** (fork of Xournal++ `v1.3.8`). Both active tools share the **exact same `<doc>.xopp` + clean white `<doc>_annotated.pdf`** pair and connect via the one-click **Open in Zournal++** toolbar button:
 
-> **Recommendation:** Use **Zournal++** as your **primary, recommended tool** for daily stylus note-taking, heavy PDF annotation, and active ongoing development. Use the enhanced **LaTeX Workshop PDF Reader** right inside VS Code for instant compile previews, SyncTeX jumps, and quick inline markup. **Zournal PDF Studio** is **experimental and not yet stable**.
+> **Recommendation:** Use **Zournal++** as your **primary, recommended tool** for daily stylus note-taking, heavy PDF annotation, and active ongoing development. Use the enhanced **LaTeX Workshop PDF Reader** right inside VS Code for instant compile previews, bidirectional SyncTeX, quick inline markup, and one-click handoff to Zournal++. **Zournal PDF Studio** is **experimental / deprecated for now**.
 
-| Capability | **Zournal++** *(Companion Desktop App — Primary)* | **LaTeX Workshop PDF Reader** *(This Repo — Stable)* | **Zournal PDF Studio** *(This Repo — Experimental)* |
+| Capability | **Zournal++** *(Companion Desktop App — Primary)* | **LaTeX Workshop PDF Reader** *(This Repo — Stable)* | **Zournal PDF Studio** *(Separate Branch — Experimental)* |
 | :--- | :--- | :--- | :--- |
-| **Status** | **Primary & Recommended** (active development focus) | **Stable** (built into the VS Code LaTeX loop) | **Experimental — Not Yet Stable** (low priority) |
-| **Best For** | Full stylus note-taking, multi-PDF tabs, scratchpad math, deep annotation | Side-by-side live LaTeX editing, bidirectional SyncTeX, fast quick markup | Prototyping Zournal++ features inside a VS Code webview |
+| **Status** | **Primary & Recommended** (active development focus) | **Stable** (built into the VS Code LaTeX loop) | **Experimental / Deprecated for Now** (isolated on `feat/track3-pdf-studio-editor`) |
+| **Best For** | Full stylus note-taking, multi-PDF tabs, scratchpad math, deep annotation | Side-by-side live LaTeX editing, bidirectional SyncTeX, fast quick markup + **Open in Zournal++** | Webview prototype of Zournal++ inside VS Code |
 | **Engine** | Native C++20 / GTK3 / Cairo / Poppler / QPDF | Patched PDF.js viewer + pooled GPU `<canvas>` ink | Standalone VS Code Custom Editor (`pdfjs-dist` + `pdf-lib`) |
-| **Themes** | **19 dynamic themes** + 6 drag-and-drop quick slots + dynamic `.gpl` palettes | **6 GPU-baked themes** auto-synced with IDE Light/Dark (`Ctrl+Alt+T`) | 19 themes + drag-and-drop quick slots |
-| **Stylus & Cursors** | Native WinInk pressure ink, Button 1 hold-to-erase, Button 2 drag-zoom | Always-visible RAF-coalesced reticle cursors (Pen/Highlighter/Eraser), adaptive black pen, Stylus Button 1 & 2 | Mass-spring canvas ink, reticle cursors, Stylus Button 1 & 2 |
-| **Navigation & Chrome** | Okular kinetic drag, Hold `Space`, Middle-Drag & `Z` zoom, PDF Grid (`G`), dark Win32 title bars, OS Full View (`Ctrl+Shift+F`), multi-file tabs | Okular 105% drag, zero-delay Hold `Space`, 64-page RAM cache, page counter, `F11` Full-Screen Compact Mode | Okular kinetic drag, Hold `Space`, GPU zoom, PDF Grid (`G`), `Ctrl+Shift+F` Full View |
-| **Saved Files** | `<doc>.xopp` + clean white `<doc>_annotated.pdf` (1st-stroke auto-save) | `<doc>.ink.json` + clean white `<doc>_annotated.pdf` (800 ms auto-save) | `<doc>.xopp` + clean white `<doc>_annotated.pdf` (1st-stroke auto-save) |
-| **SyncTeX** | Planned via native VS Code ↔ Zournal++ integration | Native bidirectional SyncTeX (`Alt+Enter` / `Ctrl+Click`) | Not built-in |
+| **Themes** | **20 dynamic themes** (incl. **Sky Blue**) + 6 drag-and-drop quick slots + dynamic `.gpl` palettes | **7 GPU-baked themes** (incl. **Sky Blue**) auto-synced with IDE Light/Dark (`Ctrl+Alt+T`) | 19 themes + drag-and-drop quick slots |
+| **Stylus & Cursors** | Native WinInk pressure ink, Button 1 tap/hold Eraser, Button 2 Lasso Selection, `Space`+Button Zoom, screen-wide Eyedropper | Zero-ghosting single-layer GPU reticle cursors, smooth stylus Hand drag, independent Pen/Eraser/Highlighter sizes, yellow Highlighter, matching Button 1 & 2 | Mass-spring canvas ink + reticle cursors |
+| **Navigation & Chrome** | Okular kinetic drag + 50% horizontal overscroll, Hold `Space` / Tap `Space` & `Backspace`, Hold `Z` Eyeglass, PDF Grid (`G`), dark Win32 title bars, OS Full View (`Ctrl+Shift+F`), Okular multi-tab close prompt | Okular 105% drag, Hold `Space`, Hold `Z` Eyeglass, Middle-Drag zoom, 64-page RAM cache, page counter, `F11` Full-Screen Compact Mode | Okular kinetic drag, Hold `Space`, GPU zoom, PDF Grid (`G`), `Ctrl+Shift+F` Full View |
+| **Saved Files & Live Sync** | `<doc>.xopp` + clean white `<doc>_annotated.pdf` (immediate `.xopp`, debounced QPDF, `F5` / focus-in sync) | `<doc>.xopp` + clean white `<doc>_annotated.pdf` (live `.xopp` watcher → zero-flicker canvas overlay push) | `<doc>.xopp` + `<doc>_annotated.pdf` |
+| **SyncTeX** | One-click handoff from VS Code via **Open in Zournal++** | Native bidirectional SyncTeX (`Alt+Enter` / `Ctrl+Click`) | Not built-in |
 
 ---
 
@@ -86,9 +148,9 @@ This workflow pairs **LaTeX-IDE-Workflow** (in VS Code / Antigravity IDE) with i
 
 - **One-Key Bilingual Template Launcher (`Ctrl+Alt+N`):** Open an unsaved `.tex` tab from anywhere with a searchable **22-template picker** (English `pdfLaTeX`/`XeLaTeX` + Hebrew RTL `XeLaTeX` + `polyglossia`). Hit `Ctrl+S` to save and auto-compile via per-file `%!LW recipe=...` magic comments.
 - **Smart Math Helper (`paz-local.latex-dollar-autoclose`) + Live `$$...$$` Preview:** Automatic `$` → `$|$` and `$$` → `$$|$$` delimiters, symmetric `Backspace`, **36 context-aware Greek shortcuts** (`lam` → `$\lambda$` in prose vs. `\lambda` in math), **19 math / differential-geometry / blackboard-bold wrappers** (`pard`, `lid`, `nab`, `dcov`, `norm`, `RR`, …), `F11` Full-Screen + Compact Mode sync, and live `$$...$$` Math Preview.
-- **Enhanced LaTeX Workshop PDF Reader:** One-shot GPU-baked 6-theme switcher (`0.00 ms` per-frame filter overhead) that auto-syncs with IDE Light/Dark (`Ctrl+Alt+T`), 64-page RAM cache, 2× HiDPI rendering, Okular-tuned kinetic drag, zero-delay `Space` hold-to-pan, always-visible Pen/Highlighter/Eraser reticle cursors, default **adaptive black** ink, Huion/Wacom stylus button support, and automatic clean white `<doc>_annotated.pdf` export.
+- **Enhanced LaTeX Workshop PDF Reader + Live `.xopp` Sync:** One-shot GPU-baked **7-theme** switcher (including **Sky Blue**) auto-synced with IDE Light/Dark (`Ctrl+Alt+T`), 64-page RAM cache, 2× HiDPI rendering, Okular-tuned kinetic drag (mouse & smooth stylus Hand drag with visible reticle), zero-delay `Space` hold-to-pan, Hold `Z` Eyeglass Zoom, single-layer zero-ghosting Pen/Highlighter/Eraser reticles, independent persisted brush sizes, **adaptive black** default Pen, **yellow** default Highlighter, unified Stylus Button 1 (Eraser) & Button 2 (Selection), **Open in Zournal++** button, and live bidirectional `<doc>.xopp` + clean white `<doc>_annotated.pdf` sync.
 - **Conflict-Free "LaTeX Mode" Shortcuts:** Every LaTeX keybinding is gated by `editorTextFocus && editorLangId == latex`, keeping Python, C++, Markdown, and global shortcuts untouched.
-- **Companion Portable Zournal++ Workflow:** Pair VS Code with **Zournal++** for multi-file tabs, 19 dynamic themes, PDF graph grid overlay (`G`), pure-black Windows title bars, embedded LaTeX dialogs (`675 × 415`), and shared `.xopp` + `_annotated.pdf` files.
+- **Companion Portable Zournal++ Workflow:** Pair VS Code with **Zournal++** for multi-file tabs, 20 dynamic themes, `#F8EAD3` warm graph canvas, screen-wide multi-monitor eyedropper, PDF graph grid overlay (`G`), pure-black Windows title bars, embedded LaTeX dialogs (`675 × 415`), and shared `.xopp` + `_annotated.pdf` files.
 
 ---
 
@@ -126,12 +188,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1
 ### 3. Automatic Author Personalization (Privacy-Safe)
 Templates ship with generic placeholders (`Your Name` / `השם שלך`). On first run, `install-all.ps1` prompts once and saves your details locally to gitignored `config/user.local.json` (see [`config/user.example.json`](config/user.example.json)). Re-run `python scripts\sync-snippets.py` anytime you update it, then run **`Developer: Reload Window`** and press **`Ctrl+Alt+N`**!
 
-### 4. Launch Companion Zournal++ (Recommended for Stylus Note-Taking)
+### 4. Launch & Connect Companion Zournal++ (Recommended for Stylus Note-Taking)
 From your cloned **Zournal++** folder (isolated portable build — never touches stock Xournal++):
 ```powershell
+# Launch directly:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\launch-zournal.ps1
+
+# Optional one-time HKCU registration (lets VS Code's "Open in Zournal++" button auto-discover Zournal++.exe):
+powershell -NoProfile -ExecutionPolicy Bypass -File .\windows-setup\register-zournalpp.ps1
 ```
-*(Optional: the experimental **Zournal PDF Studio** prototype lives separately on the `feat/track3-pdf-studio-editor` branch under `scripts/paz-pdf-studio/` and is not bundled into this stable branch.)*
+*(You can also point VS Code explicitly to any portable path via setting `pazLatex.zournalExecutablePath`. The experimental **Zournal PDF Studio** prototype remains isolated on `feat/track3-pdf-studio-editor` and is not bundled into this stable branch.)*
 
 ---
 
@@ -147,18 +213,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\launch-zournal.ps1
 | **`Alt+Enter`** / **`Ctrl+Click`** | `.tex` / PDF | Forward & Inverse SyncTeX |
 | **`Ctrl+Alt+C`** | `.tex` only | Clean aux clutter (`.aux`, `.log`, `.fls`, …) |
 | **`Ctrl+E`** / **`Ctrl+Shift+M`** / **`Ctrl+Alt+A`** | `.tex` only | Wrap in `\begin{...}`, inline `$ ... $`, or `\left\| ... \right\|` |
-| **`P`** / **`L`** / **`E`** / **`H`** / **`T`** | PDF Reader | Pen (adaptive black) / Highlighter / Eraser / Hand / Cycle 6 GPU Themes |
-| **Hold `Space`** / **Middle-Drag** | PDF Reader | Zero-delay Hand pan / Smooth continuous zoom |
-| **Stylus Btn 1 (Hold)** / **Btn 2 (Hold+Drag)** | PDF Reader | Temporary Eraser / Continuous zoom |
+| **`P`** / **`L`** / **`E`** / **`H`** / **`T`** | PDF Reader | Pen (adaptive black) / Highlighter (yellow) / Eraser / Hand / Cycle 7 GPU Themes |
+| **Hold `Space`** / **Hold `Z`** / **Middle-Drag** | PDF Reader | Zero-delay Hand pan / Hold-to-zoom Eyeglass / Smooth continuous zoom |
+| **`F5`** | PDF Reader | Force reload `.xopp` annotations (also live-syncs automatically via file watcher) |
+| **Stylus Btn 1** / **Btn 2** / **`Space` + Btn** | PDF Reader | Tap or hold **Eraser** / Tap or hold **Text Select** / Continuous drag-to-zoom |
 
 ### Companion Zournal++ (Primary Annotator)
 | Shortcut | Action |
 | :--- | :--- |
-| **`P`** / **`L`** / **`E`** / **`H`** / **`S`** | Pen / Highlighter *(focus left sidebar)* · Eraser *(tap toggle / hold temp)* · Hand · Lasso |
-| **Hold `Space`** / **Middle-Drag** / **`Z`** | Temporary kinetic Hand pan / Continuous drag-zoom / Eyeglass zoom toggle |
-| **`T`** / **`G`** / **`W`** | Cycle 6 quick themes (drag-and-drop customizable) / Toggle 5 mm PDF grid / Fit Width ↔ Page |
-| **`Ctrl+Shift+F`** / **`Ctrl+Shift+X`** | Complete OS Full View (hides all bars & tabs) / Insert LaTeX dialog (`675 × 415`) |
-| **`Ctrl+T`** / **`Ctrl+W`** / **`Ctrl+Shift+T`** / **`Ctrl+Tab`** | New blank tab / Close tab / Reopen closed tab / Next tab |
+| **`P`** / **`L`** / **`E`** / **`H`** / **`S`** | Pen (exits Draw Shape → freehand) / Highlighter (yellow) · Eraser (tap/hold) · Hand · Lasso |
+| **Hold `Space`** / **Tap `Space`** / **`Backspace`** | Temporary kinetic Hand pan / Scroll forward slightly / Scroll backward slightly |
+| **Hold `Z`** / **Middle-Drag** / **`Space` + Stylus Btn** | Temporary Eyeglass Zoom / Continuous drag-to-zoom |
+| **`T`** / **`G`** / **`W`** / **`F5`** | Cycle 6 quick themes / Toggle 5 mm PDF grid / Fit Width ↔ Page / Reload external `.xopp` |
+| **`Ctrl+Shift+F`** / **`Ctrl+Shift+X`** | Complete OS Full View (preserves pages sidebar state) / Insert LaTeX dialog (`675 × 415`) |
+| **`Ctrl+T`** / **`Ctrl+W`** / **`Ctrl+Shift+T`** / **`Ctrl+Tab`** | New `#F8EAD3` graph tab / Close tab / Reopen closed tab / Next tab |
 
 Full reference: **[docs/KEYBINDINGS_AND_SNIPPETS.md](docs/KEYBINDINGS_AND_SNIPPETS.md)**.
 
@@ -167,7 +235,7 @@ Full reference: **[docs/KEYBINDINGS_AND_SNIPPETS.md](docs/KEYBINDINGS_AND_SNIPPE
 ## Template Catalog (`Ctrl+Alt+N` — 22 Bilingual Templates + Previews)
 
 <details>
-<summary><strong>Browse All 22 Templates (Homework, Lecture Notes, Exams, Summaries & 3-Column Formula Sheets)</strong></summary>
+<summary><strong>Browse All 22 Templates (Homework, Lecture Notes, Exams, Summaries &amp; 3-Column Formula Sheets)</strong></summary>
 
 Every template has both `.tex` source and a pre-compiled `.pdf` preview in [`templates/`](templates/):
 
@@ -211,11 +279,11 @@ Every template has both `.tex` source and a pre-compiled `.pdf` preview in [`tem
 
 ## Roadmap
 
-1. **Primary Focus — Zournal++:** Ongoing stability, stylus & drag-zoom polish, and deferred UI enhancements directly in the native **Zournal++** desktop fork.
-2. **Native VS Code ↔ Zournal++ Integration:** Configure VS Code / LaTeX Workshop to open compiled PDFs directly inside **Zournal++** and automatically refresh/reload the open PDF inside Zournal++ every time LaTeX finishes compiling — reusing the existing tab and preserving active `.xopp` annotations seamlessly.
-3. **Zournal PDF Studio (Experimental / Low Priority):** Kept isolated on its own branch as a webview exploration; active engineering focus remains on **Zournal++** and native VS Code ↔ Zournal++ integration.
+1. **Primary Focus — Zournal++:** Ongoing stability, stylus polish, dynamic eraser sizing, PDF text/region copy, and full dynamic theme color remapping directly inside the native **Zournal++** desktop fork.
+2. **Native VS Code ↔ Zournal++ Auto-Compile Integration:** Build on the live `.xopp` sync + one-click **Open in Zournal++** button so LaTeX Workshop can optionally open and auto-reload compiled PDFs straight inside **Zournal++** on every compile while preserving annotations.
+3. **Zournal PDF Studio (Experimental / Deprecated for Now):** Kept isolated on `feat/track3-pdf-studio-editor`; active engineering focus remains on **Zournal++** and **LaTeX Workshop PDF Reader**.
 
-See [TODO.md](TODO.md) for the full optional backlog.
+See [TODO.md](TODO.md) for the full backlog.
 
 ---
 
@@ -223,10 +291,10 @@ See [TODO.md](TODO.md) for the full optional backlog.
 
 ```text
 ├── config/                     # Portable JSON settings, keybindings, extensions & TeX package manifest
-├── docs/                       # Walkthrough tutorial, rebuild guide, keybindings ref, assets & GitHub Pages
+├── docs/                       # Walkthrough tutorial, rebuild guide, keybindings ref, screenshots & GitHub Pages
 ├── fonts/                      # Bundled Middle-Earth fonts (Aniron, Elvish Ring NFI, Angerthas, Cirth)
 ├── practice/                   # Hands-on starter exercise (practice/jacobian_exercise/jacobian_exercise.tex)
-├── scripts/                    # Installer, fonts, snippet sync, PDF Reader themes/ink, Smart Math Helper
+├── scripts/                    # Installer, fonts, snippet sync, PDF Reader themes/ink, xopp-codec & Smart Math Helper
 ├── templates/                  # All 22 bilingual .tex templates + 22 pre-compiled preview .pdf files
 ├── LATEX_MASTERY_PLAN.md       # 5-Level LaTeX + keybindings mastery roadmap
 ├── TODO.md                     # Roadmap & deferred workflow upgrades
@@ -244,7 +312,7 @@ This ecosystem is made possible by outstanding open-source software, themes, and
 | :--- | :--- | :--- |
 | **[LaTeX Workshop](https://github.com/James-Yu/LaTeX-Workshop)** | VS Code LaTeX build recipes, SyncTeX, and base PDF.js preview viewer | MIT |
 | **[Xournal++](https://github.com/xournalpp/xournalpp)** (`v1.3.8`) | Upstream C++/GTK3 note-taking base for the companion **Zournal++** fork (descended from [Xournal](https://sourceforge.net/projects/xournal/)) | GPL-2.0-or-later |
-| **[KDE Okular](https://invent.kde.org/graphics/okular)** ([okular.kde.org](https://okular.kde.org/)) | Open-source interaction reference for smooth kinetic panning and continuous drag-to-zoom | GPL-2.0-or-later |
+| **[KDE Okular](https://invent.kde.org/graphics/okular)** ([okular.kde.org](https://okular.kde.org/)) | Open-source interaction reference for smooth kinetic panning, continuous drag-to-zoom, and multi-tab close prompts | GPL-2.0-or-later |
 | **[doq](https://github.com/shivaprsd/doq)** & **[doqment](https://github.com/shivaprsd/doqment)** *(Shiva Prasad)* | Reader-mode PDF color-remapping architecture that inspired `scripts/pdf-themes/doq-themes.js` | MIT |
 
 ### Themes & Color Palettes
@@ -260,6 +328,7 @@ This ecosystem is made possible by outstanding open-source software, themes, and
 | **Solarized** *(Light & Dark)* | [altercation/solarized](https://github.com/altercation/solarized) | MIT |
 | **Everforest** *(Dark)* | [sainnhe/everforest](https://github.com/sainnhe/everforest) | MIT |
 | **Rosé Pine** | [rose-pine/rose-pine-theme](https://github.com/rose-pine/rose-pine-theme) | MIT |
+| **Sky Blue, Obsidian Dark & Warm Graph Cream** | Custom palettes tuned for this project | MIT / GPL-2.0-or-later |
 
 ### Libraries, TeX Ecosystem & Native Build Toolchain
 | Library / Tool | Role | License |
@@ -268,7 +337,7 @@ This ecosystem is made possible by outstanding open-source software, themes, and
 | **[pdf-lib](https://pdf-lib.js.org/)** ([Hopding/pdf-lib](https://github.com/Hopding/pdf-lib)) | Vector stroke embedding for clean white `<doc>_annotated.pdf` exports in Node.js | MIT |
 | **[MiKTeX](https://github.com/MiKTeX/miktex)**, **[Strawberry Perl](https://github.com/StrawberryPerl/Perl-Dist-Strawberry)**, **[latexmk](https://ctan.org/pkg/latexmk)** *(John Collins)* | Local `pdfLaTeX` / `XeLaTeX` engines and multi-pass compilation toolchain | MiKTeX / GPL / Artistic |
 | **[GTK 3](https://www.gtk.org/)**, **[GLib](https://gitlab.gnome.org/GNOME/glib)**, **[Cairo](https://www.cairographics.org/)**, **[Poppler](https://poppler.freedesktop.org/)**, **[QPDF](https://github.com/qpdf/qpdf)**, **[GtkSourceView 4](https://gitlab.gnome.org/GNOME/gtksourceview)**, **[Fontconfig](https://gitlab.freedesktop.org/fontconfig/fontconfig)** | Native desktop UI, 2D vector ink, RAM-backed PDF rendering, QPDF export, and portable font discovery in **Zournal++** | LGPL-2.1 / MPL-1.1 / GPL-2.0+ / Apache-2.0 / MIT |
-| **[CMake](https://gitlab.kitware.com/cmake/cmake)**, **[Ninja](https://github.com/ninja-build/ninja)**, **[MSYS2 UCRT64](https://github.com/msys2)**, **[Win32 DWM API (`dwmapi`)](https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/nf-dwmapi-dwmsetwindowattribute)** | Portable Windows build toolchain and pure-black Win32 title bar attributes (`DwmSetWindowAttribute`) in **Zournal++** | BSD-3 / Apache-2.0 / Win32 SDK |
+| **[CMake](https://gitlab.kitware.com/cmake/cmake)**, **[Ninja](https://github.com/ninja-build/ninja)**, **[MSYS2 UCRT64](https://github.com/msys2)**, **[Win32 DWM API (`dwmapi`)](https://learn.microsoft.com/en-us/windows/win32/api/dwmapi/nf-dwmapi-dwmsetwindowattribute)** | Portable Windows build toolchain, pure-black Win32 title bars (`DwmSetWindowAttribute`), and multi-monitor eyedropper in **Zournal++** | BSD-3 / Apache-2.0 / Win32 SDK |
 
 ---
 

@@ -119,6 +119,9 @@ foreach ($r in $roots) {
         if (Test-Path (Join-Path $srcDir 'ink-server.js')) {
             Copy-Item -LiteralPath (Join-Path $srcDir 'ink-server.js') -Destination (Join-Path $destExt 'ink-server.js') -Force
         }
+        if (Test-Path (Join-Path $srcDir 'xopp-codec.js')) {
+            Copy-Item -LiteralPath (Join-Path $srcDir 'xopp-codec.js') -Destination (Join-Path $destExt 'xopp-codec.js') -Force
+        }
         # Save local repo root pointer so extension.js can auto-heal after LaTeX Workshop updates
         [System.IO.File]::WriteAllText((Join-Path $destExt 'repo-root.txt'), $repoRoot, (New-Object System.Text.UTF8Encoding $false))
         $nmSrc = Join-Path $srcDir 'node_modules'
