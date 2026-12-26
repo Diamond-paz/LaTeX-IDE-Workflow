@@ -127,7 +127,9 @@ function inflateXoppBuffer(rawBuf) {
  */
 function parseLayerSegments(innerXml) {
   const segments = [];
-  const layerRe = /<layer\b([^>]*)(?:\/>|>([\s\S]*?)<\/layer>)/g;
+  // Attributes are matched lazily and quote-aware, so the "/" of an empty <layer/>
+  // is not taken for an attribute (which would swallow the following layer).
+  const layerRe = /<layer\b((?:[^>"]|"[^"]*")*?)(?:\/>|>([\s\S]*?)<\/layer>)/g;
   let lastIdx = 0;
   let m;
 
@@ -137,7 +139,7 @@ function parseLayerSegments(innerXml) {
     }
     const attrs = parseAttributes(m[1]);
     const name = attrs.name || '';
-    const isSelfClosing = m[0].endsWith('/>');
+    const isSelfClosing = m[2] === undefined;
     segments.push({
       kind: 'layer',
       name,
