@@ -469,65 +469,75 @@ function readerLayerXml(nodes) {
   return `<layer name="${PDF_READER_LAYER_NAME}">\n${nodes.join('\n')}\n</layer>`;
 }
 
-function buildPdfReaderLayerXml(strokes, pageW, pageH) {
-  return readerLayerXml((strokes || []).map((s) => serializeStrokeXml(s, pageW, pageH)).filter(Boolean));
-}
-
 /**
- * Merge the viewer's strokes into the elements of the reader layer and return
- * the new XML nodes. Zournal++ elements always stay. A reader stroke stays,
- * verbatim, while the viewer still has it. Strokes that are new to the file go
- * on top, or back into their old place when an erase was undone.
+ * Merge the viewer's strokes into the elements of the reader layer.
+ *
+ * - Zournal++ elements always stay.
+ * - A reader stroke in the file stays, verbatim, while the viewer still has it.
+ * - A reader stroke the viewer does not have was erased there, unless its id is
+ *   missing from knownIds: then the viewer never received it, and it stays.
+ *   Without knownIds the viewer's list is taken as complete.
+ * - Strokes that are new to the file go on top, or back into their old place
+ *   when an erase was undone.
+ *
+ * Returns { nodes, viewerIds }: the new XML nodes, and the ids the viewer's
+ * strokes have in the file.
  */
-function mergeReaderLayer(elements, viewerStrokes, pageNo, pageW, pageH) {
-  const isMine = elements.map(isReaderStroke);
-  const onDisk = new Map(); // fingerprint -> element indexes not matched yet
-  elements.forEach((el, i) => {
-    if (!isMine[i]) return;
-    const key = strokeFingerprint(el);
-    if (onDisk.has(key)) onDisk.get(key).push(i);
-    else onDisk.set(key, [i]);
+function mergeReaderLayer(elements, viewerStrokes, pageNo, pageW, pageH, knownIds = null) {
+  const idPrefix = `xopp_pdf-reader_${pageNo}_`;
+  const diskIds = elements.map((el) => (isReaderStroke(el) ? idPrefix + strokeFingerprint(el) : null));
+  const firstIndex = new Map();
+  diskIds.forEach((id, i) => {
+    if (id && !firstIndex.has(id)) firstIndex.set(id, i);
   });
 
-  const idPrefix = `xopp_pdf-reader_${pageNo}_`;
-  const out = [];
+  const viewer = new Map(); // id in the file -> { index in elements or undefined, xml }
+  for (const s of viewerStrokes) {
+    let id = String(s.id || '');
+    let xml = null;
+    if (!id.startsWith(idPrefix)) {
+      xml = serializeStrokeXml(s, pageW, pageH);
+      id = idPrefix + strokeFingerprint(parseLayerElements(xml)[0]);
+    }
+    if (viewer.has(id)) continue;
+    const index = firstIndex.get(id);
+    if (index === undefined && !xml) xml = serializeStrokeXml(s, pageW, pageH);
+    viewer.set(id, { index, xml });
+  }
+
+  const staysByItself = (i) => {
+    const id = diskIds[i];
+    if (id === null) return true;
+    return knownIds !== null && !knownIds.has(id) && !viewer.has(id) && firstIndex.get(id) === i;
+  };
+  const nodes = [];
   let added = [];
   let next = 0;
-  const copyZournalUpTo = (end) => {
-    for (; next < end; next++) if (!isMine[next]) out.push(elements[next].rawXml);
+  const copyOthersUpTo = (end) => {
+    for (; next < end; next++) if (staysByItself(next)) nodes.push(elements[next].rawXml);
   };
-
-  for (const s of viewerStrokes) {
-    let xml = null;
-    let key = String(s.id || '');
-    if (key.startsWith(idPrefix)) {
-      key = key.slice(idPrefix.length);
-    } else {
-      xml = serializeStrokeXml(s, pageW, pageH);
-      key = strokeFingerprint(parseLayerElements(xml)[0]);
+  for (const { index, xml } of viewer.values()) {
+    if (index === undefined) {
+      added.push(xml);
+      continue;
     }
-    const queue = onDisk.get(key);
-    if (queue && queue.length > 0) {
-      const idx = queue.shift();
-      copyZournalUpTo(idx);
-      out.push(...added, elements[idx].rawXml);
-      added = [];
-    } else {
-      added.push(xml || serializeStrokeXml(s, pageW, pageH));
-    }
+    copyOthersUpTo(index);
+    nodes.push(...added, elements[index].rawXml);
+    added = [];
   }
-  copyZournalUpTo(elements.length);
-  out.push(...added);
-  return out;
+  copyOthersUpTo(elements.length);
+  nodes.push(...added);
+  return { nodes, viewerIds: [...viewer.keys()] };
 }
 
 /**
  * Losslessly merge PDF Reader strokes (grouped strictly by 1-based PDF pageno)
  * into an existing .xopp Buffer (or create a fresh valid .xopp if null).
+ * knownIds: reader stroke ids the viewer has received or saved, see mergeReaderLayer.
  *
- * Returns { buffer: Buffer, revHash: string, hasAnyContent: boolean }
+ * Returns { buffer: Buffer, revHash: string, hasAnyContent: boolean, viewerIds: string[] }
  */
-function mergePdfReaderStrokesIntoXopp(existingBufOrNull, pdfPath, pdfPageDims, pdfReaderStrokesByPage) {
+function mergePdfReaderStrokesIntoXopp(existingBufOrNull, pdfPath, pdfPageDims, pdfReaderStrokesByPage, knownIds = null) {
   const bgFilename = path.basename(pdfPath);
   const cleanPdfReader = Object.create(null);
   for (const [k, list] of Object.entries(pdfReaderStrokesByPage || {})) {
@@ -538,6 +548,13 @@ function mergePdfReaderStrokesIntoXopp(existingBufOrNull, pdfPath, pdfPageDims, 
       cleanPdfReader[pNo] = filtered;
     }
   }
+
+  const viewerIds = [];
+  const mergePage = (elements, pNo, pw, ph) => {
+    const merged = mergeReaderLayer(elements, cleanPdfReader[pNo] || [], pNo, pw, ph, knownIds);
+    for (const id of merged.viewerIds) viewerIds.push(id);
+    return merged.nodes;
+  };
 
   // Case A: Merge losslessly into existing .xopp
   if (existingBufOrNull && existingBufOrNull.length > 0) {
@@ -566,7 +583,7 @@ function mergePdfReaderStrokesIntoXopp(existingBufOrNull, pdfPath, pdfPageDims, 
       }
       const readerLayers = page.segments.filter((s) => s.kind === 'layer' && s.isPdfReaderLayer);
       const oldNodes = readerLayers.flatMap((s) => s.elements);
-      const newNodes = mergeReaderLayer(oldNodes, cleanPdfReader[pNo] || [], pNo, page.width, page.height);
+      const newNodes = mergePage(oldNodes, pNo, page.width, page.height);
       const newLayerXml = readerLayerXml(newNodes);
 
       if (newNodes.length > 0 || page.segments.some((s) => s.hasZournalContent)) {
@@ -623,7 +640,7 @@ function mergePdfReaderStrokesIntoXopp(existingBufOrNull, pdfPath, pdfPageDims, 
           ? `<background type="pdf" domain="absolute" filename="${escapeXml(bgFilename)}" pageno="${pNo}"/>`
           : `<background type="pdf" pageno="${pNo}"/>`;
         bgDeclared = true;
-        extraXml += `<page width="${pw.toFixed(2)}" height="${ph.toFixed(2)}">\n${bgTag}\n<layer></layer>\n${buildPdfReaderLayerXml(cleanPdfReader[pNo], pw, ph)}\n</page>\n`;
+        extraXml += `<page width="${pw.toFixed(2)}" height="${ph.toFixed(2)}">\n${bgTag}\n<layer></layer>\n${readerLayerXml(mergePage([], pNo, pw, ph))}\n</page>\n`;
       }
       const closeIdx = doc.epilogue.lastIndexOf('</xournal>');
       if (closeIdx !== -1) {
@@ -636,7 +653,7 @@ function mergePdfReaderStrokesIntoXopp(existingBufOrNull, pdfPath, pdfPageDims, 
     }
 
     const buf = zlib.gzipSync(Buffer.from(out, 'utf8'));
-    return { buffer: buf, revHash: computeBufferHash(buf), hasAnyContent };
+    return { buffer: buf, revHash: computeBufferHash(buf), hasAnyContent, viewerIds };
   }
 
   // Case B: Create a brand-new standard .xopp for pdfPageDims
@@ -654,8 +671,7 @@ function mergePdfReaderStrokesIntoXopp(existingBufOrNull, pdfPath, pdfPageDims, 
     const dim = (pdfPageDims && pdfPageDims[i]) || { width: 595.28, height: 841.89 };
     const pw = Number(dim.width) || 595.28;
     const ph = Number(dim.height) || 841.89;
-    const prStrokes = cleanPdfReader[pNo] || [];
-    const prLayer = buildPdfReaderLayerXml(prStrokes, pw, ph);
+    const prLayer = readerLayerXml(mergePage([], pNo, pw, ph));
     if (prLayer) hasAnyContent = true;
 
     lines.push(`<page width="${pw.toFixed(2)}" height="${ph.toFixed(2)}">`);
@@ -672,7 +688,7 @@ function mergePdfReaderStrokesIntoXopp(existingBufOrNull, pdfPath, pdfPageDims, 
 
   lines.push('</xournal>');
   const buf = zlib.gzipSync(Buffer.from(lines.join('\n') + '\n', 'utf8'));
-  return { buffer: buf, revHash: computeBufferHash(buf), hasAnyContent };
+  return { buffer: buf, revHash: computeBufferHash(buf), hasAnyContent, viewerIds };
 }
 
 function buildXoppBuffer(pdfPath, pageDims, strokesByPage) {

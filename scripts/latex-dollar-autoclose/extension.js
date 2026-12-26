@@ -553,14 +553,19 @@ function activate(context) {
         return false;
       }
     },
-    async onUnsavedClose(pdfPath, strokesByPage) {
+    async onUnsavedClose(pdfPath, strokesByPage, viewer) {
       // Silently flush any stroke made within the last 800 ms autosave window on close
       try {
-        const res = await saveInkFiles(pdfPath, strokesByPage, true);
+        const res = await saveInkFiles(pdfPath, strokesByPage, true, viewer);
         if (res.exportedFile) {
           vscode.window.setStatusBarMessage(`Autosaved ${res.exportedFile}`, 2500);
         }
-      } catch (_) { /* ignore */ }
+      } catch (err) {
+        vscode.window.showWarningMessage(
+          `The last ink on ${path.basename(pdfPath)} could not be saved (${err.message || err}). Reopen the PDF to get it back and try again.`
+        );
+        throw err;
+      }
     },
   });
 

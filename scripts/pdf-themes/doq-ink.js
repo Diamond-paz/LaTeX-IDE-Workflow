@@ -90,7 +90,10 @@ const strokesByPage = Object.create(null);
 /** @type {Array<{kind: 'add', page: number, strokeId: string} | {kind: 'snapshot', page: number, prev: Array<object>}>} */
 const undoStack = [];
 const redoStack = [];
-let pendingExternalInk = null;
+// Ink messages from the server that arrived mid-stroke, applied in order at pen-up
+const pendingInkMessages = [];
+let inkBaseRev = null; // file revision this viewer's ink is based on (null = not loaded)
+let inkEditSeq = 0;    // counts local edits, so a save reply shows which edits it covers
 
 let ws = null;
 let wsConnecting = false;
@@ -518,6 +521,47 @@ function applyIncomingStrokesByPage(incomingMap, markDirty) {
   setUnsavedState(Boolean(markDirty));
 }
 
+/**
+ * Show ink sent by the server. Without unsaved changes it replaces everything.
+ * Otherwise this viewer's own strokes stay, because they can be newer than the
+ * message, and only ink it did not have yet is added.
+ */
+function applyServerInk(msg) {
+  let next = msg.strokesByPage;
+  if (hasUnsavedChanges) {
+    const added = msg.addedReaderIds && new Set(msg.addedReaderIds);
+    next = Object.create(null);
+    for (const p of new Set([...Object.keys(msg.strokesByPage), ...Object.keys(strokesByPage)])) {
+      const local = (strokesByPage[p] || []).filter((s) => s.origin !== 'zournal');
+      const localIds = new Set(local.map((s) => s.id));
+      const incoming = (msg.strokesByPage[p] || []).filter((s) => (
+        s.origin === 'zournal' || (!localIds.has(s.id) && (!added || added.has(s.id)))));
+      if (incoming.length || local.length) next[p] = [...incoming, ...local];
+    }
+  }
+  applyIncomingStrokesByPage(next, hasUnsavedChanges || Boolean(msg.isDirtyDraft));
+}
+
+function handleInkMessage(msg) {
+  if (drawingState) {
+    pendingInkMessages.push(msg);
+    return;
+  }
+  if (msg.type === 'saved_ink') {
+    // A stroke drawn while the save was running is still unsaved.
+    if (msg.editSeq === undefined || msg.editSeq === inkEditSeq) setUnsavedState(false);
+    if (msg.exportedFile) toast(`Saved ${msg.exportedFile}`, 1200);
+    if (msg.refresh) applyServerInk(msg);
+  } else {
+    applyServerInk(msg);
+  }
+  inkBaseRev = msg.revHash;
+}
+
+function applyPendingInkMessages() {
+  for (const msg of pendingInkMessages.splice(0)) handleInkMessage(msg);
+}
+
 function setUnsavedState(dirty) {
   hasUnsavedChanges = Boolean(dirty);
   const btn = document.getElementById('doqPenButton');
@@ -563,21 +607,10 @@ function ensureWebSocket(onOpenCb) {
     sock.addEventListener('message', (evt) => {
       try {
         const msg = JSON.parse(evt.data);
-        if ((msg.type === 'loaded_ink' || msg.type === 'external_ink_updated') && msg.strokesByPage) {
-          if (msg.type === 'external_ink_updated' && drawingState) {
-            // Queue latest external snapshot so it applies immediately when the active stroke lifts!
-            pendingExternalInk = msg.strokesByPage;
-            return;
-          }
-          pendingExternalInk = null;
-          applyIncomingStrokesByPage(msg.strokesByPage, msg.type === 'loaded_ink' ? msg.isDirtyDraft : Boolean(msg.isDirtyDraft));
+        if (['loaded_ink', 'external_ink_updated', 'saved_ink'].includes(msg.type) && msg.strokesByPage) {
+          handleInkMessage(msg);
         } else if (msg.type === 'opened_in_zournal') {
           toast('Focused in Zournal++', 1000);
-        } else if (msg.type === 'saved_ink') {
-          setUnsavedState(false);
-          if (msg.exportedFile) {
-            toast(`Saved ${msg.exportedFile}`, 1200);
-          }
         } else if (msg.type === 'opened_pdf') {
           pendingDroppedFiles.clear();
           toast(`Opened ${msg.name}`, 1100);
@@ -612,7 +645,20 @@ function ensureWebSocket(onOpenCb) {
   }
 }
 
+function saveInkMessage(notify) {
+  return JSON.stringify({
+    type: 'save_ink',
+    pdfUri: PDF_URI,
+    strokesByPage,
+    baseRev: inkBaseRev,
+    editSeq: inkEditSeq,
+    exportPdf: true,
+    notify,
+  });
+}
+
 function scheduleAutoSave() {
+  inkEditSeq++;
   setUnsavedState(true);
   if (draftSyncTimer) clearTimeout(draftSyncTimer);
   if (autoSaveTimer) clearTimeout(autoSaveTimer);
@@ -621,7 +667,7 @@ function scheduleAutoSave() {
   draftSyncTimer = setTimeout(() => {
     draftSyncTimer = null;
     if (PDF_URI && ws && ws.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: 'sync_draft', pdfUri: PDF_URI, strokesByPage, dirty: true }));
+      ws.send(JSON.stringify({ type: 'sync_draft', pdfUri: PDF_URI, strokesByPage, baseRev: inkBaseRev, dirty: true }));
     }
   }, DRAFT_SYNC_DEBOUNCE_MS);
 
@@ -644,15 +690,7 @@ function saveInkToDisk(notifyUser = true) {
     if (notifyUser) toast('Cannot determine PDF path');
     return;
   }
-  ensureWebSocket((sock) => {
-    sock.send(JSON.stringify({
-      type: 'save_ink',
-      pdfUri: PDF_URI,
-      strokesByPage,
-      exportPdf: true,
-      notify: notifyUser,
-    }));
-  });
+  ensureWebSocket((sock) => sock.send(saveInkMessage(notifyUser)));
 }
 
 /* ==========================================================================
@@ -1247,6 +1285,7 @@ function attachDrawingListeners() {
       if (tempEraserState && tempEraserState.active && tempEraserState.source === 'stylus' && (e.buttons & 32) === 0) {
         endTempEraser('stylus');
       }
+      applyPendingInkMessages();
       return;
     }
 
@@ -1270,21 +1309,8 @@ function attachDrawingListeners() {
     appendStrokeToCommittedCanvas(st.pageDiv, st.pageNum, st.stroke);
     if (st.liveCtx) st.liveCtx.clearRect(0, 0, st.pageW, st.pageH);
 
-    if (pendingExternalInk) {
-      const queued = pendingExternalInk;
-      pendingExternalInk = null;
-      // Merge latest Zournal++ strokes with our just-finished PDF Reader stroke
-      const merged = Object.create(null);
-      const allP = new Set([...Object.keys(queued).map(Number), ...Object.keys(strokesByPage).map(Number)]);
-      for (const p of allP) {
-        const zPart = (queued[p] || []).filter((s) => s.origin === 'zournal');
-        const rPart = (strokesByPage[p] || []).filter((s) => s.origin !== 'zournal');
-        if (zPart.length || rPart.length) merged[p] = [...zPart, ...rPart];
-      }
-      applyIncomingStrokesByPage(merged, true);
-    }
-
     scheduleAutoSave();
+    applyPendingInkMessages();
   };
 
   window.addEventListener('pointerup', finishStroke, { capture: true });
@@ -1294,6 +1320,7 @@ function attachDrawingListeners() {
     const st = drawingState;
     drawingState = null;
     if (st.liveCtx) st.liveCtx.clearRect(0, 0, st.pageW, st.pageH);
+    applyPendingInkMessages();
   });
 
   document.addEventListener('keydown', (e) => {
@@ -1496,6 +1523,7 @@ function exitInkMode() {
   document.documentElement.removeAttribute('data-doq-ink-tool');
   closePenPopoverAndFocusDoc();
   updatePenPopoverUI();
+  applyPendingInkMessages();
 }
 
 function selectColorForCurrentTool(colorId) {
@@ -1899,6 +1927,7 @@ function initInkModule() {
   document.addEventListener('doq:save-ink', () => saveInkToDisk(true));
   document.addEventListener('doq:reload-ink', () => {
     if (!PDF_URI) return;
+    if (hasUnsavedChanges) saveInkToDisk(false);
     ensureWebSocket((sock) => {
       sock.send(JSON.stringify({ type: 'load_ink', pdfUri: PDF_URI, forceDisk: true }));
     });
@@ -1911,13 +1940,7 @@ function initInkModule() {
       if (hasUnsavedChanges) {
         if (draftSyncTimer) { clearTimeout(draftSyncTimer); draftSyncTimer = null; }
         if (autoSaveTimer) { clearTimeout(autoSaveTimer); autoSaveTimer = null; }
-        sock.send(JSON.stringify({
-          type: 'save_ink',
-          pdfUri: PDF_URI,
-          strokesByPage,
-          exportPdf: true,
-          notify: false,
-        }));
+        sock.send(saveInkMessage(false));
       }
       sock.send(JSON.stringify({ type: 'open_in_zournal', pdfUri: PDF_URI, page }));
     });
