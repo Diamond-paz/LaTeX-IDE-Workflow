@@ -54,6 +54,12 @@ html[data-doq-theme="nord-light"] #thumbnailsView .thumbnailImageContainer canva
   filter: url(#doq-filter-nord-light);
 }
 
+html[data-doq-theme="sky-blue"] .thumbnailImage,
+html[data-doq-theme="sky-blue"] #thumbnailsView .thumbnailImageContainer img,
+html[data-doq-theme="sky-blue"] #thumbnailsView .thumbnailImageContainer canvas {
+  filter: url(#doq-filter-sky-blue);
+}
+
 html[data-doq-theme="firefox-sepia"] .thumbnailImage,
 html[data-doq-theme="firefox-sepia"] #thumbnailsView .thumbnailImageContainer img,
 html[data-doq-theme="firefox-sepia"] #thumbnailsView .thumbnailImageContainer canvas {
@@ -319,6 +325,20 @@ html[data-doq-theme="firefox-sepia"] #thumbnailsView .thumbnailImageContainer {
   border-color: #cbbfa4 !important;
 }
 
+html[data-doq-theme="sky-blue"] {
+  --doq-sb-track: #232a35;
+  --doq-sb-thumb: #4b7bec;
+  --doq-sb-thumb-hover: #6c96ff;
+}
+html[data-doq-theme="sky-blue"] #viewerContainer {
+  background-color: #232a35 !important;
+}
+html[data-doq-theme="sky-blue"] .pdfViewer .page,
+html[data-doq-theme="sky-blue"] #thumbnailsView .thumbnailImageContainer {
+  background-color: #bbc3ce !important;
+  border-color: #8b9bb4 !important;
+}
+
 html[data-doq-theme="nord-dark"] {
   --doq-sb-track: #242933;
   --doq-sb-thumb: #4c566a;
@@ -441,6 +461,46 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   pointer-events: none !important;
 }
 
+/* Hold Z Eyeglass Zoom cursor & Stylus Hand reticle cursor suppression (zero double-cursor!) */
+html[data-doq-eyeglass="true"]:not(.doq-space-panning) #viewerContainer {
+  cursor: zoom-in !important;
+  user-select: none !important;
+}
+
+html[data-doq-eyeglass="true"]:not(.doq-space-panning) #viewerContainer .pdfViewer {
+  pointer-events: none !important;
+}
+
+html[data-doq-stylus-reticle="true"] #viewerContainer,
+html[data-doq-stylus-reticle="true"] #viewerContainer .pdfViewer,
+html[data-doq-stylus-reticle="true"] #viewerContainer .pdfViewer .page,
+html[data-doq-stylus-reticle="true"] #viewerContainer .pdfViewer .page * {
+  cursor: none !important;
+}
+
+/* Lightweight GPU Stylus Hand / Eyeglass reticle (only visible when stylus uses Hand or Eyeglass!) */
+#doqStylusNavReticle {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 24px;
+  height: 24px;
+  margin-left: -12px;
+  margin-top: -12px;
+  display: none;
+  pointer-events: none;
+  z-index: 99999;
+  will-change: transform;
+  contain: layout style;
+}
+
+#doqStylusNavReticle svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
+}
+
 /* Transient Zoom / Shortcut HUD Pill */
 #doqZoomHud {
   position: fixed;
@@ -468,7 +528,8 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   transform: translateY(0);
 }
 
-/* Toolbar container & icon buttons: [Theme] [Pen] [>>] */
+/* Toolbar container & icon buttons: [Open in Zournal++] [Theme] [Pen] [>>] */
+#doqZournalContainer,
 #doqThemeContainer,
 #doqPenContainer {
   position: relative;
@@ -477,6 +538,8 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   height: 100%;
 }
 
+#doqOpenZournalButton::before,
+#doqOpenZournalButton::after,
 #doqThemeButton::before,
 #doqThemeButton::after,
 #doqPenButton::before,
@@ -488,6 +551,7 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   background: none !important;
 }
 
+#doqOpenZournalButton,
 #doqThemeButton,
 #doqPenButton {
   display: inline-flex;
@@ -505,11 +569,26 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   cursor: pointer;
 }
 
+#doqOpenZournalButton:hover,
 #doqThemeButton:hover,
 #doqThemeButton.toggled,
 #doqPenButton:hover,
 #doqPenButton.toggled {
   background-color: var(--button-hover-color, rgba(255, 255, 255, 0.14));
+}
+
+#doqOpenZournalButton img {
+  width: 17px;
+  height: 17px;
+  display: block;
+  object-fit: contain;
+  opacity: 0.92;
+  transition: opacity 0.12s ease, transform 0.12s ease;
+}
+
+#doqOpenZournalButton:hover img {
+  opacity: 1;
+  transform: scale(1.06);
 }
 
 #doqPenButton.toggled {
@@ -534,7 +613,7 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   top: 30px;
   right: 0;
   z-index: 99999;
-  min-width: 226px;
+  min-width: 258px;
   padding: 11px 12px 9px;
   border-radius: 8px;
   background: #23262e;
@@ -618,6 +697,14 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   stroke: #3b4252;
 }
 
+.doq-swatch[data-theme="sky-blue"] {
+  background-color: #bbc3ce;
+  border-color: #4b7bec;
+}
+.doq-swatch[data-theme="sky-blue"] svg {
+  stroke: #28374c;
+}
+
 .doq-swatch[data-theme="firefox-sepia"] {
   background-color: #f4ecd8;
 }
@@ -657,4 +744,142 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   font-weight: 500;
   letter-spacing: 0.01em;
   color: #d8dee9;
+}
+
+/* === Stylus & Hotkeys Toolbar Button & Settings Modal === */
+#doqStylusButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--toggled-btn-color, #d8dee9);
+}
+
+#doqStylusModal {
+  position: fixed;
+  top: 40px;
+  right: 12px;
+  width: 390px;
+  max-height: calc(100vh - 58px);
+  overflow-y: auto;
+  z-index: 100001;
+  background: #1f2229;
+  color: #e5e9f0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 12px;
+  user-select: none;
+}
+
+#doqStylusModal[hidden] { display: none !important; }
+
+.doq-st-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px;
+  background: #16181e;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.doq-st-header button {
+  background: transparent;
+  border: none;
+  color: #c8d0df;
+  font-size: 18px;
+  cursor: pointer;
+  line-height: 1;
+}
+
+.doq-st-section {
+  padding: 9px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.doq-st-note {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #8f9bb0;
+  margin-bottom: 6px;
+}
+
+.doq-st-info { cursor: help; opacity: 0.85; }
+
+.doq-st-readout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 10px;
+  font-size: 11.5px;
+  margin-bottom: 7px;
+}
+
+.doq-st-readout span { color: #9aa5b8; }
+
+.doq-st-capture-row, .doq-st-prof-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.doq-st-capture-row span {
+  font-size: 11px;
+  color: #a7b3c6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#doqStylusModal button:not(#doqStylusCloseBtn),
+#doqStylusModal select,
+#doqStylusModal input[type="number"] {
+  background: #2b303a;
+  color: #e5e9f0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 5px;
+  padding: 3px 7px;
+  font-size: 11.5px;
+}
+
+#doqStylusModal button.active {
+  background: #3b6fd8;
+  border-color: #6f9cf2;
+}
+
+.doq-st-prof-row select { flex: 1; }
+
+.doq-st-timings {
+  display: flex;
+  gap: 8px;
+  margin-top: 7px;
+  font-size: 11px;
+}
+
+.doq-st-timings label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  color: #a7b3c6;
+}
+
+.doq-st-timings input { width: 100%; box-sizing: border-box; }
+
+.doq-st-bindings {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.doq-st-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
 }

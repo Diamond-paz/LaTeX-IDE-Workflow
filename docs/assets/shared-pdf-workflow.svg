@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 340" width="1120" height="340" role="img" aria-label="Shared PDF Annotation Workflow between VS Code LaTeX and Zournal++">
+  <defs>
+    <linearGradient id="wfBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14161b"/>
+      <stop offset="100%" stop-color="#1b1f28"/>
+    </linearGradient>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#60a5fa"/>
+    </marker>
+    <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#fbbf24"/>
+    </marker>
+  </defs>
+
+  <rect width="1120" height="340" rx="18" fill="url(#wfBg)"/>
+  <rect x="1" y="1" width="1118" height="338" rx="17" fill="none" stroke="#2c3342" stroke-width="1.5"/>
+
+  <text x="36" y="42" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="17" font-weight="700">Shared PDF Annotation Workflow (Conflict-Free &amp; Non-Destructive)</text>
+  <text x="36" y="64" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="12.5">Source PDFs stay pristine • First stroke atomically writes editable .xopp + clean white _annotated.pdf • Zero Windows file locks</text>
+
+  <!-- Box 1: Source LaTeX + Pristine PDF -->
+  <rect x="36" y="96" width="230" height="170" rx="12" fill="#1e2430" stroke="#475569" stroke-width="1.4"/>
+  <rect x="36" y="96" width="230" height="34" rx="12" fill="#283142"/>
+  <text x="151" y="118" text-anchor="middle" fill="#93c5fd" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700">1. Source Document</text>
+  <text x="56" y="156" fill="#f8fafc" font-family="Consolas, monospace" font-size="13" font-weight="700">lecture.tex</text>
+  <text x="56" y="176" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="12">Compiled in VS Code / LaTeX</text>
+  <line x1="56" y1="194" x2="246" y2="194" stroke="#334155" stroke-dasharray="4 4"/>
+  <text x="56" y="218" fill="#e2e8f0" font-family="Consolas, monospace" font-size="13" font-weight="700">lecture.pdf</text>
+  <text x="56" y="238" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="12">Never modified on disk</text>
+  <text x="56" y="254" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="11.5">(loaded into RAM on Windows)</text>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="266" y1="181" x2="326" y2="181" stroke="#60a5fa" stroke-width="2.5" marker-end="url(#arrowBlue)"/>
+
+  <!-- Box 2: Annotate in Zournal++ (or VS Code Reader) -->
+  <rect x="334" y="88" width="320" height="186" rx="12" fill="#232234" stroke="#a78bfa" stroke-width="1.6"/>
+  <rect x="334" y="88" width="320" height="36" rx="12" fill="#2f2b48"/>
+  <text x="494" y="111" text-anchor="middle" fill="#ddd6fe" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700">2. Annotate in Zournal++ (Primary)</text>
+  <text x="354" y="148" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="12.5">• View in any of 19 dark / sepia / light themes</text>
+  <text x="354" y="170" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="12.5">• Default pen draws adaptive black ink</text>
+  <text x="354" y="192" fill="#f8fafc" font-family="Segoe UI, sans-serif" font-size="12.5">• Multi-file tabs + duplicate-tab focus</text>
+  <text x="354" y="214" fill="#c4b5fd" font-family="Segoe UI, sans-serif" font-size="12.5">• Blank notebooks create zero auto-save files</text>
+  <rect x="354" y="230" width="280" height="28" rx="6" fill="#1a1a28" stroke="#6d28d9" stroke-opacity="0.7"/>
+  <text x="494" y="249" text-anchor="middle" fill="#e9d5ff" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="600">Triggered automatically on 1st stroke on a PDF</text>
+
+  <!-- Split Arrows 2 -> 3a & 3b -->
+  <path d="M 654 150 C 692 150, 690 128, 728 128" fill="none" stroke="#fbbf24" stroke-width="2.4" marker-end="url(#arrowAmber)"/>
+  <path d="M 654 212 C 692 212, 690 232, 728 232" fill="none" stroke="#34d399" stroke-width="2.4" marker-end="url(#arrowGreen)"/>
+
+  <!-- Box 3a: Editable Vector Sidecar (.xopp) -->
+  <rect x="736" y="84" width="348" height="86" rx="12" fill="#26221b" stroke="#f59e0b" stroke-width="1.4"/>
+  <text x="756" y="110" fill="#fde68a" font-family="Consolas, monospace" font-size="14" font-weight="700">lecture.xopp</text>
+  <text x="1064" y="110" text-anchor="end" fill="#fbbf24" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700">EDITABLE SOURCE</text>
+  <text x="756" y="132" fill="#e2e8f0" font-family="Segoe UI, sans-serif" font-size="12">Lossless pressure-sensitive strokes, layers, LaTeX &amp; undo.</text>
+  <text x="756" y="152" fill="#94a3b8" font-family="Segoe UI, sans-serif" font-size="11.5">Re-opening .pdf / .xopp / _annotated.pdf resumes here.</text>
+
+  <!-- Box 3b: Clean White Exported PDF (_annotated.pdf) -->
+  <rect x="736" y="190" width="348" height="86" rx="12" fill="#172722" stroke="#10b981" stroke-width="1.4"/>
+  <text x="756" y="216" fill="#a7f3d0" font-family="Consolas, monospace" font-size="14" font-weight="700">lecture_annotated.pdf</text>
+  <text x="1064" y="216" text-anchor="end" fill="#34d399" font-family="Segoe UI, sans-serif" font-size="11" font-weight="700">CLEAN WHITE EXPORT</text>
+  <text x="756" y="238" fill="#e2e8f0" font-family="Segoe UI, sans-serif" font-size="12">Atomic background export on every stroke (QPDF / pdf-lib).</text>
+  <text x="756" y="258" fill="#a7f3d0" font-family="Segoe UI, sans-serif" font-size="11.5">Always prints crisp black &amp; color ink on clean white paper.</text>
+
+  <!-- Bottom note -->
+  <rect x="36" y="290" width="1048" height="32" rx="8" fill="#181c24" stroke="#2d3544"/>
+  <text x="560" y="311" text-anchor="middle" fill="#cbd5e1" font-family="Segoe UI, sans-serif" font-size="12">
+    <tspan fill="#34d399" font-weight="700">Smart Anti-Conflict Protection:</tspan> Re-opening an already open file focuses its existing tab • Never creates <tspan font-family="Consolas, monospace">_annotated_annotated.pdf</tspan> • Safe sequential editing between Zournal++ and VS Code
+  </text>
+</svg>
