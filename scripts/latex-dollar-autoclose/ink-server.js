@@ -25,6 +25,9 @@ const {
 
 const INK_WS_PORT = 41937;
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+// Largest message accepted from a viewer. A 40 MB dropped PDF is the biggest
+// legitimate one: base64 makes it about 54 MB of text.
+const MAX_WS_MESSAGE_BYTES = 64 * 1024 * 1024;
 
 let pdfLibCache = null;
 function getPdfLib() {
@@ -480,12 +483,108 @@ function encodeWsTextFrame(str) {
   return Buffer.concat([header, payload]);
 }
 
+function encodeWsCloseFrame(code) {
+  return Buffer.from([0x88, 0x02, code >> 8, code & 0xff]);
+}
+
 function encodeWsPongFrame(payload) {
   const len = Math.min(125, payload.length);
   const header = Buffer.alloc(2);
   header[0] = 0x8a;
   header[1] = len;
   return Buffer.concat([header, payload.subarray(0, len)]);
+}
+
+/**
+ * Incremental RFC 6455 reader for client frames. Returns a function that takes
+ * raw socket chunks. Browsers split large messages into a text frame plus
+ * continuation frames, with control frames allowed in between, so a message is
+ * delivered only once its final fragment has arrived.
+ * After onClose or onError all further input is ignored.
+ */
+function createWsFrameReader({ onText, onPing, onClose, onError, maxMessageBytes = MAX_WS_MESSAGE_BYTES }) {
+  let chunks = [];
+  let buffered = 0;
+  let needed = 2;
+  let fragments = null; // payloads of the unfinished message, or null
+  let fragmentBytes = 0;
+  let done = false;
+
+  const fail = (code, reason) => {
+    done = true;
+    chunks = [];
+    fragments = null;
+    onError(code, reason);
+  };
+
+  return function push(chunk) {
+    if (done) return;
+    chunks.push(chunk);
+    buffered += chunk.length;
+    if (buffered < needed) return;
+    let buf = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, buffered);
+
+    // Parse every complete frame, then keep the rest and how much more is needed.
+    needed = 2;
+    while (buf.length >= needed) {
+      const fin = (buf[0] & 0x80) !== 0;
+      const opcode = buf[0] & 0x0f;
+      const isControl = opcode >= 0x8;
+      let len = buf[1] & 0x7f;
+
+      if ((buf[0] & 0x70) !== 0) return fail(1002, 'Unsupported frame flags');
+      if ((buf[1] & 0x80) === 0) return fail(1002, 'Unmasked client frame');
+      if (isControl && (!fin || len > 125)) return fail(1002, 'Invalid control frame');
+
+      let offset = 2;
+      if (len === 126) offset = 4;
+      else if (len === 127) offset = 10;
+      if (buf.length < offset) {
+        needed = offset;
+        break;
+      }
+      if (offset === 4) len = buf.readUInt16BE(2);
+      else if (offset === 10) len = Number(buf.readBigUInt64BE(2));
+
+      if (!isControl) {
+        if (opcode > 0x2) return fail(1002, 'Unknown frame type');
+        if (opcode === 0x2) return fail(1003, 'Binary messages are not supported');
+        if ((opcode === 0x0) !== (fragments !== null)) return fail(1002, 'Unexpected message fragment');
+        if (fragmentBytes + len > maxMessageBytes) return fail(1009, 'Message is too large');
+      }
+
+      const frameEnd = offset + 4 + len;
+      if (buf.length < frameEnd) {
+        needed = frameEnd;
+        break;
+      }
+      const payload = Buffer.from(buf.subarray(offset + 4, frameEnd));
+      for (let i = 0; i < len; i++) payload[i] ^= buf[offset + (i & 3)];
+      buf = buf.subarray(frameEnd);
+
+      if (opcode === 0x8) {
+        done = true;
+        chunks = [];
+        onClose();
+        return;
+      }
+      if (opcode === 0x9) {
+        onPing(payload);
+      } else if (!isControl) {
+        if (!fragments) fragments = [];
+        fragments.push(payload);
+        fragmentBytes += len;
+        if (fin) {
+          const text = Buffer.concat(fragments, fragmentBytes).toString('utf8');
+          fragments = null;
+          fragmentBytes = 0;
+          onText(text);
+        }
+      }
+    }
+    chunks = [buf];
+    buffered = buf.length;
+  };
 }
 
 function startInkServer(port = INK_WS_PORT, hooks = {}) {
@@ -787,74 +886,33 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
 
     allSockets.add(socket);
     const sockMeta = { pdfPath: null };
-    let buffer = Buffer.alloc(0);
+    const sendJson = (obj) => {
+      if (socket.writable) socket.write(encodeWsTextFrame(JSON.stringify(obj)));
+    };
 
-    socket.on('data', (chunk) => {
-      buffer = Buffer.concat([buffer, chunk]);
-      while (buffer.length >= 2) {
-        const b0 = buffer[0];
-        const b1 = buffer[1];
-        const opcode = b0 & 0x0f;
-        const masked = (b1 & 0x80) !== 0;
-        let payloadLen = b1 & 0x7f;
-        let offset = 2;
-
-        if (payloadLen === 126) {
-          if (buffer.length < 4) return;
-          payloadLen = buffer.readUInt16BE(2);
-          offset = 4;
-        } else if (payloadLen === 127) {
-          if (buffer.length < 10) return;
-          payloadLen = Number(buffer.readBigUInt64BE(2));
-          offset = 10;
-        }
-
-        const totalLen = offset + (masked ? 4 : 0) + payloadLen;
-        if (buffer.length < totalLen) return;
-
-        let maskKey = null;
-        if (masked) {
-          maskKey = buffer.subarray(offset, offset + 4);
-          offset += 4;
-        }
-        const rawPayload = Buffer.from(buffer.subarray(offset, offset + payloadLen));
-        buffer = buffer.subarray(totalLen);
-
-        if (masked && maskKey) {
-          for (let i = 0; i < rawPayload.length; i++) {
-            rawPayload[i] ^= maskKey[i & 3];
-          }
-        }
-
-        if (opcode === 0x8) {
-          socket.end();
+    socket.on('data', createWsFrameReader({
+      onText(text) {
+        let parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch (_) {
           return;
         }
-        if (opcode === 0x9) {
-          socket.write(encodeWsPongFrame(rawPayload));
-          continue;
-        }
-        if (opcode === 0x1) {
-          let parsed;
-          try {
-            parsed = JSON.parse(rawPayload.toString('utf8'));
-          } catch (_) {
-            continue;
-          }
-          handleMessage(parsed, socket, sockMeta)
-            .then((reply) => {
-              if (reply && !socket.destroyed) {
-                socket.write(encodeWsTextFrame(JSON.stringify(reply)));
-              }
-            })
-            .catch((err) => {
-              if (!socket.destroyed) {
-                socket.write(encodeWsTextFrame(JSON.stringify({ type: 'error', message: String(err.message || err) })));
-              }
-            });
-        }
-      }
-    });
+        handleMessage(parsed, socket, sockMeta)
+          .then((reply) => { if (reply) sendJson(reply); })
+          .catch((err) => sendJson({ type: 'error', message: String(err.message || err) }));
+      },
+      onPing(payload) {
+        if (socket.writable) socket.write(encodeWsPongFrame(payload));
+      },
+      onClose() {
+        socket.end(encodeWsCloseFrame(1000));
+      },
+      onError(code, reason) {
+        sendJson({ type: 'error', message: `Ink connection closed: ${reason}` });
+        socket.end(encodeWsCloseFrame(code));
+      },
+    }));
 
     const cleanup = () => {
       allSockets.delete(socket);
@@ -908,6 +966,8 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
 
 module.exports = {
   INK_WS_PORT,
+  MAX_WS_MESSAGE_BYTES,
+  createWsFrameReader,
   startInkServer,
   exportAnnotatedPdf,
   saveInkFiles,
