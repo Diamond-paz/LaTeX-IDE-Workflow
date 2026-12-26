@@ -23,7 +23,7 @@
 </div>
 
 <p align="center">
-  <img src="docs/assets/theme-switcher-comparison.svg" alt="Dynamic PDF Themes: Original White, Nord Light, Sepia, and Dark Modes" width="100%" />
+  <img src="docs/screenshots/zournal-theme-wave-comparison.jpg" alt="Dynamic PDF Themes: Original White, Dark, Sepia, and Sky Blue" width="100%" />
   <br />
   <em>Write LaTeX in VS Code, preview with 6 GPU themes &amp; SyncTeX, and hand off with one click to <strong>Zournal++</strong> across 20 dynamic themes — always exporting clean white <code>_annotated.pdf</code> files.</em>
 </p>
@@ -43,17 +43,81 @@
 
 ## Visual Showcase
 
-> Raw screenshot captures are kept locally under `docs/screenshots/` pending manual privacy review — see **[Screenshot Capture Guide](docs/screenshots/README.md)** for the full visual checklist. Below are the tracked architecture & theme diagrams:
+### 1. VS Code Side-by-Side LaTeX Editing & Adaptive PDF Reader (`Ctrl+Alt+T`)
 
-### 1. Dynamic Theme Engine Overview
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/vscode-adaptive-light.png" alt="VS Code Light Mode with Nord Light PDF Reader" width="100%" />
+      <br /><strong>Light Mode</strong> (IDE + Nord Light PDF auto-sync)
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/vscode-adaptive-dark.png" alt="VS Code Dark Mode with Nord Dark PDF Reader" width="100%" />
+      <br /><strong>Dark Mode</strong> (IDE + Nord Dark PDF auto-sync)
+    </td>
+  </tr>
+</table>
 
 <p align="center">
-  <img src="docs/assets/theme-switcher-comparison.svg" alt="Dynamic PDF Theme Switcher Comparison" width="100%" />
+  <img src="docs/screenshots/vscode-pdf-reader-topbar.png" alt="LaTeX Workshop PDF Reader Top Bar with Theme Switcher, Pen Markup, and Open in Zournal++ Button" width="92%" />
   <br />
   <em>Enhanced LaTeX Workshop PDF Reader toolbar: page counter, 6 GPU-baked themes (Original White, Nord Light, Firefox Sepia, Nord Dark, Obsidian, Pure B&amp;W Inverted), Stylus Settings in the <code>&gt;&gt;</code> Tools menu, and one-click <strong>Open in Zournal++</strong> handoff (auto-closes the VS Code PDF tab and focuses Zournal++).</em>
 </p>
 
-### 2. Shared Live `.xopp` + Clean White `_annotated.pdf` Workflow
+### 2. Companion Zournal++ Workspace, 20 Themes & Adaptive Ink
+
+<p align="center">
+  <img src="docs/screenshots/zournal-floating-toolbox.png" alt="Zournal++ Floating Toolbox, Dark Titlebar, Multi-File Tabs, and Sepia PDF Markup" width="100%" />
+</p>
+
+<details>
+<summary><strong>Explore More Screenshots: 4-Theme Comparison, Drag-and-Drop Theme Menu &amp; Adaptive Ink — Click to Expand</strong></summary>
+
+<br />
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/zournal-theme-white.png" alt="Original White PDF Theme" width="100%" />
+      <br /><strong>Original White</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/zournal-theme-sepia.png" alt="Sepia PDF Theme" width="100%" />
+      <br /><strong>Sepia</strong>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/zournal-theme-nord-light.png" alt="Nord Light PDF Theme" width="100%" />
+      <br /><strong>Nord Light</strong>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/screenshots/zournal-theme-dark.png" alt="Dark Mode PDF Theme" width="100%" />
+      <br /><strong>Dark Mode (Adaptive Text &amp; Diagrams)</strong>
+    </td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="34%" align="center">
+      <img src="docs/screenshots/zournal-theme-menu.png" alt="Zournal++ Theme Menu with Drag-and-Drop Quick Slots" width="100%" />
+      <br /><em>Drag any of the 20 themes onto Quick Slots 1–5; menu stays open for rapid comparison.</em>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/screenshots/zournal-dynamic-ink-light.png" alt="Adaptive Black Ink on Light Canvas" width="100%" />
+      <br /><em>Adaptive Black ink + palette strokes on light paper.</em>
+    </td>
+    <td width="33%" align="center">
+      <img src="docs/screenshots/zournal-dynamic-ink-dark.png" alt="Adaptive White Ink on OLED Dark Canvas" width="100%" />
+      <br /><em>Same strokes automatically adapt on dark themes while exports remain clean white.</em>
+    </td>
+  </tr>
+</table>
+
+</details>
+
+### 3. Shared Live `.xopp` + Clean White `_annotated.pdf` Workflow
 
 <p align="center">
   <img src="docs/assets/shared-pdf-workflow.svg" alt="Shared PDF Annotation Workflow between VS Code LaTeX and Zournal++" width="100%" />

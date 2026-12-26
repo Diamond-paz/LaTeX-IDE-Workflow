@@ -49,11 +49,6 @@ __pycache__/
 scripts/latex-dollar-autoclose/node_modules/
 scripts/backups/
 
-# Unreviewed local screenshots (keep README.md tracked)
-docs/screenshots/*.png
-docs/screenshots/*.jpg
-docs/screenshots/*.jpeg
-
 # Editor / OS
 .DS_Store
 Thumbs.db
