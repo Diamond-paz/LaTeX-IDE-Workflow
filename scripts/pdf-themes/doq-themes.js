@@ -1808,7 +1808,7 @@ function mountOkularUX() {
     stopSmoothScroll();
 
     const isStylus = e.pointerType === 'pen';
-    const isSpaceChordZoom = spaceHeld && (e.button === 1 || (isStylus && e.button === 2));
+    const isSpaceChordZoom = spaceHeld && (e.button === 1 || e.button === 2);
     const isEyeglassZoom = eyeglassActive && !spaceHeld && e.button === 0;
 
     // Middle mouse button (button===1) OR Hold-Z Eyeglass drag OR Space+StylusBtn2 -> Continuous Zoom!
@@ -1820,9 +1820,9 @@ function mountOkularUX() {
       return;
     }
 
-    // Stylus Button 2 (Huion factory right-click button===2 on pen, WITHOUT Space):
+    // Stylus Button 2 (button===2 on pen OR mouse-emulated right-click on PDF canvas, WITHOUT Space):
     // Routed through deterministic doq-stylus.js state machine (tap=Selection<->Prev, double-tap=Redo, hold=temp Selection)
-    if (isStylus && e.button === 2 && !spaceHeld) {
+    if (e.button === 2 && !spaceHeld) {
       if (isInteractiveElement(e.target)) return;
       midSuppressContextMenuUntil = performance.now() + 600;
       e.preventDefault();
@@ -1892,7 +1892,7 @@ function mountOkularUX() {
   };
 
   window.addEventListener('pointerup', (e) => {
-    if (e.pointerType === 'pen' && e.button === 2) {
+    if (e.button === 2) {
       window.__doqStylus?.onButtonUp?.('btn2');
     }
   }, { capture: true });
