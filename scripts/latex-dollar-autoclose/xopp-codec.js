@@ -12,6 +12,10 @@
      their exact order on write.
    - PDF Reader strokes live strictly inside a standard <layer name="PDF Reader">
      node (100% native Xournal++ XML verified against LoadHandler.cpp).
+   - Ownership: the reader owns only plain pen and highlighter strokes in that
+     layer. Everything else found there was made in Zournal++ and is copied
+     verbatim. Reader strokes are matched by content (see strokeFingerprint), so
+     untouched ones are copied verbatim too.
    ========================================================================== */
 
 'use strict';
@@ -122,6 +126,61 @@ function inflateXoppBuffer(rawBuf) {
 }
 
 /**
+ * Split layer content into its top-level elements. Stray text or comments
+ * between elements are returned with tag null so they are never lost.
+ */
+function parseLayerElements(bodyXml) {
+  const elements = [];
+  const xml = bodyXml || '';
+  const re = /<([A-Za-z_][\w.:-]*)(?=[\s/>])((?:[^>"]|"[^"]*")*?)(?:\/>|>([\s\S]*?)<\/\1>)/g;
+  let lastIdx = 0;
+  let m;
+  const pushGap = (end) => {
+    const gap = xml.slice(lastIdx, end).trim();
+    if (gap) elements.push({ tag: null, attrs: Object.create(null), body: '', rawXml: gap });
+  };
+  while ((m = re.exec(xml)) !== null) {
+    pushGap(m.index);
+    elements.push({ tag: m[1], attrs: parseAttributes(m[2]), body: m[3] || '', rawXml: m[0] });
+    lastIdx = re.lastIndex;
+  }
+  pushGap(xml.length);
+  return elements;
+}
+
+/**
+ * True for strokes the reader could have written itself: plain pen or highlighter
+ * ink with one width. Pressure, dashes, fills, other caps, audio links and
+ * whiteout only come from Zournal++.
+ */
+function isReaderStroke(el) {
+  if (el.tag !== 'stroke') return false;
+  const { tool = 'pen', capStyle = 'round', style = 'plain', fill, fn, width = '' } = el.attrs;
+  return (tool === 'pen' || tool === 'highlighter')
+    && capStyle === 'round'
+    && style === 'plain'
+    && fill === undefined
+    && !fn
+    && !/\S\s+\S/.test(width)
+    && el.body.trim().length > 0;
+}
+
+/**
+ * Content identity of a reader stroke. Covers tool, colour, width and points at
+ * the precision the reader writes, and skips what Zournal++ changes when it saves
+ * the file again (empty audio fields, number formatting, highlighter opacity).
+ */
+function strokeFingerprint(el) {
+  const { hex } = parseXoppColor(el.attrs.color);
+  const width = Number(el.attrs.width).toFixed(2);
+  const points = el.body.trim().split(/\s+/).map((v) => Number(v).toFixed(2)).join(' ');
+  return crypto.createHash('sha1')
+    .update(`${el.attrs.tool || 'pen'}|${hex}|${width}|${points}`)
+    .digest('hex')
+    .slice(0, 12);
+}
+
+/**
  * Split a <page> inner XML into lossless chunks preserving every untouched
  * element and whitespace verbatim. Tracks <layer> nodes and their names.
  */
@@ -139,13 +198,14 @@ function parseLayerSegments(innerXml) {
     }
     const attrs = parseAttributes(m[1]);
     const name = attrs.name || '';
-    const isSelfClosing = m[2] === undefined;
+    const isPdfReaderLayer = name === PDF_READER_LAYER_NAME;
+    const elements = parseLayerElements(m[2]);
     segments.push({
       kind: 'layer',
       name,
-      isPdfReaderLayer: name === PDF_READER_LAYER_NAME,
-      isSelfClosing,
-      bodyXml: isSelfClosing ? '' : (m[2] || ''),
+      isPdfReaderLayer,
+      elements,
+      hasZournalContent: elements.some((el) => !isPdfReaderLayer || !isReaderStroke(el)),
       rawXml: m[0],
     });
     lastIdx = layerRe.lastIndex;
@@ -232,13 +292,13 @@ function parseXoppDocument(rawBuf) {
   return { xml, preamble, pages, epilogue, hasPdfBackgroundDeclaration };
 }
 
-function parseStrokesFromLayerBody(bodyXml, pageW, pageH, origin, pageNo, startIdx) {
+function parseStrokesFromLayer(layer, pageW, pageH, pageNo, startIdx) {
   const list = [];
-  const strokeRe = /<stroke\b([^>]*)>([\s\S]*?)<\/stroke>/g;
-  let sMatch;
+  const idCopies = new Map();
 
-  while ((sMatch = strokeRe.exec(bodyXml || '')) !== null) {
-    const attrs = parseAttributes(sMatch[1]);
+  for (const el of layer.elements) {
+    if (el.tag !== 'stroke') continue;
+    const { attrs } = el;
     const toolRaw = (attrs.tool || 'pen').toLowerCase();
     if (toolRaw === 'eraser') continue;
     const tool = toolRaw === 'highlighter' ? 'highlighter' : 'pen';
@@ -254,7 +314,7 @@ function parseStrokesFromLayerBody(bodyXml, pageW, pageH, origin, pageNo, startI
     const { hex, alpha } = parseXoppColor(attrs.color || '#000000');
     const adaptiveInk = tool === 'pen' && isAdaptiveBlackHex(hex);
 
-    const nums = sMatch[2].trim().split(/\s+/).map(Number).filter(Number.isFinite);
+    const nums = el.body.trim().split(/\s+/).map(Number).filter(Number.isFinite);
     const points = [];
     for (let i = 0; i + 1 < nums.length; i += 2) {
       const nx = Number(((nums[i] / pageW) * 1000).toFixed(3));
@@ -270,8 +330,19 @@ function parseStrokesFromLayerBody(bodyXml, pageW, pageH, origin, pageNo, startI
       widths = widthTokens.slice(1).map((wPt) => Number(Math.max(0.25, (wPt / pageW) * 1000).toFixed(3)));
     }
 
+    const isReader = layer.isPdfReaderLayer && isReaderStroke(el);
+    const origin = isReader ? 'pdf-reader' : 'zournal';
+    let id = `xopp_${origin}_${pageNo}_${startIdx + list.length}`;
+    if (isReader) {
+      // The id carries the content identity, so a later save finds this exact node.
+      id = `xopp_${origin}_${pageNo}_${strokeFingerprint(el)}`;
+      const copies = idCopies.get(id) || 0;
+      idCopies.set(id, copies + 1);
+      if (copies > 0) id += `_${copies}`;
+    }
+
     const strokeObj = {
-      id: `xopp_${origin}_${pageNo}_${startIdx + list.length}`,
+      id,
       origin,
       tool,
       color: adaptiveInk ? '#1A1D23' : hex,
@@ -315,13 +386,8 @@ function parseXoppBufferToStrokes(rawBuf, opts = {}) {
     const collected = [];
     for (const seg of page.segments) {
       if (seg.kind !== 'layer') continue;
-      const origin = seg.isPdfReaderLayer ? 'pdf-reader' : 'zournal';
-      if (origin === 'zournal') {
-        if (/<(?:stroke|text|image|teximage)\b/.test(seg.bodyXml)) {
-          hasZournalContent = true;
-        }
-      }
-      const parsed = parseStrokesFromLayerBody(seg.bodyXml, page.width, page.height, origin, pNo, collected.length);
+      if (seg.hasZournalContent) hasZournalContent = true;
+      const parsed = parseStrokesFromLayer(seg, page.width, page.height, pNo, collected.length);
       for (const s of parsed) collected.push(s);
     }
 
@@ -386,23 +452,61 @@ function serializeStrokeXml(s, pageW, pageH) {
   return `<stroke tool="${tool}" ts="0ll" fn="" color="${color}" width="${widthAttr}" capStyle="round">${coords.join(' ')}</stroke>`;
 }
 
-function buildPdfReaderLayerXml(strokes, pageW, pageH) {
-  const strokeLines = [];
-  for (const s of (strokes || [])) {
-    const xml = serializeStrokeXml(s, pageW, pageH);
-    if (xml) strokeLines.push(xml);
-  }
-  if (strokeLines.length === 0) return '';
-  return `<layer name="${PDF_READER_LAYER_NAME}">\n${strokeLines.join('\n')}\n</layer>`;
+function readerLayerXml(nodes) {
+  if (nodes.length === 0) return '';
+  return `<layer name="${PDF_READER_LAYER_NAME}">\n${nodes.join('\n')}\n</layer>`;
 }
 
-function pageHasAnyNonPdfReaderContent(page) {
-  for (const seg of page.segments) {
-    if (seg.kind === 'layer' && !seg.isPdfReaderLayer) {
-      if (/<(?:stroke|text|image|teximage)\b/.test(seg.bodyXml)) return true;
+function buildPdfReaderLayerXml(strokes, pageW, pageH) {
+  return readerLayerXml((strokes || []).map((s) => serializeStrokeXml(s, pageW, pageH)).filter(Boolean));
+}
+
+/**
+ * Merge the viewer's strokes into the elements of the reader layer and return
+ * the new XML nodes. Zournal++ elements always stay. A reader stroke stays,
+ * verbatim, while the viewer still has it. Strokes that are new to the file go
+ * on top, or back into their old place when an erase was undone.
+ */
+function mergeReaderLayer(elements, viewerStrokes, pageNo, pageW, pageH) {
+  const isMine = elements.map(isReaderStroke);
+  const onDisk = new Map(); // fingerprint -> element indexes not matched yet
+  elements.forEach((el, i) => {
+    if (!isMine[i]) return;
+    const key = strokeFingerprint(el);
+    if (onDisk.has(key)) onDisk.get(key).push(i);
+    else onDisk.set(key, [i]);
+  });
+
+  const idPrefix = `xopp_pdf-reader_${pageNo}_`;
+  const out = [];
+  let added = [];
+  let next = 0;
+  const copyZournalUpTo = (end) => {
+    for (; next < end; next++) if (!isMine[next]) out.push(elements[next].rawXml);
+  };
+
+  for (const s of viewerStrokes) {
+    let xml = null;
+    let key = String(s.id || '');
+    if (key.startsWith(idPrefix)) {
+      key = key.slice(idPrefix.length).split('_')[0];
+    } else {
+      xml = serializeStrokeXml(s, pageW, pageH);
+      key = strokeFingerprint(parseLayerElements(xml)[0]);
+    }
+    const queue = onDisk.get(key);
+    if (queue && queue.length > 0) {
+      const idx = queue.shift();
+      copyZournalUpTo(idx);
+      out.push(...added, elements[idx].rawXml);
+      added = [];
+    } else {
+      added.push(xml || serializeStrokeXml(s, pageW, pageH));
     }
   }
-  return false;
+  copyZournalUpTo(elements.length);
+  out.push(...added);
+  return out;
 }
 
 /**
@@ -440,22 +544,26 @@ function mergePdfReaderStrokesIntoXopp(existingBufOrNull, pdfPath, pdfPageDims, 
 
       const pNo = page.pdfPageNo;
       handledPdfPages.add(pNo);
-      const prStrokes = cleanPdfReader[pNo] || [];
-      const newLayerXml = buildPdfReaderLayerXml(prStrokes, page.width, page.height);
-      const hasExistingPdfReaderLayer = page.segments.some((s) => s.kind === 'layer' && s.isPdfReaderLayer);
+      const readerLayers = page.segments.filter((s) => s.kind === 'layer' && s.isPdfReaderLayer);
+      const oldNodes = readerLayers.flatMap((s) => s.elements);
+      const newNodes = mergeReaderLayer(oldNodes, cleanPdfReader[pNo] || [], pNo, page.width, page.height);
+      const newLayerXml = readerLayerXml(newNodes);
 
-      if (pageHasAnyNonPdfReaderContent(page) || newLayerXml.length > 0) {
+      if (newNodes.length > 0 || page.segments.some((s) => s.hasZournalContent)) {
         hasAnyContent = true;
       }
 
-      if (!hasExistingPdfReaderLayer && newLayerXml.length === 0) {
+      const isUnchanged = readerLayers.length <= 1
+        && newNodes.length === oldNodes.length
+        && newNodes.every((xml, i) => xml === oldNodes[i].rawXml);
+      if (isUnchanged) {
         // Untouched page: emit exact original bytes verbatim!
         out += page.rawXml + (page.trailingGap || '');
         continue;
       }
 
       let innerOut = '';
-      if (hasExistingPdfReaderLayer) {
+      if (readerLayers.length > 0) {
         let replaced = false;
         for (const seg of page.segments) {
           if (seg.kind === 'layer' && seg.isPdfReaderLayer) {
@@ -557,6 +665,10 @@ function getXoppPath(pdfPath) {
 
 module.exports = {
   PDF_READER_LAYER_NAME,
+  isReaderStroke,
+  mergeReaderLayer,
+  parseLayerElements,
+  strokeFingerprint,
   computeBufferHash,
   parseXoppDocument,
   parseXoppBufferToStrokes,
