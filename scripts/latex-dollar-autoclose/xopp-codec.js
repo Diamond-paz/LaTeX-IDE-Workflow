@@ -165,6 +165,13 @@ function isReaderStroke(el) {
     && el.body.trim().length > 0;
 }
 
+/** True if the reader's PDF export can reproduce this element. */
+function isDrawableStroke(el) {
+  if (el.tag !== 'stroke') return false;
+  const { tool = 'pen', style = 'plain', fill } = el.attrs;
+  return (tool === 'pen' || tool === 'highlighter') && style === 'plain' && fill === undefined;
+}
+
 /**
  * Content identity of a reader stroke. Covers tool, colour, width and points at
  * the precision the reader writes, and skips what Zournal++ changes when it saves
@@ -382,6 +389,7 @@ function parseStrokesFromLayer(layer, pageW, pageH, pageNo, startIdx, readerIds)
 /**
  * Parse a .xopp Buffer into normalized strokes keyed STRICTLY by 1-based PDF pageno.
  * Non-PDF inserted pages (type="solid", etc.) and out-of-range pageno pages are excluded.
+ * needsZournalExport: the file holds content that only Zournal++ can export to PDF.
  */
 function parseXoppBufferToStrokes(rawBuf, opts = {}) {
   const doc = parseXoppDocument(rawBuf);
@@ -390,10 +398,15 @@ function parseXoppBufferToStrokes(rawBuf, opts = {}) {
   const pageDims = [];
   let hasNonPdfPages = false;
   let hasZournalContent = false;
+  let needsZournalExport = false;
 
   for (const [i, page] of doc.pages.entries()) {
     const { pageNo: pNo, kind } = places[i];
     if (kind === 'extra') hasNonPdfPages = true;
+    const elements = page.segments.flatMap((s) => s.elements || []);
+    if (kind === 'extra' || elements.some((el) => kind === 'beyond' || !isDrawableStroke(el))) {
+      needsZournalExport = true;
+    }
     if (kind !== 'pdf') continue;
 
     pageDims[pNo - 1] = { width: page.width, height: page.height };
@@ -415,6 +428,7 @@ function parseXoppBufferToStrokes(rawBuf, opts = {}) {
     revHash: computeBufferHash(rawBuf),
     hasNonPdfPages,
     hasZournalContent,
+    needsZournalExport,
   };
 }
 

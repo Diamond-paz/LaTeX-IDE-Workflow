@@ -325,7 +325,7 @@ async function saveInkFilesUnlocked(pdfPath, clientStrokesByPage, exportPdf, vie
     if (fs.existsSync(xoppPath)) await fs.promises.unlink(xoppPath);
     if (fs.existsSync(inkJsonPath)) await fs.promises.unlink(inkJsonPath);
     if (fs.existsSync(annPdfPath)) await fs.promises.unlink(annPdfPath);
-    return { annotatedPages: [], exportedFile: 'Annotations cleared', mergedStrokesByPage: Object.create(null), revHash: NO_FILE_REV, refresh, addedReaderIds: [] };
+    return { annotatedPages: [], exportedFile: 'Annotations cleared', mergedStrokesByPage: Object.create(null), revHash: NO_FILE_REV, refresh, addedReaderIds: [], exportSkipped: false };
   }
 
   await atomicWriteFile(xoppPath, mergedResult.buffer);
@@ -347,13 +347,18 @@ async function saveInkFilesUnlocked(pdfPath, clientStrokesByPage, exportPdf, vie
     .sort((a, b) => a - b);
 
   let exportedFile = null;
-  if (exportPdf) {
+  const exportSkipped = exportPdf && finalParsed.needsZournalExport;
+  if (exportSkipped) {
+    // The reader would drop text, images or extra pages from Zournal++'s export.
+    exportedFile = `${path.basename(xoppPath)} (Zournal++ updates ${path.basename(annPdfPath)})`;
+  } else if (exportPdf) {
     const outPath = await exportAnnotatedPdf(pdfPath, finalParsed.strokesByPage);
     exportedFile = path.basename(outPath);
   }
   return {
     annotatedPages,
     exportedFile,
+    exportSkipped,
     mergedStrokesByPage: finalParsed.strokesByPage,
     revHash: mergedResult.revHash,
     refresh,
