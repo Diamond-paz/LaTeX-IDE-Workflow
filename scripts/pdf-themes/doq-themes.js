@@ -40,11 +40,6 @@ const THEMES = {
     bg: '#ECEFF4',
     fg: '#3B4252',
   },
-  'sky-blue': {
-    label: 'Sky Blue',
-    bg: '#BBC3CE',
-    fg: '#28374C',
-  },
   'firefox-sepia': {
     label: 'Firefox Sepia',
     bg: '#F4ECD8',
@@ -1246,114 +1241,18 @@ function mountOkularUX() {
     coastRaf = requestAnimationFrame(step);
   }
 
-  // --- D. ZERO-DELAY Spacebar Hold-to-Pan + Hold Z Eyeglass Zoom ---
+  // --- D. ZERO-DELAY Spacebar Hold-to-Pan (0 ms activation & 0 ms restore!) ---
   let spaceHeld = false;
   let spaceShiftAtDown = false;
   let spaceDownTs = 0;
   let spacePanned = false;
-  let zKeyHeld = false;
-  let eyeglassActive = false;
-  let stylusNavReticleEl = null;
-  let stylusNavKind = '';
-  let stylusNavX = 0;
-  let stylusNavY = 0;
-  let stylusNavRaf = 0;
-  let lastNavPointerType = 'mouse';
-
-  function ensureStylusNavReticle() {
-    if (stylusNavReticleEl && stylusNavReticleEl.isConnected) return stylusNavReticleEl;
-    if (!document.body) return null;
-    const el = document.createElement('div');
-    el.id = 'doqStylusNavReticle';
-    el.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(el);
-    stylusNavReticleEl = el;
-    return el;
-  }
-
-  function desiredStylusNavKind(target) {
-    if (lastNavPointerType !== 'pen') return '';
-    if (document.documentElement.getAttribute('data-doq-ink-active') === 'true' && !spaceHeld && !eyeglassActive) {
-      return '';
-    }
-    if (!target || !container.contains(target) || isInteractiveElement(target)) {
-      if (!handActive && !midActive) return '';
-    }
-    if (midActive || (eyeglassActive && !spaceHeld)) return 'zoom';
-    const app = window.PDFViewerApplication;
-    const isHandMode = spaceHeld || handActive || (app?.pdfCursorTools?.activeTool === 1);
-    if (isHandMode) return handActive ? 'grabbing' : 'grab';
-    return '';
-  }
-
-  function renderStylusNavIcon(el, kind) {
-    if (stylusNavKind === kind) return;
-    stylusNavKind = kind;
-    if (kind === 'zoom') {
-      el.innerHTML =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="#f8fafc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-        '<circle cx="10.5" cy="10.5" r="6.5" fill="rgba(15,23,42,0.45)"/>' +
-        '<line x1="15.5" y1="15.5" x2="21" y2="21"/>' +
-        '<line x1="8" y1="10.5" x2="13" y2="10.5"/><line x1="10.5" y1="8" x2="10.5" y2="13"/></svg>';
-    } else if (kind === 'grabbing') {
-      el.innerHTML =
-        '<svg viewBox="0 0 24 24" fill="rgba(15,23,42,0.55)" stroke="#f8fafc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="M8 11V8.5a1.2 1.2 0 0 1 2.4 0V11M10.4 10V7.8a1.2 1.2 0 0 1 2.4 0V10M12.8 10.2V8.2a1.2 1.2 0 0 1 2.4 0V11M15.2 11.2V9.5a1.1 1.1 0 0 1 2.2 0v4.2c0 3.2-2.2 5.3-5.4 5.3h-1.2c-2.6 0-4.4-1.5-5.3-4l-1.1-2.8a1.2 1.2 0 0 1 2.1-1.1L8 13"/>' +
-        '</svg>';
-    } else {
-      el.innerHTML =
-        '<svg viewBox="0 0 24 24" fill="rgba(15,23,42,0.45)" stroke="#f8fafc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="M9 11V5.5a1.2 1.2 0 0 1 2.4 0V10M11.4 10V4.5a1.2 1.2 0 0 1 2.4 0V10M13.8 10V5.5a1.2 1.2 0 0 1 2.4 0V11M16.2 11V7.5a1.1 1.1 0 0 1 2.2 0v6.2c0 3.3-2.3 5.8-5.7 5.8h-1.1c-2.6 0-4.6-1.5-5.6-4.1l-1.5-3.6a1.2 1.2 0 0 1 2.1-1.1L9 13"/>' +
-        '</svg>';
-    }
-  }
-
-  function hideStylusNavReticle() {
-    document.documentElement.removeAttribute('data-doq-stylus-reticle');
-    if (stylusNavReticleEl) stylusNavReticleEl.style.display = 'none';
-  }
-
-  function updateStylusNavReticle(clientX, clientY, target) {
-    const kind = desiredStylusNavKind(target);
-    if (!kind) {
-      hideStylusNavReticle();
-      return;
-    }
-    stylusNavX = Math.round(clientX);
-    stylusNavY = Math.round(clientY);
-    if (!stylusNavRaf) {
-      stylusNavRaf = requestAnimationFrame(() => {
-        stylusNavRaf = 0;
-        const el = ensureStylusNavReticle();
-        if (!el) return;
-        const k = desiredStylusNavKind(target);
-        if (!k) {
-          hideStylusNavReticle();
-          return;
-        }
-        document.documentElement.setAttribute('data-doq-stylus-reticle', 'true');
-        renderStylusNavIcon(el, k);
-        el.style.transform = `translate3d(${stylusNavX}px, ${stylusNavY}px, 0)`;
-        el.style.display = 'block';
-      });
-    }
-  }
-
-  function setEyeglassState(active) {
-    eyeglassActive = Boolean(active);
-    if (eyeglassActive) {
-      document.documentElement.setAttribute('data-doq-eyeglass', 'true');
-    } else {
-      document.documentElement.removeAttribute('data-doq-eyeglass');
-    }
-    document.dispatchEvent(new CustomEvent('doq:cursor-refresh'));
-  }
 
   function engageSpacePanImmediate(shiftKey) {
     spaceHeld = true;
     spaceShiftAtDown = shiftKey;
     spaceDownTs = performance.now();
     spacePanned = false;
+    // Set attributes synchronously on keydown frame 0 so ink/select NEVER steal drags!
     document.documentElement.setAttribute('data-doq-space-pan', 'true');
     document.documentElement.classList.add('doq-space-panning');
     document.dispatchEvent(new CustomEvent('doq:cursor-refresh'));
@@ -1367,10 +1266,6 @@ function mountOkularUX() {
     spacePanned = false;
     document.documentElement.removeAttribute('data-doq-space-pan');
     document.documentElement.classList.remove('doq-space-panning');
-    // If Z is still held, restore eyeglass zoom immediately!
-    if (zKeyHeld) {
-      setEyeglassState(true);
-    }
     document.dispatchEvent(new CustomEvent('doq:cursor-refresh'));
     if (wasTap) {
       const dist = Math.round(container.clientHeight * 0.42);
@@ -1385,36 +1280,13 @@ function mountOkularUX() {
       releaseSpacePanImmediate(true);
       return;
     }
-    if (e.key && e.key.toLowerCase() === 'z' && zKeyHeld) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      zKeyHeld = false;
-      if (midActive && midButtonMask === 1) {
-        endMiddleZoom();
-      }
-      setEyeglassState(false);
-      hideStylusNavReticle();
-      return;
-    }
     if (e.key && e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-      if (midActive && midButtonMask === 0) {
-        endMiddleZoom();
-      }
-      if (window.__doqStylus?.onButtonUp) {
-        window.__doqStylus.onButtonUp('btn1');
-      } else {
-        document.dispatchEvent(new CustomEvent('doq:eraser-key-up'));
-      }
+      document.dispatchEvent(new CustomEvent('doq:eraser-key-up'));
     }
   }, { capture: true });
 
   window.addEventListener('blur', () => {
     if (spaceHeld) releaseSpacePanImmediate(false);
-    if (zKeyHeld || eyeglassActive) {
-      zKeyHeld = false;
-      setEyeglassState(false);
-    }
-    hideStylusNavReticle();
   });
 
   // --- E. Keyboard Navigation & Shortcuts ---
@@ -1477,15 +1349,6 @@ function mountOkularUX() {
       document.dispatchEvent(new CustomEvent('doq:reload-ink'));
       return;
     }
-    if (keyLower === 'z' && !e.shiftKey) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      if (!zKeyHeld && !e.repeat) {
-        zKeyHeld = true;
-        setEyeglassState(true);
-      }
-      return;
-    }
     if (keyLower === 'p' && !e.shiftKey) {
       e.preventDefault();
       e.stopImmediatePropagation();
@@ -1501,17 +1364,8 @@ function mountOkularUX() {
     if (keyLower === 'e' && !e.shiftKey) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (spaceHeld) {
-        spacePanned = true;
-        setEyeglassState(true);
-        return;
-      }
       if (!e.repeat) {
-        if (window.__doqStylus?.onButtonDown) {
-          window.__doqStylus.onButtonDown('btn1', { pointerType: 'keyboard', key: 'e', button: 2, buttons: 0, clientX: 0, clientY: 0 }, false);
-        } else {
-          document.dispatchEvent(new CustomEvent('doq:eraser-key-down'));
-        }
+        document.dispatchEvent(new CustomEvent('doq:eraser-key-down'));
       }
       return;
     }
@@ -1653,14 +1507,11 @@ function mountOkularUX() {
     const now = performance.now();
     const dx = e.clientX - handLastX;
     const dy = e.clientY - handLastY;
-    // Eliminate sub-pixel stationary jitter on 266 Hz stylus digitizers without adding drag lag
-    const minDelta = e.pointerType === 'pen' ? 0.35 : 0.01;
-    if (Math.hypot(dx, dy) < minDelta) return;
+    if (dx === 0 && dy === 0) return;
 
     handMoved = true;
     e.preventDefault();
     e.stopPropagation();
-    updateStylusNavReticle(e.clientX, e.clientY, container);
 
     const dt = Math.max(4, now - handLastTs);
     const instSpeed = Math.hypot(dx, dy) / dt;
@@ -1785,54 +1636,17 @@ function mountOkularUX() {
     }
   }, { capture: true });
 
-  // Track last non-selection tool so Stylus Button 2 tap toggles Selection <-> previous tool cleanly
-  let lastNonSelectMode = { ink: false, tool: 1 };
-
-  // Hover tracker for GPU Stylus Hand / Eyeglass reticle (zero ghosting!)
-  window.addEventListener('pointermove', (e) => {
-    lastNavPointerType = e.pointerType || 'mouse';
-    if (lastNavPointerType !== 'pen') {
-      hideStylusNavReticle();
-      return;
-    }
-    updateStylusNavReticle(e.clientX, e.clientY, e.target);
-  }, { capture: true, passive: true });
-
-  document.addEventListener('pointerleave', () => hideStylusNavReticle(), { passive: true });
-
   // Capture pointerdown on document -> fires BEFORE container & BEFORE doq-ink.js!
   document.addEventListener('pointerdown', (e) => {
-    lastNavPointerType = e.pointerType || 'mouse';
     if (!container.contains(e.target)) return;
     stopKineticCoast();
     stopSmoothScroll();
 
-    const isStylus = e.pointerType === 'pen';
-    const isSpaceChordZoom = spaceHeld && (e.button === 1 || e.button === 2);
-    const isEyeglassZoom = eyeglassActive && !spaceHeld && e.button === 0;
-
-    // Middle mouse button (button===1) OR Hold-Z Eyeglass drag OR Space+StylusBtn2 -> Continuous Zoom!
-    if ((e.button === 1 && !isStylus) || isSpaceChordZoom || isEyeglassZoom) {
+    // Middle mouse button (button===1) OR Stylus Button 2 (middle=1 or Huion factory right-click=2 on pen) -> Continuous Zoom!
+    const isStylusBtn2Zoom = e.pointerType === 'pen' && e.button === 2;
+    if (e.button === 1 || isStylusBtn2Zoom) {
       if (isInteractiveElement(e.target)) return;
-      if (spaceHeld) spacePanned = true;
-      const mask = isEyeglassZoom ? 1 : (e.button === 2 ? 2 : 4);
-      startMiddleZoom(e, mask);
-      return;
-    }
-
-    // Stylus Button 2 (button===2 on pen OR mouse-emulated right-click on PDF canvas, WITHOUT Space):
-    // Routed through deterministic doq-stylus.js state machine (tap=Selection<->Prev, double-tap=Redo, hold=temp Selection)
-    if (e.button === 2 && !spaceHeld) {
-      if (isInteractiveElement(e.target)) return;
-      midSuppressContextMenuUntil = performance.now() + 600;
-      e.preventDefault();
-      e.stopPropagation();
-      if (window.__doqStylus?.onButtonDown) {
-        const res = window.__doqStylus.onButtonDown('btn2', e, spaceHeld);
-        if (res && res.startDragZoom) {
-          startMiddleZoom(e, 2);
-        }
-      }
+      startMiddleZoom(e, isStylusBtn2Zoom ? 2 : 4);
       return;
     }
 
@@ -1846,6 +1660,7 @@ function mountOkularUX() {
         spacePanned = true;
       } else {
         if (e.shiftKey) return;
+        if (e.pointerType === 'pen') return; // Wacom / Huion stylus draws directly
         if (document.documentElement.getAttribute('data-doq-ink-active') === 'true') return;
         const app = window.PDFViewerApplication;
         if (app?.pdfCursorTools?.activeTool !== 1) return;
@@ -1869,7 +1684,6 @@ function mountOkularUX() {
       dragMaxY = Math.max(0, container.scrollHeight - container.clientHeight);
       dragDirty = false;
       document.documentElement.classList.add('doq-hand-grabbing');
-      if (isStylus) updateStylusNavReticle(e.clientX, e.clientY, container);
       try { container.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
       window.addEventListener('pointermove', onHandPointerMove, true);
       window.addEventListener('pointerup', onHandPointerUp, true);
@@ -1878,7 +1692,7 @@ function mountOkularUX() {
     }
   }, { capture: true });
 
-  // Expose nav bridge for doq-stylus.js
+  // Expose nav bridge for Stylus Settings modal live readout
   window.__doqNavApi = {
     switchCursorToolAndExitInk: (toolIdx, msg) => {
       switchCursorToolAndExitInk(toolIdx, msg || '');
@@ -1891,18 +1705,12 @@ function mountOkularUX() {
     showToast: (msg, ms) => showHudToast(msg, ms),
   };
 
-  window.addEventListener('pointerup', (e) => {
-    if (e.button === 2) {
-      window.__doqStylus?.onButtonUp?.('btn2');
-    }
-  }, { capture: true });
-
-  // Space + Stylus Button hover-drag zoom (only when Space is held — Button 2 alone is Selection!)
+  // Also support Stylus Button 2 hover-drag zoom (holding barrel button while hovering without touching tip!)
   document.addEventListener('pointermove', (e) => {
-    if (midActive || e.pointerType !== 'pen' || !spaceHeld) return;
+    if (midActive || e.pointerType !== 'pen') return;
     if (!container.contains(e.target) || isInteractiveElement(e.target)) return;
+    // Tip NOT touching (buttons & 1 === 0), while Button 2 (middle=4 or Huion right=2) IS held
     if ((e.buttons & 1) === 0 && ((e.buttons & 4) !== 0 || (e.buttons & 2) !== 0)) {
-      spacePanned = true;
       const mask = (e.buttons & 4) !== 0 ? 4 : 2;
       startMiddleZoom(e, mask);
     }
@@ -1955,7 +1763,11 @@ enableHighDpiRendering();
 let bootTheme = 'nord-light';
 try {
   const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved && THEMES[saved]) bootTheme = saved;
+  if (saved && THEMES[saved]) {
+    bootTheme = saved;
+  } else if (saved) {
+    localStorage.setItem(STORAGE_KEY, bootTheme);
+  }
 } catch (_) { /* ignore */ }
 applyThemeInstant(bootTheme, false);
 document.documentElement.setAttribute('data-doq-sb-touching', 'false');

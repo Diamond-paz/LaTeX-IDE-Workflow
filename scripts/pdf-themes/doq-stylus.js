@@ -384,6 +384,47 @@ function isInsidePdfViewport(target) {
   return true;
 }
 
+let modalListenersAttached = false;
+
+function onModalPointerDownReadout(e) {
+  if (e.pointerType) liveInfo.pointerType = e.pointerType;
+  if (typeof e.pressure === 'number') liveInfo.pressure = e.pressure.toFixed(2);
+  recordPointerMeta(e, 'down');
+}
+
+function onModalPointerMoveReadout(e) {
+  if (e.pointerType) liveInfo.pointerType = e.pointerType;
+  if (typeof e.pressure === 'number') liveInfo.pressure = e.pressure.toFixed(2);
+  updateLiveReadoutDOM();
+}
+
+function onModalToolChanged() {
+  updateLiveReadoutDOM();
+}
+
+function attachModalReadoutListeners() {
+  if (modalListenersAttached) return;
+  modalListenersAttached = true;
+  window.addEventListener('pointerdown', onModalPointerDownReadout, { passive: true });
+  window.addEventListener('pointermove', onModalPointerMoveReadout, { passive: true });
+  document.addEventListener('doq:tool-changed', onModalToolChanged);
+}
+
+function detachModalReadoutListeners() {
+  if (!modalListenersAttached) return;
+  modalListenersAttached = false;
+  window.removeEventListener('pointerdown', onModalPointerDownReadout);
+  window.removeEventListener('pointermove', onModalPointerMoveReadout);
+  document.removeEventListener('doq:tool-changed', onModalToolChanged);
+}
+
+function closeStylusModal(modal) {
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  captureActive = false;
+  detachModalReadoutListeners();
+}
+
 function installContextMenuBlocking() {
   const vc = document.getElementById('viewerContainer');
   if (vc) {
@@ -410,38 +451,11 @@ function installContextMenuBlocking() {
   if (vc) {
     vc.addEventListener('contextmenu', blockCtx, { capture: true });
     vc.addEventListener('auxclick', blockAux, { capture: true });
-    vc.addEventListener('pointerdown', (e) => {
-      if (e.button === 2 && isInsidePdfViewport(e.target)) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }, { capture: true });
-    vc.addEventListener('pointerup', (e) => {
-      if (e.button === 2 && isInsidePdfViewport(e.target)) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-    }, { capture: true });
   }
-
-  // Live pointer metadata & safety reset on leave/blur
-  window.addEventListener('pointermove', (e) => {
-    if (e.pointerType) liveInfo.pointerType = e.pointerType;
-    if (typeof e.pressure === 'number') liveInfo.pressure = e.pressure.toFixed(2);
-    onButtonMotion('btn1', e);
-    onButtonMotion('btn2', e);
-    onButtonMotion('btn3', e);
-    updateLiveReadoutDOM();
-  }, { capture: true, passive: true });
-
-  document.addEventListener('pointerleave', cancelAllHolds, { passive: true });
-  window.addEventListener('pointercancel', cancelAllHolds, { capture: true });
-  window.addEventListener('blur', cancelAllHolds);
-  document.addEventListener('doq:tool-changed', () => updateLiveReadoutDOM());
 }
 
 /* ==========================================================================
-   Toolbar Button & Settings Modal UI (#doqStylusButton + #doqStylusModal)
+   Secondary Toolbar Menu Item & Settings Modal UI (#doqStylusMenuItem)
    ========================================================================== */
 function renderProfileControls(modal) {
   const sel = modal.querySelector('#doqStylusProfileSelect');
@@ -522,8 +536,7 @@ function mountStylusModal() {
 
   modal.addEventListener('click', (e) => e.stopPropagation());
   modal.querySelector('#doqStylusCloseBtn').addEventListener('click', () => {
-    modal.hidden = true;
-    captureActive = false;
+    closeStylusModal(modal);
   });
 
   modal.querySelector('#doqStylusCaptureBtn').addEventListener('click', (e) => {
@@ -603,52 +616,67 @@ function mountStylusModal() {
   });
 
   document.addEventListener('click', (e) => {
-    if (!modal.hidden && !e.target.closest?.('#doqStylusButton') && !modal.contains(e.target)) {
-      modal.hidden = true;
-      captureActive = false;
+    if (!modal.hidden && !e.target.closest?.('#doqStylusMenuItem') && !modal.contains(e.target)) {
+      closeStylusModal(modal);
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.hidden) {
+      closeStylusModal(modal);
     }
   });
 
   renderProfileControls(modal);
 }
 
-function mountStylusToolbarButton() {
-  if (document.getElementById('doqStylusButton')) return;
-  const toolbarRight = document.getElementById('toolbarViewerRight');
-  if (!toolbarRight) return;
+function mountStylusToolsMenuItem() {
+  const oldBtn = document.getElementById('doqStylusButton');
+  if (oldBtn) oldBtn.remove();
+  if (document.getElementById('doqStylusMenuItem')) return;
+
+  const container = document.getElementById('secondaryToolbarButtonContainer');
+  if (!container) return;
+
+  const docProps = document.getElementById('documentProperties');
 
   const btn = document.createElement('button');
-  btn.id = 'doqStylusButton';
-  btn.className = 'toolbarButton';
+  btn.id = 'doqStylusMenuItem';
+  btn.className = 'toolbarButton labeled';
   btn.type = 'button';
+  btn.tabIndex = 0;
   btn.title = 'Stylus & Hotkeys — live readout, profiles & button capture';
-  btn.setAttribute('aria-label', 'Stylus & Hotkeys');
+  btn.setAttribute('aria-label', 'Stylus Settings');
   btn.innerHTML =
-    '<svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
+    '<svg class="doq-menu-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M13.5 3.5l3 3-9.5 9.5L3 17l1-4z"/>' +
     '<circle cx="12.5" cy="7.5" r="0.9" fill="currentColor"/>' +
     '<circle cx="10.2" cy="9.8" r="0.9" fill="currentColor"/>' +
-    '</svg>';
+    '</svg>' +
+    '<span>Stylus Settings…</span>';
 
   btn.addEventListener('click', (e) => {
     e.stopPropagation();
+    try {
+      window.PDFViewerApplication?.secondaryToolbar?.close?.();
+    } catch (_) { /* ignore */ }
     mountStylusModal();
     const modal = document.getElementById('doqStylusModal');
     if (!modal) return;
-    modal.hidden = !modal.hidden;
     if (!modal.hidden) {
+      closeStylusModal(modal);
+    } else {
+      modal.hidden = false;
       renderProfileControls(modal);
       updateLiveReadoutDOM();
+      attachModalReadoutListeners();
     }
   });
 
-  const zBtn = document.getElementById('doqOpenZournalButton');
-  if (zBtn && zBtn.parentNode === toolbarRight) {
-    zBtn.insertAdjacentElement('afterend', btn);
+  if (docProps && docProps.parentNode === container) {
+    container.insertBefore(btn, docProps);
   } else {
-    const sec = document.getElementById('secondaryToolbarToggle');
-    if (sec && sec.parentNode === toolbarRight) toolbarRight.insertBefore(btn, sec);
-    else toolbarRight.appendChild(btn);
+    container.appendChild(btn);
   }
 }
 
@@ -664,9 +692,9 @@ window.__doqStylus = {
 
 function initStylusModule() {
   installContextMenuBlocking();
-  mountStylusToolbarButton();
+  mountStylusToolsMenuItem();
   mountStylusModal();
-  setTimeout(mountStylusToolbarButton, 300);
+  setTimeout(mountStylusToolsMenuItem, 300);
   setTimeout(installContextMenuBlocking, 300);
 }
 
