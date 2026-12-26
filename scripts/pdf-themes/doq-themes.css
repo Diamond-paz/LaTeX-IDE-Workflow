@@ -441,46 +441,6 @@ html.doq-middle-zooming #viewerContainer .pdfViewer {
   pointer-events: none !important;
 }
 
-/* Hold Z Eyeglass Zoom cursor & Stylus Hand reticle cursor suppression (zero double-cursor!) */
-html[data-doq-eyeglass="true"]:not(.doq-space-panning) #viewerContainer {
-  cursor: zoom-in !important;
-  user-select: none !important;
-}
-
-html[data-doq-eyeglass="true"]:not(.doq-space-panning) #viewerContainer .pdfViewer {
-  pointer-events: none !important;
-}
-
-html[data-doq-stylus-reticle="true"] #viewerContainer,
-html[data-doq-stylus-reticle="true"] #viewerContainer .pdfViewer,
-html[data-doq-stylus-reticle="true"] #viewerContainer .pdfViewer .page,
-html[data-doq-stylus-reticle="true"] #viewerContainer .pdfViewer .page * {
-  cursor: none !important;
-}
-
-/* Lightweight GPU Stylus Hand / Eyeglass reticle (only visible when stylus uses Hand or Eyeglass!) */
-#doqStylusNavReticle {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 24px;
-  height: 24px;
-  margin-left: -12px;
-  margin-top: -12px;
-  display: none;
-  pointer-events: none;
-  z-index: 99999;
-  will-change: transform;
-  contain: layout style;
-}
-
-#doqStylusNavReticle svg {
-  display: block;
-  width: 24px;
-  height: 24px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.7));
-}
-
 /* Transient Zoom / Shortcut HUD Pill */
 #doqZoomHud {
   position: fixed;

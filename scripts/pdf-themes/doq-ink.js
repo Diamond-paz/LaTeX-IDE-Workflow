@@ -265,7 +265,6 @@ function ensureCursorReticle() {
 }
 
 function hideCursorReticle() {
-  document.documentElement.removeAttribute('data-doq-reticle-exclusive');
   if (cursorReticleEl) {
     cursorReticleEl.style.display = 'none';
   }
@@ -346,7 +345,6 @@ function shouldShowReticleAtTarget(target) {
   const docEl = document.documentElement;
   if (
     docEl.getAttribute('data-doq-space-pan') === 'true' ||
-    docEl.getAttribute('data-doq-eyeglass') === 'true' ||
     docEl.classList.contains('doq-space-panning') ||
     docEl.classList.contains('doq-hand-grabbing') ||
     docEl.classList.contains('doq-middle-zooming')
@@ -354,14 +352,12 @@ function shouldShowReticleAtTarget(target) {
     return false;
   }
   const tool = getEffectiveDisplayTool();
-  // Mouse + Pen uses ONLY the native OS hardware PNG cursor (zero double cursor!)
+  // Always show true-to-scale GPU reticle for Eraser & Highlighter (mouse + stylus!),
+  // and also for Pen whenever stylus is active (Windows Ink hides CSS cursors).
   if (tool === 'pen' && lastPointerType !== 'pen') return false;
-  if (drawingState) return true;
-  if (!target || typeof target.closest !== 'function') return false;
+  if (!target || typeof target.closest !== 'function') return Boolean(drawingState);
   if (isInteractiveUi(target)) return false;
-  // Keep reticle visible across page gaps inside #viewerContainer (zero page-gap flicker!)
-  const vc = document.getElementById('viewerContainer');
-  return Boolean(vc && vc.contains(target));
+  return Boolean(drawingState || target.closest('.pdfViewer .page'));
 }
 
 let lastAppliedCssCursor = '';
@@ -372,18 +368,16 @@ let reticleRafId = 0;
 
 function flushCursorReticleFrame() {
   reticleRafId = 0;
-  const rx = Math.round(pendingReticleX);
-  const ry = Math.round(pendingReticleY);
+  // During active strokes, keep reticle locked at pointer coordinates with ZERO DOM traversal!
   if (drawingState) {
     const el = ensureCursorReticle();
     if (!el) return;
     const tool = getEffectiveDisplayTool();
     if (tool === 'pen' && lastPointerType !== 'pen') {
-      hideCursorReticle();
+      el.style.display = 'none';
       return;
     }
-    document.documentElement.setAttribute('data-doq-reticle-exclusive', 'true');
-    el.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+    el.style.transform = `translate3d(${pendingReticleX}px, ${pendingReticleY}px, 0)`;
     if (el.style.display !== 'block') {
       renderCursorReticleGraphics();
       el.style.display = 'block';
@@ -397,9 +391,7 @@ function flushCursorReticleFrame() {
   renderCursorReticleGraphics();
   const el = ensureCursorReticle();
   if (!el) return;
-  // Strictly ONE cursor layer: hide CSS cursor while GPU reticle is active -> ZERO ghosting!
-  document.documentElement.setAttribute('data-doq-reticle-exclusive', 'true');
-  el.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
+  el.style.transform = `translate3d(${pendingReticleX}px, ${pendingReticleY}px, 0)`;
   if (el.style.display !== 'block') {
     el.style.display = 'block';
   }
@@ -416,12 +408,25 @@ function positionCursorReticle(clientX, clientY, target) {
 }
 
 function refreshReticleVisibilityNow() {
+  if (drawingState) {
+    // Avoid elementFromPoint() forced reflow mid-stroke
+    if (lastPointerPos) {
+      pendingReticleX = lastPointerPos.x;
+      pendingReticleY = lastPointerPos.y;
+      if (!reticleRafId) {
+        reticleRafId = requestAnimationFrame(flushCursorReticleFrame);
+      }
+    }
+    return;
+  }
   if (!lastPointerPos) {
     hideCursorReticle();
     return;
   }
+  const elAt = document.elementFromPoint(lastPointerPos.x, lastPointerPos.y);
   pendingReticleX = lastPointerPos.x;
   pendingReticleY = lastPointerPos.y;
+  pendingReticleTarget = elAt;
   if (!reticleRafId) {
     reticleRafId = requestAnimationFrame(flushCursorReticleFrame);
   }
@@ -442,13 +447,31 @@ function updateInkCursor() {
   const tool = getEffectiveDisplayTool();
   const dark = isDarkThemeActive();
   const bIdx = activeBrushIdxFor(tool);
-  let cssVal = 'none';
+  let cacheKey = '';
+  let cssVal = '';
 
-  // Only Mouse + Pen uses hardware PNG cursor; Eraser, Highlighter & ALL Stylus tools use
-  // strictly cursor:none + single GPU reticle so two cursors NEVER ghost or jitter!
-  if (tool === 'pen' && lastPointerType !== 'pen') {
+  if (tool === 'eraser' || tool === 'highlighter') {
+    // Crisp minimal 12x12 center-pip PNG cursor (strictly <= 32px so Windows DPI never
+    // drops it) paired with the true-to-scale GPU #doqInkCursorReticle -> zero ghosting!
+    cacheKey = `pip|${dark}`;
+    cssVal = cursorCache.get(cacheKey);
+    if (!cssVal) {
+      cssVal = buildPngCursor((ctx, size) => {
+        const c = size / 2;
+        ctx.beginPath();
+        ctx.arc(c, c, 2.4, 0, Math.PI * 2);
+        ctx.fillStyle = dark ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.92)';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(c, c, 1.3, 0, Math.PI * 2);
+        ctx.fillStyle = dark ? '#F1F5F9' : '#111111';
+        ctx.fill();
+      }, 12, 6, 6);
+      cursorCache.set(cacheKey, cssVal);
+    }
+  } else {
     const colHex = getEffectiveDisplayHex(getColorInfo(penColorId));
-    const cacheKey = `pen-png|${colHex}|${bIdx}|${dark}`;
+    cacheKey = `pen-png|${colHex}|${bIdx}|${dark}`;
     cssVal = cursorCache.get(cacheKey);
     if (!cssVal) {
       const diam = bIdx === 0 ? 4.8 : bIdx === 1 ? 7.0 : 9.8;
@@ -978,20 +1001,18 @@ function attachDrawingListeners() {
 
   container.addEventListener('pointerdown', (e) => {
     lastPointerType = e.pointerType || 'mouse';
-    // Spacebar hold, Hold-Z Eyeglass, or middle/chord zoom overrides ink — never draw!
+    // Spacebar hold or middle/stylus-2 zoom temporarily overrides ink — never draw!
     if (document.documentElement.getAttribute('data-doq-space-pan') === 'true') return;
-    if (document.documentElement.getAttribute('data-doq-eyeglass') === 'true') return;
     if (document.documentElement.classList.contains('doq-middle-zooming')) return;
 
     const isStylus = e.pointerType === 'pen';
-    // Middle click or Stylus Button 2 (Selection / chord zoom) handled in doq-themes.js — zero stray dots!
+    // Stylus Button 2 (middle click button===1, or Huion factory right-click button===2 on pen) -> zoom handled in doq-themes.js!
     if (e.button === 1 || (isStylus && e.button === 2)) return;
 
     const isTempEraser = Boolean(tempEraserState && tempEraserState.active);
     const isNativeStylusEraser = isStylus && ((e.buttons & 32) !== 0 || e.button === 5);
-    // Do NOT hijack stylus when the user is explicitly in Hand or Text Selection mode!
-    if (!inkModeActive && !isTempEraser && !isNativeStylusEraser) return;
-    if (e.button !== 0 && !isTempEraser && !isNativeStylusEraser) return;
+    if (!inkModeActive && !isStylus && !isTempEraser) return;
+    if (e.button !== 0 && !isStylus && !isTempEraser) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
 
     const pageDiv = e.target?.closest?.('.pdfViewer .page');
@@ -1002,6 +1023,8 @@ function attachDrawingListeners() {
     if (popoverOpen) closePenPopoverAndFocusDoc();
     if (isNativeStylusEraser && (!tempEraserState || !tempEraserState.active)) {
       beginTempEraser('stylus');
+    } else if (isStylus && !inkModeActive && !isTempEraser) {
+      enterInkMode(currentTool, false, false);
     }
 
     e.preventDefault();

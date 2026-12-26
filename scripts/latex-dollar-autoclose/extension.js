@@ -501,7 +501,52 @@ function activate(context) {
           stdio: 'ignore',
           windowsHide: false,
         });
+
+        // Wait for spawn confirmation before closing the VS Code PDF tab
+        const spawnedOk = await new Promise((resolve) => {
+          let settled = false;
+          const finish = (ok) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            resolve(ok);
+          };
+          const timer = setTimeout(() => finish(Boolean(child.pid)), 4000);
+          child.once('spawn', () => finish(true));
+          child.once('error', () => finish(false));
+        });
+
+        if (!spawnedOk) {
+          vscode.window.showErrorMessage(`Failed to launch Zournal++: ${exePath}`);
+          return false;
+        }
         child.unref();
+
+        // Close ONLY the matching PDF editor tab (never .tex files or the IDE window)
+        const targetNorm = path.resolve(pdfPath).toLowerCase();
+        const targetBase = path.basename(pdfPath).toLowerCase();
+        const tabsToClose = [];
+        for (const group of vscode.window.tabGroups.all) {
+          for (const tab of group.tabs) {
+            const inp = tab.input;
+            if (inp && inp.uri && inp.uri.fsPath) {
+              if (path.resolve(inp.uri.fsPath).toLowerCase() === targetNorm) {
+                tabsToClose.push(tab);
+              }
+            } else if (inp && typeof inp.viewType === 'string') {
+              const vt = inp.viewType.toLowerCase();
+              const lbl = String(tab.label || '').toLowerCase();
+              if (vt.includes('latex-workshop-pdf') && (lbl === targetBase || lbl.endsWith(targetBase))) {
+                tabsToClose.push(tab);
+              }
+            }
+          }
+        }
+        if (tabsToClose.length > 0) {
+          try {
+            await vscode.window.tabGroups.close(tabsToClose, true);
+          } catch (_) { /* ignore if tab was already closed */ }
+        }
         return true;
       } catch (err) {
         vscode.window.showErrorMessage(`Failed to launch Zournal++: ${err.message || err}`);
