@@ -75,6 +75,8 @@ function saveBrushSizes() {
   } catch (_) { /* ignore */ }
 }
 
+// A press shorter than this that erased nothing is a tap; pen buttons are slower than keys.
+const ERASER_TAP_MS = 400;
 let tempEraserState = null; // { source: 'key'|'stylus', prevInkActive, prevTool, keyDownTs, didErase }
 let lastPointerType = 'mouse';
 let lastPointerPos = null; // { x, y }
@@ -1029,7 +1031,11 @@ function attachDrawingListeners() {
     positionCursorReticle(e.clientX, e.clientY, e.target);
   }, { capture: true, passive: true });
 
-  document.addEventListener('pointerleave', () => hideCursorReticle(), { passive: true });
+  document.addEventListener('pointerleave', (e) => {
+    hideCursorReticle();
+    // A pen lifted out of range sends no further move that could end its eraser
+    if (e.pointerType === 'pen' && !drawingState) endTempEraser('stylus');
+  }, { passive: true });
   window.addEventListener('blur', () => {
     hideCursorReticle();
     if (tempEraserState && tempEraserState.active) {
@@ -1848,7 +1854,15 @@ function mountPenToolbarUI() {
 }
 
 function beginTempEraser(source) {
-  if (tempEraserState && tempEraserState.active) return;
+  if (tempEraserState && tempEraserState.active) {
+    // Key repeats never get here, so a second key press means the release was missed:
+    // keep the tool to go back to and time this press on its own.
+    if (source === 'key' && tempEraserState.source === 'key') {
+      tempEraserState.keyDownTs = performance.now();
+      tempEraserState.didErase = false;
+    }
+    return;
+  }
   tempEraserState = {
     active: true,
     source,
@@ -1871,11 +1885,11 @@ function endTempEraser(source, forceRestore = false) {
   document.documentElement.removeAttribute('data-doq-temp-eraser');
 
   const heldMs = performance.now() - st.keyDownTs;
-  const wasTapKey = !forceRestore && source === 'key' && !st.didErase && heldMs < 240;
+  const wasTapKey = !forceRestore && source === 'key' && !st.didErase && heldMs < ERASER_TAP_MS;
 
   if (wasTapKey) {
-    // Quick keyboard tap on 'E' -> normal Eraser tool toggle + open brush menu
-    handleToolHotkey('eraser');
+    // Quick tap on 'E' / Stylus Button 1 -> Eraser <-> last drawing tool
+    toggleEraserTool();
     return;
   }
 
@@ -1891,6 +1905,15 @@ function endTempEraser(source, forceRestore = false) {
     document.documentElement.removeAttribute('data-doq-ink-tool');
   }
   updatePenPopoverUI();
+}
+
+function toggleEraserTool() {
+  if (inkModeActive && currentTool === 'eraser') {
+    enterInkMode(lastDrawTool, false, true);
+    closePenPopoverAndFocusDoc();
+  } else {
+    enterInkMode('eraser', true, true);
+  }
 }
 
 function handleToolHotkey(tool) {
@@ -1913,7 +1936,7 @@ function initInkModule() {
 
   document.addEventListener('doq:pen-hotkey', () => handleToolHotkey('pen'));
   document.addEventListener('doq:highlighter-hotkey', () => handleToolHotkey('highlighter'));
-  document.addEventListener('doq:eraser-hotkey', () => handleToolHotkey('eraser'));
+  document.addEventListener('doq:eraser-hotkey', () => toggleEraserTool());
   document.addEventListener('doq:eraser-key-down', () => beginTempEraser('key'));
   document.addEventListener('doq:eraser-key-up', () => endTempEraser('key'));
   document.addEventListener('doq:cursor-refresh', () => refreshReticleVisibilityNow());

@@ -1273,6 +1273,10 @@ function mountOkularUX() {
     }
   }
 
+  // By key, position and key code: pen drivers send 'E' without a position, and
+  // other keyboard layouts report a different character for the same key.
+  const isEraserKey = (e) => e.key?.toLowerCase() === 'e' || e.code === 'KeyE' || e.keyCode === 69;
+
   window.addEventListener('keyup', (e) => {
     if (e.code === 'Space' && spaceHeld) {
       e.preventDefault();
@@ -1280,7 +1284,8 @@ function mountOkularUX() {
       releaseSpacePanImmediate(true);
       return;
     }
-    if (e.key && e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    // Whatever modifiers are down by now, the release must end the temporary eraser
+    if (isEraserKey(e)) {
       document.dispatchEvent(new CustomEvent('doq:eraser-key-up'));
     }
   }, { capture: true });
@@ -1361,7 +1366,7 @@ function mountOkularUX() {
       document.dispatchEvent(new CustomEvent('doq:highlighter-hotkey'));
       return;
     }
-    if (keyLower === 'e' && !e.shiftKey) {
+    if (isEraserKey(e) && !e.shiftKey) {
       e.preventDefault();
       e.stopImmediatePropagation();
       if (!e.repeat) {
