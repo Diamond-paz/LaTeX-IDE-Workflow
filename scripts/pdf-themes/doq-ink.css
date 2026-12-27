@@ -51,23 +51,6 @@ html[data-doq-ink-active="true"]:not(.doq-space-panning):not(.doq-middle-zooming
   user-select: none !important;
 }
 
-/* 0-ms GPU-composited visual cursor reticle (always visible for Eraser, Highlighter & Stylus!) */
-#doqInkCursorReticle {
-  position: fixed;
-  top: 0;
-  left: 0;
-  display: none;
-  pointer-events: none;
-  z-index: 99999;
-  will-change: transform;
-  contain: layout style;
-}
-
-#doqInkCursorReticle svg {
-  display: block;
-  overflow: visible;
-}
-
 html[data-doq-ink-active="true"] .pdfViewer .page .textLayer,
 html[data-doq-ink-active="true"] .pdfViewer .page .annotationLayer {
   pointer-events: none !important;

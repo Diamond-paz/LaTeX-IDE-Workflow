@@ -78,10 +78,6 @@ function saveBrushSizes() {
 // A press shorter than this that erased nothing is a tap; pen buttons are slower than keys.
 const ERASER_TAP_MS = 400;
 let tempEraserState = null; // { source: 'key'|'stylus', prevInkActive, prevTool, keyDownTs, didErase }
-let lastPointerType = 'mouse';
-let lastPointerPos = null; // { x, y }
-let cursorReticleEl = null;
-let cursorReticleKey = '';
 
 let hasUnsavedChanges = false;
 let popoverOpen = false;
@@ -230,212 +226,90 @@ function createSvgIcon(paths) {
 }
 
 /* ==========================================================================
-   Bulletproof Dual-Layer Dynamic Cursors (Zero Disappearing on Windows DPI & Stylus!)
-   Layer 1: Offscreen-<canvas> PNG data-URI cursors (<= 32x32 px) — avoids
-            Windows/Chromium Skia SVG stroke-dasharray & >32px DPI drop bugs.
-   Layer 2: 0-ms GPU-composited floating SVG reticle (#doqInkCursorReticle) —
-            renders true-to-scale Eraser hollow dashed circle (20/32/48 px) and
-            Highlighter chisel bar (and stylus Pen tip dot) across both mouse
-            and Windows Ink stylus hover/dragging!
+   Tool Cursors
+   Each tool has exactly one image, and it is the browser's native cursor. A
+   floating element that follows the pointer is always at least one frame late,
+   so next to the native cursor it shows up as a ghost trailing behind it.
    ========================================================================== */
 function getEffectiveDisplayTool() {
   if (tempEraserState && tempEraserState.active) return 'eraser';
   return currentTool;
 }
 
-function buildPngCursor(drawFn, size, hotX, hotY) {
-  try {
-    const c = document.createElement('canvas');
-    c.width = size;
-    c.height = size;
-    const ctx = c.getContext('2d');
-    if (!ctx) return 'crosshair';
-    drawFn(ctx, size);
-    const pngUrl = c.toDataURL('image/png');
-    return `url("${pngUrl}") ${hotX} ${hotY}, crosshair`;
-  } catch (_) {
-    return 'crosshair';
+/** Draw a centred cursor of `w` x `h` CSS px, at double density for scaled displays. */
+function buildCursorImage(w, h, draw) {
+  const c = document.createElement('canvas');
+  c.width = w * 2;
+  c.height = h * 2;
+  const ctx = c.getContext('2d');
+  if (!ctx) return 'crosshair';
+  ctx.scale(2, 2);
+  draw(ctx);
+  return `image-set(url("${c.toDataURL('image/png')}") 2x) ${w / 2} ${h / 2}`;
+}
+
+function drawDot(ctx, c, r, color, ring, ringWidth) {
+  ctx.beginPath();
+  ctx.arc(c, c, r + ringWidth, 0, Math.PI * 2);
+  ctx.fillStyle = ring;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(c, c, r, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+
+function buildToolCursor(tool, bIdx, dark, colHex) {
+  const mark = dark ? '#F1F5F9' : '#111111';
+  const ring = dark ? 'rgba(0,0,0,0.82)' : 'rgba(255,255,255,0.92)';
+
+  if (tool === 'pen') {
+    const r = [2.4, 3.5, 4.9][bIdx];
+    return `${buildCursorImage(20, 20, (ctx) => drawDot(ctx, 10, r, colHex, ring, 1.2))}, crosshair`;
   }
-}
 
-function ensureCursorReticle() {
-  if (cursorReticleEl && cursorReticleEl.isConnected) return cursorReticleEl;
-  if (!document.body) return null;
-  const el = document.createElement('div');
-  el.id = 'doqInkCursorReticle';
-  el.setAttribute('aria-hidden', 'true');
-  document.body.appendChild(el);
-  cursorReticleEl = el;
-  return el;
-}
-
-function hideCursorReticle() {
-  if (cursorReticleEl) {
-    cursorReticleEl.style.display = 'none';
-  }
-}
-
-function renderCursorReticleGraphics() {
-  const el = ensureCursorReticle();
-  if (!el) return;
-  const tool = getEffectiveDisplayTool();
-  const dark = isDarkThemeActive();
-  const bIdx = activeBrushIdxFor(tool);
-  const preset = activePreset(tool);
-
+  let image;
   if (tool === 'eraser') {
-    const r = preset.eraserRadiusPx;
-    const key = `eraser|${r}|${dark}`;
-    if (cursorReticleKey === key) return;
-    cursorReticleKey = key;
-    const box = r * 2 + 8;
-    const c = box / 2;
-    const outerStroke = dark ? 'rgba(0,0,0,0.82)' : 'rgba(255,255,255,0.9)';
-    const innerStroke = dark ? '#F1F5F9' : '#111111';
-    el.style.width = `${box}px`;
-    el.style.height = `${box}px`;
-    el.style.marginLeft = `${-c}px`;
-    el.style.marginTop = `${-c}px`;
-    el.innerHTML =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${box}" height="${box}" viewBox="0 0 ${box} ${box}">` +
-      `<circle cx="${c}" cy="${c}" r="${(r + 0.9).toFixed(1)}" fill="none" stroke="${outerStroke}" stroke-width="2.2"/>` +
-      `<circle cx="${c}" cy="${c}" r="${r.toFixed(1)}" fill="none" stroke="${innerStroke}" stroke-width="1.6" stroke-dasharray="4 2.5"/>` +
-      `<circle cx="${c}" cy="${c}" r="1.4" fill="${innerStroke}" stroke="${outerStroke}" stroke-width="0.7"/>` +
-      `</svg>`;
-  } else if (tool === 'highlighter') {
-    const colHex = getEffectiveDisplayHex(getColorInfo(hlColorId));
-    const key = `hl|${colHex}|${bIdx}|${dark}`;
-    if (cursorReticleKey === key) return;
-    cursorReticleKey = key;
-    const barW = bIdx === 0 ? 5.5 : bIdx === 1 ? 7.5 : 10;
-    const barH = bIdx === 0 ? 16 : bIdx === 1 ? 24 : 36;
-    const boxW = Math.ceil(barW + 10);
-    const boxH = Math.ceil(barH + 10);
-    const x = (boxW - barW) / 2;
-    const y = (boxH - barH) / 2;
-    const outline = dark ? 'rgba(255,255,255,0.85)' : 'rgba(17,17,17,0.75)';
-    el.style.width = `${boxW}px`;
-    el.style.height = `${boxH}px`;
-    el.style.marginLeft = `${-boxW / 2}px`;
-    el.style.marginTop = `${-boxH / 2}px`;
-    el.innerHTML =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${boxW}" height="${boxH}" viewBox="0 0 ${boxW} ${boxH}">` +
-      `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${barH}" rx="2" fill="${colHex}" fill-opacity="0.72" stroke="${outline}" stroke-width="1.2"/>` +
-      `</svg>`;
+    // True to scale: the dashed circle is the area that gets erased
+    const r = activePreset(tool).eraserRadiusPx;
+    const c = r + 4;
+    image = buildCursorImage(c * 2, c * 2, (ctx) => {
+      ctx.strokeStyle = ring;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(c, c, r + 0.9, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = mark;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([4, 2.5]);
+      ctx.beginPath();
+      ctx.arc(c, c, r, 0, Math.PI * 2);
+      ctx.stroke();
+      drawDot(ctx, c, 1.4, mark, ring, 0.7);
+    });
   } else {
-    const colHex = getEffectiveDisplayHex(getColorInfo(penColorId));
-    const key = `pen|${colHex}|${bIdx}|${dark}`;
-    if (cursorReticleKey === key) return;
-    cursorReticleKey = key;
-    const diam = bIdx === 0 ? 5 : bIdx === 1 ? 7.2 : 10;
-    const box = 20;
-    const c = box / 2;
-    const r = diam / 2;
-    const ring = dark ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.92)';
-    el.style.width = `${box}px`;
-    el.style.height = `${box}px`;
-    el.style.marginLeft = `${-c}px`;
-    el.style.marginTop = `${-c}px`;
-    el.innerHTML =
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${box}" height="${box}" viewBox="0 0 ${box} ${box}">` +
-      `<circle cx="${c}" cy="${c}" r="${(r + 1.2).toFixed(1)}" fill="${ring}"/>` +
-      `<circle cx="${c}" cy="${c}" r="${r.toFixed(1)}" fill="${colHex}"/>` +
-      `</svg>`;
+    const barW = [5.5, 7.5, 10][bIdx];
+    const barH = [16, 24, 36][bIdx];
+    const w = Math.ceil(barW / 2 + 5) * 2;
+    const h = barH + 10;
+    image = buildCursorImage(w, h, (ctx) => {
+      ctx.beginPath();
+      ctx.roundRect((w - barW) / 2, 5, barW, barH, 2);
+      ctx.globalAlpha = 0.72;
+      ctx.fillStyle = colHex;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.85)' : 'rgba(17,17,17,0.75)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    });
   }
-}
-
-function shouldShowReticleAtTarget(target) {
-  const isTempEraser = Boolean(tempEraserState && tempEraserState.active);
-  if (!inkModeActive && !isTempEraser) return false;
-  const docEl = document.documentElement;
-  if (
-    docEl.getAttribute('data-doq-space-pan') === 'true' ||
-    docEl.classList.contains('doq-space-panning') ||
-    docEl.classList.contains('doq-hand-grabbing') ||
-    docEl.classList.contains('doq-middle-zooming')
-  ) {
-    return false;
-  }
-  const tool = getEffectiveDisplayTool();
-  // Always show true-to-scale GPU reticle for Eraser & Highlighter (mouse + stylus!),
-  // and also for Pen whenever stylus is active (Windows Ink hides CSS cursors).
-  if (tool === 'pen' && lastPointerType !== 'pen') return false;
-  if (!target || typeof target.closest !== 'function') return Boolean(drawingState);
-  if (isInteractiveUi(target)) return false;
-  return Boolean(drawingState || target.closest('.pdfViewer .page'));
+  // Browsers skip cursors above 32 px where they would reach over the edge of the page area
+  const small = buildCursorImage(12, 12, (ctx) => drawDot(ctx, 6, 1.6, mark, ring, 1.1));
+  return `${image}, ${small}, crosshair`;
 }
 
 let lastAppliedCssCursor = '';
-let pendingReticleX = 0;
-let pendingReticleY = 0;
-let pendingReticleTarget = null;
-let reticleRafId = 0;
-
-function flushCursorReticleFrame() {
-  reticleRafId = 0;
-  // During active strokes, keep reticle locked at pointer coordinates with ZERO DOM traversal!
-  if (drawingState) {
-    const el = ensureCursorReticle();
-    if (!el) return;
-    const tool = getEffectiveDisplayTool();
-    if (tool === 'pen' && lastPointerType !== 'pen') {
-      el.style.display = 'none';
-      return;
-    }
-    el.style.transform = `translate3d(${pendingReticleX}px, ${pendingReticleY}px, 0)`;
-    if (el.style.display !== 'block') {
-      renderCursorReticleGraphics();
-      el.style.display = 'block';
-    }
-    return;
-  }
-  if (!shouldShowReticleAtTarget(pendingReticleTarget)) {
-    hideCursorReticle();
-    return;
-  }
-  renderCursorReticleGraphics();
-  const el = ensureCursorReticle();
-  if (!el) return;
-  el.style.transform = `translate3d(${pendingReticleX}px, ${pendingReticleY}px, 0)`;
-  if (el.style.display !== 'block') {
-    el.style.display = 'block';
-  }
-}
-
-function positionCursorReticle(clientX, clientY, target) {
-  lastPointerPos = { x: clientX, y: clientY };
-  pendingReticleX = clientX;
-  pendingReticleY = clientY;
-  pendingReticleTarget = target;
-  if (!reticleRafId) {
-    reticleRafId = requestAnimationFrame(flushCursorReticleFrame);
-  }
-}
-
-function refreshReticleVisibilityNow() {
-  if (drawingState) {
-    // Avoid elementFromPoint() forced reflow mid-stroke
-    if (lastPointerPos) {
-      pendingReticleX = lastPointerPos.x;
-      pendingReticleY = lastPointerPos.y;
-      if (!reticleRafId) {
-        reticleRafId = requestAnimationFrame(flushCursorReticleFrame);
-      }
-    }
-    return;
-  }
-  if (!lastPointerPos) {
-    hideCursorReticle();
-    return;
-  }
-  const elAt = document.elementFromPoint(lastPointerPos.x, lastPointerPos.y);
-  pendingReticleX = lastPointerPos.x;
-  pendingReticleY = lastPointerPos.y;
-  pendingReticleTarget = elAt;
-  if (!reticleRafId) {
-    reticleRafId = requestAnimationFrame(flushCursorReticleFrame);
-  }
-}
 
 function updateInkCursor() {
   const root = document.documentElement;
@@ -445,64 +319,24 @@ function updateInkCursor() {
       root.style.removeProperty('--doq-ink-cursor');
       lastAppliedCssCursor = '';
     }
-    hideCursorReticle();
     return;
   }
 
   const tool = getEffectiveDisplayTool();
   const dark = isDarkThemeActive();
   const bIdx = activeBrushIdxFor(tool);
-  let cacheKey = '';
-  let cssVal = '';
-
-  if (tool === 'eraser' || tool === 'highlighter') {
-    // Crisp minimal 12x12 center-pip PNG cursor (strictly <= 32px so Windows DPI never
-    // drops it) paired with the true-to-scale GPU #doqInkCursorReticle -> zero ghosting!
-    cacheKey = `pip|${dark}`;
-    cssVal = cursorCache.get(cacheKey);
-    if (!cssVal) {
-      cssVal = buildPngCursor((ctx, size) => {
-        const c = size / 2;
-        ctx.beginPath();
-        ctx.arc(c, c, 2.4, 0, Math.PI * 2);
-        ctx.fillStyle = dark ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.92)';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(c, c, 1.3, 0, Math.PI * 2);
-        ctx.fillStyle = dark ? '#F1F5F9' : '#111111';
-        ctx.fill();
-      }, 12, 6, 6);
-      cursorCache.set(cacheKey, cssVal);
-    }
-  } else {
-    const colHex = getEffectiveDisplayHex(getColorInfo(penColorId));
-    cacheKey = `pen-png|${colHex}|${bIdx}|${dark}`;
-    cssVal = cursorCache.get(cacheKey);
-    if (!cssVal) {
-      const diam = bIdx === 0 ? 4.8 : bIdx === 1 ? 7.0 : 9.8;
-      const size = 20;
-      const c = size / 2;
-      const r = diam / 2;
-      cssVal = buildPngCursor((ctx) => {
-        ctx.beginPath();
-        ctx.arc(c, c, r + 1.2, 0, Math.PI * 2);
-        ctx.fillStyle = dark ? 'rgba(0,0,0,0.78)' : 'rgba(255,255,255,0.92)';
-        ctx.fill();
-        ctx.beginPath();
-        ctx.arc(c, c, r, 0, Math.PI * 2);
-        ctx.fillStyle = colHex;
-        ctx.fill();
-      }, size, c, c);
-      cursorCache.set(cacheKey, cssVal);
-    }
+  const colHex = tool === 'eraser' ? '' : getEffectiveDisplayHex(getColorInfo(tool === 'highlighter' ? hlColorId : penColorId));
+  const cacheKey = `${tool}|${colHex}|${bIdx}|${dark}`;
+  let cssVal = cursorCache.get(cacheKey);
+  if (!cssVal) {
+    cssVal = buildToolCursor(tool, bIdx, dark, colHex);
+    cursorCache.set(cacheKey, cssVal);
   }
 
   if (cssVal !== lastAppliedCssCursor) {
     root.style.setProperty('--doq-ink-cursor', cssVal);
     lastAppliedCssCursor = cssVal;
   }
-  renderCursorReticleGraphics();
-  refreshReticleVisibilityNow();
 }
 
 /* ==========================================================================
@@ -1017,9 +851,8 @@ function attachDrawingListeners() {
   document.addEventListener('dragstart', blockNativeInInk, { capture: true });
   document.addEventListener('selectstart', blockNativeInInk, { capture: true });
 
-  // Live GPU reticle + Stylus Button 1 (tail/barrel eraser) hover tracker
+  // Stylus Button 1 (tail/barrel eraser) hover tracker
   window.addEventListener('pointermove', (e) => {
-    lastPointerType = e.pointerType || 'mouse';
     if (e.pointerType === 'pen') {
       const stylusEraserHeld = Boolean((e.buttons & 32) !== 0);
       if (stylusEraserHeld && (!tempEraserState || !tempEraserState.active)) {
@@ -1028,23 +861,19 @@ function attachDrawingListeners() {
         endTempEraser('stylus');
       }
     }
-    positionCursorReticle(e.clientX, e.clientY, e.target);
   }, { capture: true, passive: true });
 
   document.addEventListener('pointerleave', (e) => {
-    hideCursorReticle();
     // A pen lifted out of range sends no further move that could end its eraser
     if (e.pointerType === 'pen' && !drawingState) endTempEraser('stylus');
   }, { passive: true });
   window.addEventListener('blur', () => {
-    hideCursorReticle();
     if (tempEraserState && tempEraserState.active) {
       endTempEraser(tempEraserState.source, true);
     }
   });
 
   container.addEventListener('pointerdown', (e) => {
-    lastPointerType = e.pointerType || 'mouse';
     // Spacebar hold or middle/stylus-2 zoom temporarily overrides ink — never draw!
     if (document.documentElement.getAttribute('data-doq-space-pan') === 'true') return;
     if (document.documentElement.classList.contains('doq-middle-zooming')) return;
@@ -1099,7 +928,6 @@ function attachDrawingListeners() {
         beforeSnap,
         erasedAny: didErase,
       };
-      positionCursorReticle(e.clientX, e.clientY, pageDiv);
       try { pageDiv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
       return;
     }
@@ -1939,7 +1767,7 @@ function initInkModule() {
   document.addEventListener('doq:eraser-hotkey', () => toggleEraserTool());
   document.addEventListener('doq:eraser-key-down', () => beginTempEraser('key'));
   document.addEventListener('doq:eraser-key-up', () => endTempEraser('key'));
-  document.addEventListener('doq:cursor-refresh', () => refreshReticleVisibilityNow());
+  document.addEventListener('doq:cursor-refresh', () => updateInkCursor());
   document.addEventListener('doq:exit-ink', () => {
     if (tempEraserState && tempEraserState.active) {
       tempEraserState = null;

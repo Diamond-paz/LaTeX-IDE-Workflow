@@ -83,7 +83,7 @@ With your compiled PDF open in the VS Code split pane, practice the enhanced **L
    - **One-click handoff:** Click the **Open in Zournal++** toolbar button next to the Theme/Pen icons to open (or raise the existing tab for) the same PDF inside **Zournal++** with shared `.xopp` annotations!
    - **Pop-out distraction-free reading:** Drag the PDF tab to a second monitor/window and press **`F11`** to toggle Full Screen + Compact Mode together.
 3. **Quick stylus & mouse ink markup:**
-   - Press **`P`** (Pen — defaults to **adaptive black**), **`L`** (Highlighter — defaults to **yellow**), or **`E`** (whole-stroke Eraser). Each tool tracks its own **independent persisted brush size**, and the single-layer **GPU reticle cursor stays visible with zero ghosting or jitter**!
+   - Press **`P`** (Pen — defaults to **adaptive black**), **`L`** (Highlighter — defaults to **yellow**), or **`E`** (whole-stroke Eraser). Each tool tracks its own **independent persisted brush size**, and shows its size in **one native cursor**, so nothing trails behind the pen!
    - Use **`Up`/`Down`/`Left`/`Right`** arrows while the vertical brush menu is open to pick brush size or color.
    - With a pen tablet (matching **Zournal++**): **Stylus Button 1** taps/holds **Eraser**; **Stylus Button 2** taps/holds **Text Selection** (zero stray dot, zero context menu); **`Space` + Stylus Button 1/2** drags to zoom.
    - Stop writing for 800 ms — your markup automatically saves into shared **`<doc>.xopp`** and exports clean white **`<doc>_annotated.pdf`** without altering `<doc>.pdf`. Press **`F5`** anytime to force-reload external edits (though `.xopp` changes from Zournal++ also live-sync automatically onto your `<canvas>` overlays!).
