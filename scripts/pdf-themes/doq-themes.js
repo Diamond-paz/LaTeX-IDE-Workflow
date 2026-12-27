@@ -1245,13 +1245,20 @@ function mountOkularUX() {
   let spaceHeld = false;
   let spaceShiftAtDown = false;
   let spaceDownTs = 0;
-  let spacePanned = false;
+  let spacePanned = false; // This hold was used for something, so its release is not a tap
+  let spaceHoverStart = null;
+  const SPACE_TAP_SLOP_PX = 8;
 
-  function engageSpacePanImmediate(shiftKey) {
+  const isSpaceKey = (e) => e.code === 'Space' || e.key === ' ' || e.keyCode === 32;
+  const isInkStrokeActive = () => Boolean(window.__doqInkApi?.isDrawing?.());
+
+  function engageSpacePanImmediate(shiftKey, canTap) {
+    stopKineticCoast();
     spaceHeld = true;
     spaceShiftAtDown = shiftKey;
     spaceDownTs = performance.now();
-    spacePanned = false;
+    spacePanned = !canTap || handActive || midActive || isInkStrokeActive();
+    spaceHoverStart = null;
     // Set attributes synchronously on keydown frame 0 so ink/select NEVER steal drags!
     document.documentElement.setAttribute('data-doq-space-pan', 'true');
     document.documentElement.classList.add('doq-space-panning');
@@ -1264,6 +1271,8 @@ function mountOkularUX() {
     const shiftHeld = spaceShiftAtDown;
     spaceHeld = false;
     spacePanned = false;
+    // The pan belongs to the key: stop here even if the button or pen tip is still down
+    if (handActive && handFromSpace) endHandPan({ coast: false });
     document.documentElement.removeAttribute('data-doq-space-pan');
     document.documentElement.classList.remove('doq-space-panning');
     document.dispatchEvent(new CustomEvent('doq:cursor-refresh'));
@@ -1278,7 +1287,7 @@ function mountOkularUX() {
   const isEraserKey = (e) => e.key?.toLowerCase() === 'e' || e.code === 'KeyE' || e.keyCode === 69;
 
   window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space' && spaceHeld) {
+    if (isSpaceKey(e) && spaceHeld) {
       e.preventDefault();
       e.stopImmediatePropagation();
       releaseSpacePanImmediate(true);
@@ -1313,12 +1322,11 @@ function mountOkularUX() {
     }
 
     // Spacebar: instant 0 ms Hand pan on down; short tap (< 220 ms) scrolls on up
-    if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (isSpaceKey(e) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!spaceHeld && !e.repeat) {
-        engageSpacePanImmediate(e.shiftKey);
-      }
+      // A repeat without a hold means focus came back while the key stayed down
+      if (!spaceHeld) engageSpacePanImmediate(e.shiftKey, !e.repeat);
       return;
     }
 
@@ -1428,6 +1436,7 @@ function mountOkularUX() {
   // Active Hand-Pan state (Sub-pixel float accumulator + RAF coalescing = zero jitter!)
   let handActive = false;
   let handPointerId = -1;
+  let handFromSpace = false;
   let handMoved = false;
   let handLastX = 0;
   let handLastY = 0;
@@ -1449,15 +1458,16 @@ function mountOkularUX() {
     container.scrollTop = dragAccY;
   }
 
-  function endHandPan() {
+  function endHandPan({ coast = true } = {}) {
     if (!handActive) return;
     if (dragFlushRaf) {
       cancelAnimationFrame(dragFlushRaf);
       flushPendingDragScroll();
     }
-    const wasMoved = handMoved;
+    const wasMoved = handMoved && coast;
     const pid = handPointerId;
     handActive = false;
+    handFromSpace = false;
     handMoved = false;
     handPointerId = -1;
     isInteracting = false;
@@ -1614,6 +1624,7 @@ function mountOkularUX() {
   }
 
   function startMiddleZoom(e, buttonMask) {
+    if (spaceHeld) spacePanned = true;
     stopKineticCoast();
     stopSmoothScroll();
     e.preventDefault();
@@ -1660,16 +1671,20 @@ function mountOkularUX() {
       if (isInteractiveElement(e.target)) return;
       if (!isInsideViewerClientArea(container, e.clientX, e.clientY)) return;
 
-      const isSpaceOverride = spaceHeld;
-      if (isSpaceOverride) {
-        spacePanned = true;
-      } else {
-        if (e.shiftKey) return;
-        if (e.pointerType === 'pen') return; // Wacom / Huion stylus draws directly
-        if (document.documentElement.getAttribute('data-doq-ink-active') === 'true') return;
-        const app = window.PDFViewerApplication;
-        if (app?.pdfCursorTools?.activeTool !== 1) return;
+      if (handActive && e.pointerId !== handPointerId) {
+        // A palm or second pointer must not take over a running pan
+        e.preventDefault();
+        e.stopPropagation();
+        return;
       }
+
+      const handToolPans =
+        !e.shiftKey &&
+        e.pointerType !== 'pen' && // Wacom / Huion stylus draws directly
+        document.documentElement.getAttribute('data-doq-ink-active') !== 'true' &&
+        window.PDFViewerApplication?.pdfCursorTools?.activeTool === 1;
+      if (spaceHeld) spacePanned = true;
+      else if (!handToolPans) return;
 
       e.preventDefault();
       e.stopPropagation();
@@ -1677,6 +1692,7 @@ function mountOkularUX() {
       isInteracting = true;
       handActive = true;
       handPointerId = e.pointerId;
+      handFromSpace = !handToolPans;
       handMoved = false;
       handLastX = e.clientX;
       handLastY = e.clientY;
@@ -1712,6 +1728,11 @@ function mountOkularUX() {
 
   // Also support Stylus Button 2 hover-drag zoom (holding barrel button while hovering without touching tip!)
   document.addEventListener('pointermove', (e) => {
+    if (spaceHeld && !spacePanned) {
+      // Reaching for the page with Space down is the start of a pan, not a tap
+      if (!spaceHoverStart) spaceHoverStart = [e.clientX, e.clientY];
+      else if (Math.hypot(e.clientX - spaceHoverStart[0], e.clientY - spaceHoverStart[1]) > SPACE_TAP_SLOP_PX) spacePanned = true;
+    }
     if (midActive || e.pointerType !== 'pen') return;
     if (!container.contains(e.target) || isInteractiveElement(e.target)) return;
     // Tip NOT touching (buttons & 1 === 0), while Button 2 (middle=4 or Huion right=2) IS held

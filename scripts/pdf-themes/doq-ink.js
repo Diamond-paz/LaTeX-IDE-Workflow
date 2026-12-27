@@ -2003,6 +2003,7 @@ function initInkModule() {
   // Bridge API for doq-stylus.js deterministic state machine & live readout
   window.__doqInkApi = {
     getActiveState: () => ({ inkModeActive, currentTool, hasUnsavedChanges }),
+    isDrawing: () => Boolean(drawingState),
     setTool: (tool, openPop = false) => {
       enterInkMode(tool, openPop, false);
       document.dispatchEvent(new CustomEvent('doq:tool-changed'));
