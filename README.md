@@ -35,6 +35,7 @@
 > **More Documentation:**
 > - **[Interactive Showcase & Template Browser (GitHub Pages)](https://diamond-paz.github.io/LaTeX-IDE-Workflow/)** — Preview IDE PDF themes live & filter all 22 templates.
 > - **[Complete From-Scratch Rebuild Guide](docs/REBUILD_FROM_SCRATCH.md)** — Every binary, TeX package, font, setting, recipe, keybinding, snippet, and PDF.js patch explained step by step.
+> - **[Development Handover](docs/DEVELOPMENT_HANDOVER.md)** — Code overview, recent changes with reasons, tests, undo commands, and open points for further development.
 > - **[Keybindings & Snippets Reference](docs/KEYBINDINGS_AND_SNIPPETS.md)** — Every shortcut, `when`-clause, tab trigger, and built-in math macro.
 > - **[5-Level LaTeX + Keybindings Mastery Plan](LATEX_MASTERY_PLAN.md)** — Progressive training roadmap with drills, books, and communities.
 > - **[Roadmap & Deferred Backlog](TODO.md)** — Deferred Zournal++ items, experimental Zournal PDF Studio backlog, and optional upgrades.
