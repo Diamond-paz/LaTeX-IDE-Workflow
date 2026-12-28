@@ -133,6 +133,20 @@ async function openViewer(t) {
     if (i > 200) throw new Error(`viewer did not start: ${errors.join('; ')}`);
     await new Promise((r) => setTimeout(r, 25));
   }
+  // The theme, the toolbar and the tooltips follow a little later, on a busy computer noticeably so.
+  await evaluate(`new Promise((resolve, reject) => {
+    const root = document.documentElement, start = performance.now();
+    let last = start;
+    const watch = new MutationObserver(() => { last = performance.now(); });
+    watch.observe(root, { subtree: true, childList: true, attributes: true });
+    const timer = setInterval(() => {
+      const now = performance.now(), ready = root.hasAttribute('data-doq-theme') && now - last > 600;
+      if (!ready && now - start < 15000) return;
+      clearInterval(timer);
+      watch.disconnect();
+      if (ready) resolve(true); else reject(new Error('the viewer does not come to rest'));
+    }, 50);
+  })`);
 
   const KEYS = { e: ['e', 'KeyE', 69], p: ['p', 'KeyP', 80], h: ['h', 'KeyH', 72], space: [' ', 'Space', 32], Control: ['Control', 'ControlLeft', 17] };
   const key = (type, name, extra = {}) => {
