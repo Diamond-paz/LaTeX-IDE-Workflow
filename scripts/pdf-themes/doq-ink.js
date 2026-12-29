@@ -239,16 +239,16 @@ function getEffectiveDisplayTool() {
   return currentTool;
 }
 
-/** Draw a centred cursor of `w` x `h` CSS px, at double density for scaled displays. */
-function buildCursorImage(w, h, draw) {
+/** Draw a centred cursor of `w` x `h` CSS px, `density` image pixels for each of them. */
+function buildCursorImage(w, h, draw, density = 2) {
   const c = document.createElement('canvas');
-  c.width = w * 2;
-  c.height = h * 2;
+  c.width = Math.round(w * density);
+  c.height = Math.round(h * density);
   const ctx = c.getContext('2d');
   if (!ctx) return 'crosshair';
-  ctx.scale(2, 2);
+  ctx.scale(density, density);
   draw(ctx);
-  return `image-set(url("${c.toDataURL('image/png')}") 2x) ${w / 2} ${h / 2}`;
+  return `image-set(url("${c.toDataURL('image/png')}") ${density}x) ${w / 2} ${h / 2}`;
 }
 
 function drawDot(ctx, c, r, color, ring, ringWidth) {
@@ -273,23 +273,25 @@ function buildToolCursor(tool, bIdx, dark, colHex) {
 
   let image;
   if (tool === 'eraser') {
-    // True to scale: the dashed circle is the area that gets erased
+    // True to scale: the circle is the area that gets erased. In the text color of the theme, on a halo in its page
+    // color, so that it stands out from the page and from ink. One image pixel for each pixel of the screen.
+    const { fg, bg } = themeColors();
     const r = activePreset(tool).eraserRadiusPx;
     const c = r + 4;
     image = buildCursorImage(c * 2, c * 2, (ctx) => {
-      ctx.strokeStyle = ring;
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.arc(c, c, r + 0.9, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = mark;
-      ctx.lineWidth = 1.6;
-      ctx.setLineDash([4, 2.5]);
-      ctx.beginPath();
-      ctx.arc(c, c, r, 0, Math.PI * 2);
-      ctx.stroke();
-      drawDot(ctx, c, 1.4, mark, ring, 0.7);
-    });
+      const circle = (color, width) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.beginPath();
+        ctx.arc(c, c, r, 0, Math.PI * 2);
+        ctx.stroke();
+      };
+      ctx.globalAlpha = 0.85;
+      circle(bg, 4);
+      ctx.globalAlpha = 1;
+      circle(fg, 1.6);
+      drawDot(ctx, c, 1.4, fg, bg, 0.8);
+    }, cursorDensity());
   } else {
     const barW = [5.5, 7.5, 10][bIdx];
     const barH = [16, 24, 36][bIdx];
@@ -312,6 +314,12 @@ function buildToolCursor(tool, bIdx, dark, colHex) {
   return `${image}, ${small}, crosshair`;
 }
 
+function themeColors() {
+  return globalThis.__doqThemeColors?.() || (isDarkThemeActive() ? { bg: '#181A1F', fg: '#F1F5F9' } : { bg: '#FFFFFF', fg: '#111111' });
+}
+
+const cursorDensity = () => Math.max(1, Math.round((window.devicePixelRatio || 1) * 100) / 100);
+
 let lastAppliedCssCursor = '';
 
 function updateInkCursor() {
@@ -329,7 +337,8 @@ function updateInkCursor() {
   const dark = isDarkThemeActive();
   const bIdx = activeBrushIdxFor(tool);
   const colHex = tool === 'eraser' ? '' : getEffectiveDisplayHex(getColorInfo(tool === 'highlighter' ? hlColorId : penColorId));
-  const cacheKey = `${tool}|${colHex}|${bIdx}|${dark}`;
+  const theme = document.documentElement.getAttribute('data-doq-theme');
+  const cacheKey = `${tool}|${colHex}|${bIdx}|${theme}|${cursorDensity()}`;
   let cssVal = cursorCache.get(cacheKey);
   if (!cssVal) {
     cssVal = buildToolCursor(tool, bIdx, dark, colHex);
@@ -1855,6 +1864,7 @@ function initInkModule() {
     try {
       const mq = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
       const onChange = () => {
+        updateInkCursor();
         redrawAllVisibleInkPages();
         bindDprListener();
       };

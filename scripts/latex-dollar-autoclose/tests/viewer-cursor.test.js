@@ -50,3 +50,29 @@ test('the cursor shows the active tool, the temporary eraser and the Hand', asyn
   await v.keyUp('e');
   assert.equal(await v.evaluate(cursorAt(450, 300)), seen.pen);
 });
+
+test('the circle of the eraser has the colors of the theme and the size of what it erases', async (t) => {
+  const v = await openViewer(t);
+  if (!v) return;
+  await v.evaluate("window.__doqInkApi.setTool('eraser')");
+  const seen = [];
+  for (let i = 0; i < 6; i++) {
+    const c = await v.evaluate(`(async () => {
+      const css = getComputedStyle(document.elementFromPoint(450, 300)).cursor;
+      const [, url, density, x, y] = css.match(/url\\("([^"]+)"\\) ([\\d.]+)(?:x|dppx)[^)]*\\) (\\d+) (\\d+)/);
+      const img = new Image(); img.src = url; await img.decode();
+      const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height;
+      const g = cv.getContext('2d'); g.drawImage(img, 0, 0);
+      const d = Number(density), at = (px, py) => [...g.getImageData(Math.round(px * d), Math.round(py * d), 1, 1).data];
+      return { theme: document.documentElement.dataset.doqTheme, colors: window.__doqThemeColors(), density: d, dpr: devicePixelRatio, w: img.width / d, x: Number(x), ring: at(Number(x) - 16, Number(y)), inside: at(Number(x) - 8, Number(y)) };
+    })()`);
+    seen.push(c.theme);
+    const fg = [1, 3, 5].map((k) => parseInt(c.colors.fg.slice(k, k + 2), 16));
+    assert.ok(fg.every((n, k) => Math.abs(n - c.ring[k]) < 40) && c.ring[3] > 240, `${c.theme}: ${c.ring} for ${fg}`);
+    assert.deepEqual([c.inside[3], c.x, c.w, c.density], [0, 20, 40, c.dpr], c.theme);
+    await v.keyDown('t');
+    await v.keyUp('t');
+    await v.frames();
+  }
+  assert.equal(new Set(seen).size, 6);
+});

@@ -394,6 +394,12 @@ function applyThemeInstant(themeId, persist = true) {
   document.dispatchEvent(new CustomEvent('doq:theme-changed', { detail: { themeId } }));
 }
 
+/** Page and text color of the active theme */
+globalThis.__doqThemeColors = () => ({
+  bg: THEMES[activeTheme].bg || '#FFFFFF',
+  fg: THEMES[activeTheme].fg || '#000000',
+});
+
 function cycleTheme(step = 1) {
   const idx = THEME_IDS.indexOf(activeTheme);
   const next = THEME_IDS[(idx + step + THEME_IDS.length) % THEME_IDS.length];
