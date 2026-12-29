@@ -1,6 +1,6 @@
 # Development Handover — LaTeX Workshop PDF Reader
 
-State of 28 December 2026, branch `exp/claude-review`. This document is for the next developer or AI assistant who continues the work. It describes what was changed and why, how the changed parts work, how to test and install, how to undo a change, and what is still open.
+State of 29 December 2026, branch `exp/claude-review`. This document is for the next developer or AI assistant who continues the work. It describes what was changed and why, how the changed parts work, how to test and install, how to undo a change, and what is still open.
 
 The companion project **Zournal++** has its own `docs/DEVELOPMENT_HANDOVER.md`. Both programs share the same files, so read both before you change anything about saving.
 
@@ -41,7 +41,7 @@ The reader is the PDF.js viewer of the LaTeX Workshop extension. The installer a
 | `sync_draft` | — | Safety copy of unsaved ink, 250 ms after the last edit |
 | `save_ink` | `saved_ink` | Save, 800 ms after the last edit or with Ctrl+S |
 | — | `external_ink_updated` | The file was changed by Zournal++ or another viewer |
-| `open_in_zournal` | `opened_in_zournal` | Open the document in Zournal++ |
+| `open_in_zournal` | `opened_in_zournal` | Open the document in Zournal++, with the information whether the editor is dark |
 | `synctex_goto` (sent by Zournal++) | `synctex_ok` | Jump to a line in the `.tex` file |
 
 ### How saving works
@@ -91,8 +91,26 @@ All commits are on `exp/claude-review`, oldest first. The commit messages contai
 
 **More reliable tests (`a8c9622`).** On a busy computer the tests looked at the page before its theme was applied. They now wait until the viewer has settled.
 
+### Third batch: keys, contact and SyncTeX
+
+| Commit | What it does |
+| :--- | :--- |
+| `f7b3c6d` | **Open in Zournal++** tells whether the editor is dark, and Zournal++ then uses its dark theme. A reload never changes a theme. |
+| `81c9b0e` | `X` shows the pages sidebar (it was `C`), `C` goes to the next of the four colours, `B` to the next brush size. Pen, highlighter and eraser each keep their own size. |
+| `546a66a` | Tools of the stylus buttons start with the contact of the tip, at any pressure, and never while the pen hovers. Space with Button 1 is the Magnifying Glass, Space with Button 2 zooms, also if the driver sends Button 2 as the right button of a mouse. |
+| `a934207` | Alt+Click jumps to the source. It was Ctrl+Click. |
+| `d05ac74` | The eraser cursor has the colours of the theme and is crisp at every display scale. |
+| `34c97b1` | Alt+Enter also shows the line in Zournal++. |
+
+**Alt+Click.** LaTeX Workshop itself listens for Ctrl+Click. The viewer takes a real Ctrl+Click away from it and passes Alt+Click on in the form LaTeX Workshop expects. On a link, Alt+Click does not start a download. Releasing Alt after a jump does not open the menu bar of the editor.
+
+**Alt+Enter.** The key runs the command `paz-local.synctexForward`. It calls `latex-workshop.synctex` as before and writes one line to the named pipe `\\.\pipe\zournalpp-editor-<Windows user>`: `synctex-forward`, line, column and file, separated by tabs. If Zournal++ is not running, there is no pipe and nothing else happens. The key must be bound to this command in `keybindings.json`; `config/keybindings.latex.json` has the entry.
+
 ### Changed behaviour the user may notice
 
+- The key for the pages sidebar is `X`, no longer `C`.
+- `Ctrl+Click` on the PDF no longer jumps; `Alt+Click` does.
+- `Alt+Enter` opens the reader if it is closed, as LaTeX Workshop always did.
 - Pressing `E` while the Eraser is active returns to the last drawing tool.
 - If a document contains text or images from Zournal++, saving in the reader does not update `_annotated.pdf`. Ctrl+S says so. Zournal++ updates it.
 
@@ -111,7 +129,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install-dollar-autoclose.p
 
 - Reload each editor window afterwards (**Developer: Reload Window**).
 - Run the installer again after each update of LaTeX Workshop, because the update replaces the viewer.
-- Last result: **78 of 78 tests passed**. The three older test scripts of the owner, which are not in the repository, pass as well.
+- Last result: **97 of 97 tests passed**. The three older test scripts of the owner, which are not in the repository, pass as well.
 - The viewer tests run the real scripts in a browser without a window. The input goes through the browser, including key repeat, hovering and buttons. The PDF.js objects are replaced by small stand-ins. Set `CHROME_PATH` to choose a browser. Set `READER_SRC` to a folder with other versions of the scripts to compare.
 
 ## 5. Undoing a change
@@ -120,10 +138,16 @@ Each line was tested in a separate clone: the commands run without conflicts. In
 
 | To undo | Command |
 | :--- | :--- |
+| Alt+Enter in Zournal++ | `git revert 34c97b1` |
+| Colours of the eraser cursor | `git revert d05ac74` |
+| Alt+Click | `git revert a934207` |
+| Buttons with contact | `git revert 546a66a` |
+| Keys `X`, `C`, `B` | `git revert 81c9b0e` |
+| Dark editor | `git revert f7b3c6d` |
 | Waiting in the tests | `git revert a8c9622` |
-| Single cursor image | `git revert b9e3b1a` |
-| Space bar | `git revert f6d2aea` |
-| Button 1 | `git revert a8c9622 b9e3b1a bc962a4` |
+| Single cursor image | `git revert d05ac74 546a66a 81c9b0e b9e3b1a` |
+| Space bar | `git revert 546a66a f6d2aea` |
+| Button 1 | `git revert d05ac74 546a66a 81c9b0e a8c9622 b9e3b1a bc962a4` |
 | Annotated PDF left to Zournal++ | `git revert 2e89786` |
 | Overlapping loads and saves | `git revert 2e89786 cea51e6` |
 | Page changes | `git revert 2e89786 cea51e6 2fef2be` |
@@ -131,6 +155,8 @@ Each line was tested in a separate clone: the commands run without conflicts. In
 | Empty layers | `git revert 2e89786 cea51e6 2fef2be aa0e7b4 0e87ddd` |
 | Large saves | `git revert 2e89786 cea51e6 e258754` |
 | Everything | `git revert 8359bf9..HEAD` |
+
+After undoing Alt+Enter, bind the key to `latex-workshop.synctex` again in the `keybindings.json` of each editor.
 
 ## 6. Open points
 
@@ -140,6 +166,8 @@ The tests send input to a browser, but they cannot replace the pen and the edito
 
 - Button 1: repeated taps alternate between Pen and Eraser, holding erases temporarily.
 - Space: hold to pan, release returns to the tool.
+- Space with a held button: zoom with a light touch, nothing while the pen hovers.
+- Alt+Click and Alt+Enter inside VS Code and Antigravity.
 - No ghost image behind the cursor inside VS Code and Antigravity. This was checked in Chrome only.
 - Whether the cursor changes at once when `E` is pressed while the pen does not move. Browsers may wait for the next movement.
 - Saving a document with a lot of ink (above 100 KB) in the real viewer.

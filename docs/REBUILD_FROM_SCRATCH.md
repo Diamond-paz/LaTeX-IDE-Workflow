@@ -500,7 +500,7 @@ After rebuilding on a fresh machine, run all 10 checks:
 2. **Fast English Compile:** Choose `Homework(English)-Boxes`, press **`Ctrl+S`**, save as `test_en.tex`, and confirm `pdflatex (fast)` builds in ~1 second.
 3. **Live Preview & HiDPI:** Press **`Ctrl+Alt+V`**. Confirm the split PDF renders razor-sharp with the hover-open theme button in the top-right toolbar.
 4. **6 PDF Themes & IDE Sync:** Hover the toolbar icon and cycle all 6 themes. Then press **`Ctrl+Alt+T`** and confirm the PDF auto-switches between **Nord Light** and **Nord Dark**.
-5. **Bidirectional SyncTeX:** Press **`Alt+Enter`** in `.tex` (PDF scrolls to line without red flash), then **`Ctrl+Click`** in the PDF (cursor jumps back to `.tex`).
+5. **Bidirectional SyncTeX:** Press **`Alt+Enter`** in `.tex` (PDF scrolls to line without red flash), then **`Alt+Click`** in the PDF (cursor jumps back to `.tex`).
 6. **Hebrew RTL Auto-Switching:** Press **`Ctrl+Alt+N`** → `Homework(Hebrew)-Boxes` → save as `test_he.tex` → confirm `xelatex (fast)` compiles crisp RTL `David` typography automatically.
 7. **Multi-Pass Lecture Notes TOC:** Press **`Ctrl+Alt+N`** → `LectureNotes(English)-Shiri` → save → confirm `latexmk` resolves the Table of Contents automatically.
 8. **Middle-Earth Custom Fonts:** Press **`Ctrl+Alt+N`** → `Homework(English)-MiddleEarth` → save → confirm Aniron prose, Elvish italics, AMS Euler math, and Angerthas runes render cleanly.
