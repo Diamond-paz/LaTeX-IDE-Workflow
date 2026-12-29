@@ -428,6 +428,49 @@ function activate(context) {
   // Part 4: Loopback WebSocket Ink Bridge (Wacom / Stylus PDF Annotations,
   //         Unsaved Close Prompt & Dropped-PDF Tab Opener)
   // --------------------------------------------------------------------------
+  let removeJumpOutline = () => {};
+  /**
+   * Outlines a line after a jump from Zournal++, like LaTeX Workshop after one from its reader. That outline goes away after
+   * half a second. Here the user still has to look over from the other window, so it stays until this one has the focus.
+   */
+  function outlineJumpTarget(editor, line) {
+    removeJumpOutline();
+    const outline = vscode.window.createTextEditorDecorationType({
+      borderWidth: '1px',
+      borderStyle: 'solid',
+      light: { borderColor: 'red' },
+      dark: { borderColor: 'white' },
+    });
+    editor.setDecorations(outline, [new vscode.Range(line, 0, line, 65535)]);
+    let timer;
+    const remove = () => {
+      clearTimeout(timer);
+      focusChange.dispose();
+      outline.dispose();
+      if (removeJumpOutline === remove) removeJumpOutline = () => {};
+    };
+    const removeIn = (ms) => {
+      clearTimeout(timer);
+      timer = setTimeout(remove, ms);
+    };
+    const focusChange = vscode.window.onDidChangeWindowState((state) => {
+      if (state.focused) removeIn(800);
+    });
+    removeIn(vscode.window.state.focused ? 800 : 2500);
+    removeJumpOutline = remove;
+  }
+
+  /** Where a source file is shown: in the tab it already has, else next to the text, so that it does not cover the PDF */
+  function findTextColumn(uri) {
+    const tabs = vscode.window.tabGroups.all
+      .flatMap((group) => group.tabs)
+      .filter((tab) => tab.input instanceof vscode.TabInputText && tab.input.uri.toString() === uri.toString());
+    const tab = tabs.find((t) => t.isActive) || tabs[0];
+    if (tab) return tab.group.viewColumn;
+    const text = vscode.window.visibleTextEditors.find((editor) => editor.viewColumn !== undefined);
+    return text ? text.viewColumn : vscode.ViewColumn.Active;
+  }
+
   const inkBridge = startInkServer(undefined, {
     getWorkspaceDirs() {
       return (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath);
@@ -471,11 +514,13 @@ function activate(context) {
         const pos = new vscode.Position(lineIdx, colIdx);
         const range = new vscode.Range(pos, pos);
         const editor = await vscode.window.showTextDocument(doc, {
+          viewColumn: findTextColumn(doc.uri),
           selection: range,
           preview: false,
           preserveFocus: false,
         });
         editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+        outlineJumpTarget(editor, lineIdx);
         return true;
       } catch (_) {
         return false;
