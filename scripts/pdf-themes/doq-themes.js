@@ -1786,6 +1786,38 @@ function mountOkularUX() {
     if (e.pointerType === 'pen') lastPenTs = performance.now();
   }, { capture: true });
 
+  // --- F. Alt+Click: jump to the LaTeX source ---
+  // LaTeX Workshop listens on each page for Ctrl+Click (or a double click). Alt+Click matches Alt+Enter,
+  // the jump the other way, so it is passed on as the click that LaTeX Workshop expects.
+  const JUMP_CLICK_SLOP_PX = 5;
+  let pressedAt = null;
+  document.addEventListener('pointerdown', (e) => { pressedAt = [e.clientX, e.clientY]; }, { capture: true, passive: true });
+  document.addEventListener('click', (e) => {
+    const page = e.isTrusted && e.button === 0 && container.contains(e.target) && e.target.closest?.('.pdfViewer .page');
+    if (!page || !(e.altKey || e.ctrlKey || e.metaKey)) return;
+
+    if (e.ctrlKey || e.metaKey) {
+      // Links keep their own use of Ctrl+Click
+      const link = e.target.closest('a[href]');
+      if (link) link.addEventListener('click', (ev) => ev.stopPropagation(), { once: true });
+      else e.stopImmediatePropagation();
+      return;
+    }
+    // Without this the browser would download the target of a link
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.shiftKey) return;
+    if (pressedAt && Math.hypot(e.clientX - pressedAt[0], e.clientY - pressedAt[1]) > JUMP_CLICK_SLOP_PX) return;
+    page.dispatchEvent(new MouseEvent(page.ondblclick && !page.onclick ? 'dblclick' : 'click', {
+      ctrlKey: true, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY, cancelable: true, view: window,
+    }));
+  }, { capture: true });
+  // The viewer passes keys on to the editor window, but not their release. After a jump to the editor, the release of
+  // Alt would then open the menu bar there.
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Alt') e.stopImmediatePropagation();
+  }, { capture: true });
+
   // Prevent PDF.js's built-in GrabToPan (mousedown) from double-panning AND suppress middle auto-scroll
   document.addEventListener('mousedown', (e) => {
     if (!container.contains(e.target)) return;
@@ -1793,6 +1825,12 @@ function mountOkularUX() {
     if (e.button === 1) {
       if (isInteractiveElement(e.target)) return;
       e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+
+    // The Hand of PDF.js would cover the page as soon as the pointer moves, and take the click from it
+    if (e.button === 0 && e.altKey && !isInteractiveElement(e.target)) {
       e.stopPropagation();
       return;
     }
