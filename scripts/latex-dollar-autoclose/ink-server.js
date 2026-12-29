@@ -1003,23 +1003,61 @@ function zournalPipeName() {
 
 /**
  * Asks a running Zournal++ to show the place of a source line in the open PDF. Line and column count from 1. Resolves to
- * false if Zournal++ is not running; that is no error.
+ * false if Zournal++ is not running, or has no tab with a PDF that was made from this file; that is no error.
  */
 function requestZournalForwardSearch({ file, line, column }, pipeName = zournalPipeName()) {
   if (process.platform !== 'win32' || !path.isAbsolute(file || '') || /[\r\n]/.test(file)) return Promise.resolve(false);
   return new Promise((resolve) => {
     const socket = net.connect(pipeName);
-    const finish = (sent) => {
+    let connected = false;
+    let answer = '';
+    const finish = (shown) => {
       clearTimeout(timer);
       socket.destroy();
-      resolve(sent);
+      resolve(shown);
     };
-    const timer = setTimeout(() => finish(false), 2000);
-    socket.once('error', () => finish(false));
+    // An older Zournal++ closes the connection without an answer
+    const timer = setTimeout(() => finish(connected), 4000);
+    socket.on('error', () => finish(connected));
+    socket.once('close', () => finish(connected));
+    socket.on('data', (chunk) => {
+      answer += chunk;
+      if (answer.includes('\n')) finish(!answer.startsWith('not-open'));
+    });
     socket.once('connect', () => {
-      socket.end(`synctex-forward\t${line}\t${column}\t${file}\n`, () => finish(true));
+      connected = true;
+      socket.write(`synctex-forward\t${line}\t${column}\t${file}\n`);
     });
   });
+}
+
+/**
+ * True if the LaTeX Workshop PDF Reader shows the PDF of the current document: in a tab, a window of its own or a browser.
+ * LaTeX Workshop has no command that tells, and its jump opens the reader if it is closed. So this looks at the same list of
+ * open readers as that jump, and at the tabs: one that was restored but not shown yet is not in the list.
+ */
+function isPdfReaderOpen(vscode, modules = require.cache) {
+  const extension = vscode.extensions.getExtension('James-Yu.latex-workshop');
+  if (!extension) return false;
+  const viewer = vscode.workspace.getConfiguration('latex-workshop').get('view.pdf.viewer');
+  if (viewer === 'external') return true; // Another program: whether it is open is not known here
+  const tabs = vscode.window.tabGroups.all
+    .flatMap((group) => group.tabs)
+    .filter((tab) => String(tab.input?.viewType).includes('latex-workshop-pdf'));
+  const loaded = (name) => {
+    const file = path.join(extension.extensionPath, 'out', 'src', name).toLowerCase();
+    return modules[Object.keys(modules).find((key) => key.toLowerCase() === file)].exports;
+  };
+  try {
+    const { lw } = loaded('lw.js');
+    const pdf = lw.file.toUri(lw.file.getPdfPath(lw.root.file.path));
+    if (loaded('preview/viewer/pdfviewermanager.js').getClients(pdf)?.size > 0) return true;
+    const same = (uri) => uri.toString(true).toLowerCase() === pdf.toString(true).toLowerCase();
+    return tabs.some((tab) => (tab.input.uri ? same(tab.input.uri) : tab.label === path.basename(pdf.fsPath)));
+  } catch (_) {
+    // Not loaded yet, or a version that is built differently
+    return tabs.length > 0 || viewer === 'browser';
+  }
 }
 
 module.exports = {
@@ -1033,4 +1071,5 @@ module.exports = {
   pdfUriToLocalPath,
   resolveDroppedPdfPath,
   requestZournalForwardSearch,
+  isPdfReaderOpen,
 };

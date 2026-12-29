@@ -34,7 +34,7 @@
     "commands": [
       {
         "command": "paz-local.synctexForward",
-        "title": "Jump to This Line in the PDF Reader and in Zournal++",
+        "title": "Jump to This Line in the Open PDF Viewers (LaTeX Workshop PDF Reader, Zournal++)",
         "category": "LaTeX"
       },
       {

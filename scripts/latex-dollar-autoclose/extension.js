@@ -2,7 +2,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
 const vscode = require('vscode');
-const { startInkServer, saveInkFiles, requestZournalForwardSearch } = require('./ink-server');
+const { startInkServer, saveInkFiles, requestZournalForwardSearch, isPdfReaderOpen } = require('./ink-server');
 
 // ============================================================================
 // Context-Aware Greek Letter Shortcuts (36 total)
@@ -574,10 +574,13 @@ function activate(context) {
   });
 
   // --------------------------------------------------------------------------
-  // Part 4b: Forward SyncTeX (Alt+Enter) in the LaTeX Workshop PDF Reader and in Zournal++
+  // Part 4b: Forward SyncTeX (Alt+Enter) in the viewers that are open: LaTeX Workshop PDF Reader, Zournal++ or both
   // --------------------------------------------------------------------------
   context.subscriptions.push(vscode.commands.registerCommand('paz-local.synctexForward', async () => {
     const editor = vscode.window.activeTextEditor;
+    // LaTeX Workshop would open its reader for the jump
+    const readerOpen = isPdfReaderOpen(vscode);
+    if (readerOpen) void vscode.commands.executeCommand('latex-workshop.synctex');
     if (editor && editor.document.uri.scheme === 'file') {
       const { document, selection } = editor;
       // Like LaTeX Workshop: an empty last line belongs to the line above
@@ -585,9 +588,14 @@ function activate(context) {
       const atEmptyEnd = selection.active.line === last && last > 0 && document.lineAt(last).text === '';
       const line = selection.active.line + (atEmptyEnd ? 0 : 1);
       const column = selection.active.character + 1;
-      void requestZournalForwardSearch({ file: document.uri.fsPath, line, column });
+      const shown = await requestZournalForwardSearch({ file: document.uri.fsPath, line, column });
+      if (!shown && !readerOpen) {
+        vscode.window.setStatusBarMessage(
+          `No open PDF viewer shows ${path.basename(document.uri.fsPath)}. Ctrl+Alt+V opens the LaTeX Workshop PDF Reader.`,
+          5000
+        );
+      }
     }
-    await vscode.commands.executeCommand('latex-workshop.synctex');
   }));
 
   // --------------------------------------------------------------------------
