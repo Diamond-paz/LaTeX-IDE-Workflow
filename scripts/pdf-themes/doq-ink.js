@@ -775,7 +775,7 @@ function eraseAtPoint(pageNum, nx, ny, pagePixelWidth, pagePixelHeight) {
   const list = strokesByPage[pageNum];
   if (!list || list.length === 0) return false;
 
-  const radiusPx = activePreset().eraserRadiusPx;
+  const radiusPx = activePreset('eraser').eraserRadiusPx;
   const rx = (radiusPx / Math.max(100, pagePixelWidth)) * 1000;
   const ry = (radiusPx / Math.max(100, pagePixelHeight)) * 1000;
   const isInside = (px, py) => {
@@ -823,6 +823,29 @@ function eraseAtPoint(pageNum, nx, ny, pagePixelWidth, pagePixelHeight) {
    - O(1) incremental Bezier drawing on desynchronized live <canvas>
    ========================================================================== */
 let drawingState = null;
+const FRESH_STROKE_MS = 150;
+const FRESH_STROKE_PX = 12;
+
+/** `at` is where the pointer touches, `contact` which pointer and page it is */
+function startErasing(contact, at) {
+  if (tempEraserState && tempEraserState.active) tempEraserState.didErase = true;
+  const beforeSnap = cloneStrokesArray(strokesByPage[contact.pageNum]);
+  const erasedAny = eraseAtPoint(contact.pageNum, at[0], at[1], contact.pageW, contact.pageH);
+  drawingState = { mode: 'eraser', ...contact, beforeSnap, erasedAny };
+}
+
+/**
+ * Button 1 was pressed a moment after the tip touched the page: the stroke that has just begun was meant to erase.
+ * A longer one is a real stroke and stays.
+ */
+function eraseInsteadOfFreshStroke() {
+  const st = drawingState;
+  if (!st || st.mode !== 'draw' || !st.isStylus || performance.now() - st.startTs > FRESH_STROKE_MS) return;
+  if (Math.hypot(st.lastRawX - st.startPx[0], st.lastRawY - st.startPx[1]) > FRESH_STROKE_PX) return;
+  if (st.liveCtx) st.liveCtx.clearRect(0, 0, st.pageW, st.pageH);
+  const { pointerId, pageNum, pageDiv, rect, pageW, pageH } = st;
+  startErasing({ pointerId, pageNum, pageDiv, rect, pageW, pageH }, st.startNorm);
+}
 
 function cloneStrokesArray(list) {
   return (list || []).map((s) => ({ ...s, points: s.points.map((p) => [p[0], p[1]]) }));
@@ -917,20 +940,7 @@ function attachDrawingListeners() {
     const effectiveTool = (isNativeStylusEraser || (tempEraserState && tempEraserState.active)) ? 'eraser' : currentTool;
 
     if (effectiveTool === 'eraser') {
-      if (tempEraserState && tempEraserState.active) tempEraserState.didErase = true;
-      const beforeSnap = cloneStrokesArray(strokesByPage[pageNum]);
-      const didErase = eraseAtPoint(pageNum, nx, ny, pageW, pageH);
-      drawingState = {
-        mode: 'eraser',
-        pointerId: e.pointerId,
-        pageNum,
-        pageDiv,
-        rect,
-        pageW,
-        pageH,
-        beforeSnap,
-        erasedAny: didErase,
-      };
+      startErasing({ pointerId: e.pointerId, pageNum, pageDiv, rect, pageW, pageH }, [nx, ny]);
       try { pageDiv.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
       return;
     }
@@ -989,6 +999,7 @@ function attachDrawingListeners() {
       liveLineW,
       renderColor,
       stroke,
+      startTs: performance.now(),
       startPx: [px, py],
       startNorm: [nx, ny],
       lastRawX: px,
@@ -1734,6 +1745,7 @@ function beginTempEraser(source) {
   document.documentElement.setAttribute('data-doq-ink-tool', 'eraser');
   document.documentElement.setAttribute('data-doq-temp-eraser', 'true');
   updateInkCursor();
+  eraseInsteadOfFreshStroke();
 }
 
 function endTempEraser(source, forceRestore = false) {

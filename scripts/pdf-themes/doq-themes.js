@@ -1291,6 +1291,14 @@ function mountOkularUX() {
   // other keyboard layouts report a different character for the same key.
   const isEraserKey = (e) => e.key?.toLowerCase() === 'e' || e.code === 'KeyE' || e.keyCode === 69;
 
+  // Stylus buttons that drivers report apart from the pen: Button 1 as the key 'E',
+  // Button 2 as the right button of a mouse. They act together with the tip of the pen.
+  let button1Held = false;
+  let button2Held = false;
+  let lastPenTs = -Infinity;
+  const PEN_IN_USE_MS = 1500;
+  const isZoomButtonHeld = () => button2Held || (spaceHeld && button1Held);
+
   window.addEventListener('keyup', (e) => {
     if (isSpaceKey(e) && spaceHeld) {
       e.preventDefault();
@@ -1300,11 +1308,18 @@ function mountOkularUX() {
     }
     // Whatever modifiers are down by now, the release must end the temporary eraser
     if (isEraserKey(e)) {
+      button1Held = false;
       document.dispatchEvent(new CustomEvent('doq:eraser-key-up'));
     }
   }, { capture: true });
 
+  window.addEventListener('pointerup', (e) => {
+    if (e.button === 2 && e.pointerType === 'mouse') button2Held = false;
+  }, { capture: true, passive: true });
+
   window.addEventListener('blur', () => {
+    button1Held = false;
+    button2Held = false;
     if (spaceHeld) releaseSpacePanImmediate(false);
   });
 
@@ -1382,7 +1397,10 @@ function mountOkularUX() {
     if (isEraserKey(e) && !e.shiftKey) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!e.repeat) {
+      button1Held = true;
+      if (spaceHeld) {
+        spacePanned = true; // Space + Button 1 is the Magnifying Glass, once the tip touches
+      } else if (!e.repeat) {
         document.dispatchEvent(new CustomEvent('doq:eraser-key-down'));
       }
       return;
@@ -1530,10 +1548,42 @@ function mountOkularUX() {
     }
   }
 
+  function startHandPan(e, fromSpace) {
+    e.preventDefault();
+    e.stopPropagation();
+    cancelPreRenderNeighbors();
+    isInteracting = true;
+    handActive = true;
+    handPointerId = e.pointerId;
+    handFromSpace = fromSpace;
+    handMoved = false;
+    handLastX = e.clientX;
+    handLastY = e.clientY;
+    handLastTs = performance.now();
+    handEmaSpeed = 0;
+    handSamples = [];
+    dragAccX = container.scrollLeft;
+    dragAccY = container.scrollTop;
+    dragMaxX = Math.max(0, container.scrollWidth - container.clientWidth);
+    dragMaxY = Math.max(0, container.scrollHeight - container.clientHeight);
+    dragDirty = false;
+    document.documentElement.classList.add('doq-hand-grabbing');
+    try { container.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    window.addEventListener('pointermove', onHandPointerMove, true);
+    window.addEventListener('pointerup', onHandPointerUp, true);
+    window.addEventListener('pointercancel', endHandPan, true);
+    window.addEventListener('blur', endHandPan);
+  }
+
   function onHandPointerMove(e) {
     if (!handActive || e.pointerId !== handPointerId) return;
     if ((e.buttons & 1) === 0) {
       endHandPan();
+      return;
+    }
+    if (e.pointerType === 'pen' && isZoomButtonHeld()) {
+      endHandPan({ coast: false });
+      startMiddleZoom(e, 1);
       return;
     }
     const now = performance.now();
@@ -1609,8 +1659,10 @@ function mountOkularUX() {
   function onMiddleMove(e) {
     if (!midActive) return;
     if (midPointerId !== -1 && e.pointerId !== midPointerId) return;
-    if ((e.buttons & midButtonMask) === 0) {
+    const tipOnly = midButtonMask === 1; // The tip zooms for as long as a stylus button is held
+    if ((e.buttons & midButtonMask) === 0 || (tipOnly && !isZoomButtonHeld())) {
       endMiddleZoom();
+      if (tipOnly && spaceHeld && (e.buttons & 1) !== 0) startHandPan(e, true);
       return;
     }
     if (!midDragged) {
@@ -1675,11 +1727,17 @@ function mountOkularUX() {
     stopKineticCoast();
     stopSmoothScroll();
 
+    const isPen = e.pointerType === 'pen';
+    if (isPen) lastPenTs = performance.now();
+    else if (e.button === 2 && performance.now() - lastPenTs < PEN_IN_USE_MS) button2Held = true;
+
     // Middle mouse button (button===1) OR Stylus Button 2 (middle=1 or Huion factory right-click=2 on pen) -> Continuous Zoom!
-    const isStylusBtn2Zoom = e.pointerType === 'pen' && e.button === 2;
-    if (e.button === 1 || isStylusBtn2Zoom) {
+    // A pen gets here when its tip touches, never while it hovers. Its pressure does not matter.
+    const isStylusBtn2Zoom = isPen && e.button === 2;
+    const isTipZoom = isPen && e.button === 0 && isZoomButtonHeld();
+    if (e.button === 1 || isStylusBtn2Zoom || isTipZoom) {
       if (isInteractiveElement(e.target)) return;
-      startMiddleZoom(e, isStylusBtn2Zoom ? 2 : 4);
+      startMiddleZoom(e, isTipZoom ? 1 : isStylusBtn2Zoom ? 2 : 4);
       return;
     }
 
@@ -1702,31 +1760,7 @@ function mountOkularUX() {
         window.PDFViewerApplication?.pdfCursorTools?.activeTool === 1;
       if (spaceHeld) spacePanned = true;
       else if (!handToolPans) return;
-
-      e.preventDefault();
-      e.stopPropagation();
-      cancelPreRenderNeighbors();
-      isInteracting = true;
-      handActive = true;
-      handPointerId = e.pointerId;
-      handFromSpace = !handToolPans;
-      handMoved = false;
-      handLastX = e.clientX;
-      handLastY = e.clientY;
-      handLastTs = performance.now();
-      handEmaSpeed = 0;
-      handSamples = [];
-      dragAccX = container.scrollLeft;
-      dragAccY = container.scrollTop;
-      dragMaxX = Math.max(0, container.scrollWidth - container.clientWidth);
-      dragMaxY = Math.max(0, container.scrollHeight - container.clientHeight);
-      dragDirty = false;
-      document.documentElement.classList.add('doq-hand-grabbing');
-      try { container.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
-      window.addEventListener('pointermove', onHandPointerMove, true);
-      window.addEventListener('pointerup', onHandPointerUp, true);
-      window.addEventListener('pointercancel', endHandPan, true);
-      window.addEventListener('blur', endHandPan);
+      startHandPan(e, !handToolPans);
     }
   }, { capture: true });
 
@@ -1743,20 +1777,13 @@ function mountOkularUX() {
     showToast: (msg, ms) => showHudToast(msg, ms),
   };
 
-  // Also support Stylus Button 2 hover-drag zoom (holding barrel button while hovering without touching tip!)
   document.addEventListener('pointermove', (e) => {
     if (spaceHeld && !spacePanned) {
       // Reaching for the page with Space down is the start of a pan, not a tap
       if (!spaceHoverStart) spaceHoverStart = [e.clientX, e.clientY];
       else if (Math.hypot(e.clientX - spaceHoverStart[0], e.clientY - spaceHoverStart[1]) > SPACE_TAP_SLOP_PX) spacePanned = true;
     }
-    if (midActive || e.pointerType !== 'pen') return;
-    if (!container.contains(e.target) || isInteractiveElement(e.target)) return;
-    // Tip NOT touching (buttons & 1 === 0), while Button 2 (middle=4 or Huion right=2) IS held
-    if ((e.buttons & 1) === 0 && ((e.buttons & 4) !== 0 || (e.buttons & 2) !== 0)) {
-      const mask = (e.buttons & 4) !== 0 ? 4 : 2;
-      startMiddleZoom(e, mask);
-    }
+    if (e.pointerType === 'pen') lastPenTs = performance.now();
   }, { capture: true });
 
   // Prevent PDF.js's built-in GrabToPan (mousedown) from double-panning AND suppress middle auto-scroll
