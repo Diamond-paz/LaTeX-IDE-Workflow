@@ -2,7 +2,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
 const vscode = require('vscode');
-const { startInkServer, saveInkFiles } = require('./ink-server');
+const { startInkServer, saveInkFiles, requestZournalForwardSearch } = require('./ink-server');
 
 // ============================================================================
 // Context-Aware Greek Letter Shortcuts (36 total)
@@ -572,6 +572,23 @@ function activate(context) {
       }
     },
   });
+
+  // --------------------------------------------------------------------------
+  // Part 4b: Forward SyncTeX (Alt+Enter) in the LaTeX Workshop PDF Reader and in Zournal++
+  // --------------------------------------------------------------------------
+  context.subscriptions.push(vscode.commands.registerCommand('paz-local.synctexForward', async () => {
+    const editor = vscode.window.activeTextEditor;
+    if (editor && editor.document.uri.scheme === 'file') {
+      const { document, selection } = editor;
+      // Like LaTeX Workshop: an empty last line belongs to the line above
+      const last = document.lineCount - 1;
+      const atEmptyEnd = selection.active.line === last && last > 0 && document.lineAt(last).text === '';
+      const line = selection.active.line + (atEmptyEnd ? 0 : 1);
+      const column = selection.active.character + 1;
+      void requestZournalForwardSearch({ file: document.uri.fsPath, line, column });
+    }
+    await vscode.commands.executeCommand('latex-workshop.synctex');
+  }));
 
   // --------------------------------------------------------------------------
   // Part 5: Auto-Heal Guard when LaTeX Workshop Auto-Updates to a New Version

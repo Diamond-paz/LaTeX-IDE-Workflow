@@ -33,6 +33,11 @@
     },
     "commands": [
       {
+        "command": "paz-local.synctexForward",
+        "title": "Jump to This Line in the PDF Reader and in Zournal++",
+        "category": "LaTeX"
+      },
+      {
         "command": "paz-local.enterFullScreenCompact",
         "title": "Turn On Full Screen + Compact Mode",
         "category": "PDF Viewer",

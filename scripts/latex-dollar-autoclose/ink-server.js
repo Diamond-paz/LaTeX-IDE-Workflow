@@ -11,6 +11,7 @@
    ========================================================================== */
 
 const http = require('http');
+const net = require('net');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
@@ -995,6 +996,32 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
   };
 }
 
+/** Zournal++ listens here for the current Windows user (SyncTexClient::listenForEditor) */
+function zournalPipeName() {
+  return `\\\\.\\pipe\\zournalpp-editor-${os.userInfo().username}`;
+}
+
+/**
+ * Asks a running Zournal++ to show the place of a source line in the open PDF. Line and column count from 1. Resolves to
+ * false if Zournal++ is not running; that is no error.
+ */
+function requestZournalForwardSearch({ file, line, column }, pipeName = zournalPipeName()) {
+  if (process.platform !== 'win32' || !path.isAbsolute(file || '') || /[\r\n]/.test(file)) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const socket = net.connect(pipeName);
+    const finish = (sent) => {
+      clearTimeout(timer);
+      socket.destroy();
+      resolve(sent);
+    };
+    const timer = setTimeout(() => finish(false), 2000);
+    socket.once('error', () => finish(false));
+    socket.once('connect', () => {
+      socket.end(`synctex-forward\t${line}\t${column}\t${file}\n`, () => finish(true));
+    });
+  });
+}
+
 module.exports = {
   INK_WS_PORT,
   MAX_WS_MESSAGE_BYTES,
@@ -1005,4 +1032,5 @@ module.exports = {
   flushPdfQueue,
   pdfUriToLocalPath,
   resolveDroppedPdfPath,
+  requestZournalForwardSearch,
 };
