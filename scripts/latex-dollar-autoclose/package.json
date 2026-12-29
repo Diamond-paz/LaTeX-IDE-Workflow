@@ -50,6 +50,28 @@
         "icon": "$(screen-normal)"
       }
     ],
+    "keybindings": [
+      {
+        "key": "ctrl+alt+shift+f19",
+        "command": "workbench.action.toggleFullScreen",
+        "when": "isFullscreen && !isAuxiliaryWindowFocusedContext"
+      },
+      {
+        "key": "ctrl+alt+shift+f19",
+        "command": "paz-local.exitFullScreenCompact",
+        "when": "isAuxiliaryWindowFocusedContext"
+      },
+      {
+        "key": "ctrl+alt+shift+f20",
+        "command": "workbench.action.toggleFullScreen",
+        "when": "isFullscreen && !isAuxiliaryWindowFocusedContext"
+      },
+      {
+        "key": "ctrl+alt+shift+f20",
+        "command": "paz-local.exitFullScreenCompact",
+        "when": "isAuxiliaryWindowFocusedContext && isCompactTitleBar"
+      }
+    ],
     "menus": {
       "editor/title": [
         {

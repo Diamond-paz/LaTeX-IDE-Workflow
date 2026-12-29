@@ -1824,6 +1824,51 @@ function mountOkularUX() {
     if (e.key === 'Alt') e.stopImmediatePropagation();
   }, { capture: true });
 
+  // Esc leaves full screen. F11 turns it on in the editor window, which has no key of its own to leave it: Esc gets there and
+  // means nothing. A keybinding for Esc would also work while something in the reader needs the key, and only the reader knows
+  // about that. So the reader reports it as a key combination that no keyboard has, for which the extension has keybindings:
+  // with F19 the window is in full screen for sure, with F20 it may also be maximized, on a screen without a taskbar.
+  const pressedPointers = new Set();
+  window.addEventListener('pointerdown', (e) => {
+    if (e.isPrimary) pressedPointers.clear();
+    pressedPointers.add(e.pointerId);
+  }, { capture: true, passive: true });
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, (e) => pressedPointers.delete(e.pointerId), { capture: true, passive: true });
+  }
+  window.addEventListener('blur', () => pressedPointers.clear());
+
+  /** An open menu, dialog or search, or something that is being drawn or dragged */
+  function hasOtherUseForEsc() {
+    const app = window.PDFViewerApplication;
+    return Boolean(
+      pressedPointers.size || spaceHeld || button1Held || button2Held || window.__doqInkApi?.isDrawing() ||
+      document.documentElement.getAttribute('data-doq-pen-popover-open') === 'true' ||
+      document.querySelector('dialog[open], #doqThemePopover:not([hidden]), #doqStylusModal:not([hidden])') ||
+      app?.findBar?.opened || app?.secondaryToolbar?.isOpen || app?.overlayManager?.active ||
+      app?.pdfViewer?.isInPresentationMode || app?.pdfViewer?.annotationEditorMode > 0
+    );
+  }
+
+  /** Sizes may be rounded if the screen is scaled */
+  const coversScreen = () =>
+    Math.abs(window.outerWidth - screen.width) <= 2 && Math.abs(window.outerHeight - screen.height) <= 2;
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
+    if (window.parent === window || !coversScreen() || hasOtherUseForEsc()) return;
+    if (isEditableTarget(e.target)) {
+      e.target.blur(); // Such as the page number: the next Esc is for the window
+      return;
+    }
+    const hasTaskbar = screen.availWidth < screen.width || screen.availHeight < screen.height;
+    const [key, keyCode] = hasTaskbar ? ['F19', 130] : ['F20', 131];
+    window.parent.postMessage({
+      type: 'keyboard_event',
+      event: { key, code: key, keyCode, ctrlKey: true, altKey: true, shiftKey: true },
+    }, '*');
+  }, { capture: true });
+
   // Prevent PDF.js's built-in GrabToPan (mousedown) from double-panning AND suppress middle auto-scroll
   document.addEventListener('mousedown', (e) => {
     if (!container.contains(e.target)) return;

@@ -148,7 +148,7 @@ async function openViewer(t) {
     }, 50);
   })`);
 
-  const KEYS = { e: ['e', 'KeyE', 69], p: ['p', 'KeyP', 80], t: ['t', 'KeyT', 84], h: ['h', 'KeyH', 72], space: [' ', 'Space', 32], Control: ['Control', 'ControlLeft', 17], Alt: ['Alt', 'AltLeft', 18], x: ['x', 'KeyX', 88], c: ['c', 'KeyC', 67], b: ['b', 'KeyB', 66] };
+  const KEYS = { e: ['e', 'KeyE', 69], p: ['p', 'KeyP', 80], t: ['t', 'KeyT', 84], h: ['h', 'KeyH', 72], space: [' ', 'Space', 32], Control: ['Control', 'ControlLeft', 17], Alt: ['Alt', 'AltLeft', 18], x: ['x', 'KeyX', 88], c: ['c', 'KeyC', 67], b: ['b', 'KeyB', 66], Escape: ['Escape', 'Escape', 27] };
   const key = (type, name, extra = {}) => {
     const [k, code, vk] = KEYS[name];
     return send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, ...extra });
