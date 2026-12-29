@@ -411,6 +411,10 @@ async function fetchLiveIdeMode() {
       }
     }
   } catch (_) { /* ignore */ }
+  return null; // Not known, for example while the editor's server restarts
+}
+
+function systemMode() {
   try {
     if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
       return 'dark';
@@ -419,10 +423,9 @@ async function fetchLiveIdeMode() {
   return 'light';
 }
 
+/** Only a real change of the editor between light and dark replaces the theme that was chosen here. */
 async function syncWithIdeTheme(isInitial = false) {
-  const ideMode = await fetchLiveIdeMode();
-  const modeDefault = ideMode === 'dark' ? 'nord-dark' : 'nord-light';
-
+  let ideMode = await fetchLiveIdeMode();
   if (isInitial) {
     let savedMode = null;
     let savedTheme = null;
@@ -430,6 +433,8 @@ async function syncWithIdeTheme(isInitial = false) {
       savedMode = localStorage.getItem(IDE_MODE_KEY);
       savedTheme = localStorage.getItem(STORAGE_KEY);
     } catch (_) { /* ignore */ }
+    ideMode = ideMode || savedMode || systemMode();
+    const modeDefault = ideMode === 'dark' ? 'nord-dark' : 'nord-light';
 
     lastKnownIdeMode = ideMode;
     try { localStorage.setItem(IDE_MODE_KEY, ideMode); } catch (_) { /* ignore */ }
@@ -442,10 +447,10 @@ async function syncWithIdeTheme(isInitial = false) {
     return;
   }
 
-  if (lastKnownIdeMode !== null && ideMode !== lastKnownIdeMode) {
+  if (ideMode !== null && lastKnownIdeMode !== null && ideMode !== lastKnownIdeMode) {
     lastKnownIdeMode = ideMode;
     try { localStorage.setItem(IDE_MODE_KEY, ideMode); } catch (_) { /* ignore */ }
-    applyThemeInstant(modeDefault, true);
+    applyThemeInstant(ideMode === 'dark' ? 'nord-dark' : 'nord-light', true);
   }
 }
 

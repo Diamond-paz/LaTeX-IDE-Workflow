@@ -494,9 +494,13 @@ function activate(context) {
         args.push(`--page=${page}`);
       }
       args.push(pdfPath);
+      const kind = vscode.window.activeColorTheme && vscode.window.activeColorTheme.kind;
+      const isDark = kind === vscode.ColorThemeKind.Dark || kind === vscode.ColorThemeKind.HighContrast;
       try {
         const child = spawn(exePath, args, {
           cwd: path.dirname(exePath),
+          // Zournal++ changes to its dark theme when a dark editor opens a file. A reload never does that.
+          env: { ...process.env, ZOURNAL_EDITOR_THEME: isDark ? 'dark' : 'light' },
           detached: true,
           stdio: 'ignore',
           windowsHide: false,
