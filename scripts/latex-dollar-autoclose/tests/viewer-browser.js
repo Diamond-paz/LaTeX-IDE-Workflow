@@ -31,7 +31,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 #viewerContainer{position:absolute;inset:32px 0 0 0;overflow:auto;outline:none}
 .pdfViewer .page{position:relative;width:600px;height:800px;margin:10px auto;background:#fff}</style>
 <link rel="stylesheet" href="/doq-themes.css"><link rel="stylesheet" href="/doq-ink.css"></head><body>
-<div id="toolbarContainer"><div id="toolbarViewerRight"></div></div>
+<div id="toolbarContainer"><button id="viewsManagerToggleButton" onclick="window.sidebarClicks = (window.sidebarClicks || 0) + 1"></button><div id="toolbarViewerRight"></div></div>
 <input id="field" style="position:fixed;left:0;top:0;width:60px;z-index:5">
 <div id="viewerContainer" tabindex="-1"><div class="pdfViewer">
 ${[1, 2, 3, 4, 5].map((n) => `<div class="page" data-page-number="${n}"></div>`).join('')}
@@ -148,13 +148,13 @@ async function openViewer(t) {
     }, 50);
   })`);
 
-  const KEYS = { e: ['e', 'KeyE', 69], p: ['p', 'KeyP', 80], h: ['h', 'KeyH', 72], space: [' ', 'Space', 32], Control: ['Control', 'ControlLeft', 17] };
+  const KEYS = { e: ['e', 'KeyE', 69], p: ['p', 'KeyP', 80], t: ['t', 'KeyT', 84], h: ['h', 'KeyH', 72], space: [' ', 'Space', 32], Control: ['Control', 'ControlLeft', 17], Alt: ['Alt', 'AltLeft', 18], x: ['x', 'KeyX', 88], c: ['c', 'KeyC', 67], b: ['b', 'KeyB', 66] };
   const key = (type, name, extra = {}) => {
     const [k, code, vk] = KEYS[name];
     return send('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: vk, nativeVirtualKeyCode: vk, ...extra });
   };
-  const pointer = (type, x, y, { button = 'none', buttons = 0, pen = false } = {}) =>
-    send('Input.dispatchMouseEvent', { type, x, y, button, buttons, clickCount: button === 'none' ? 0 : 1, pointerType: pen ? 'pen' : 'mouse', force: buttons & 1 ? 0.5 : 0 });
+  const pointer = (type, x, y, { button = 'none', buttons = 0, pen = false, force = buttons & 1 ? 0.5 : 0, modifiers = 0 } = {}) =>
+    send('Input.dispatchMouseEvent', { type, x, y, button, buttons, clickCount: button === 'none' ? 0 : 1, pointerType: pen ? 'pen' : 'mouse', force, modifiers });
 
   return {
     evaluate,

@@ -938,8 +938,8 @@ function mountDragDropProtection() {
    ========================================================================== */
 function enhanceButtonTooltips() {
   const map = [
-    ['viewsManagerToggleButton', 'Pages Sidebar (C)'],
-    ['sidebarToggle', 'Pages Sidebar (C)'],
+    ['viewsManagerToggleButton', 'Pages Sidebar (X)'],
+    ['sidebarToggle', 'Pages Sidebar (X)'],
     ['doqThemeButton', 'PDF Reading Theme (T)'],
     ['doqPenButton', 'Pen Tool (P) — Highlighter (L), Eraser (E)'],
     ['doqScrollSeamless', 'Seamless Scrolling (M)'],
@@ -1310,7 +1310,7 @@ function mountOkularUX() {
 
   // --- E. Keyboard Navigation & Shortcuts ---
   document.addEventListener('keydown', (e) => {
-    if (isEditableTarget(e.target)) return;
+    if (isEditableTarget(e.target) || e.target?.closest?.('dialog, #doqStylusModal')) return;
     const app = window.PDFViewerApplication;
     if (app?.pdfViewer?.isInPresentationMode || app?.overlayManager?.active) return;
 
@@ -1405,10 +1405,22 @@ function mountOkularUX() {
       cycleTheme(e.shiftKey ? -1 : 1);
       return;
     }
-    if (keyLower === 'c' && !e.shiftKey) {
+    if (keyLower === 'x' && !e.shiftKey) {
       e.preventDefault();
       e.stopImmediatePropagation();
       togglePagesSidebar();
+      return;
+    }
+    if (keyLower === 'c' && !e.shiftKey) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      document.dispatchEvent(new CustomEvent('doq:cycle-color'));
+      return;
+    }
+    if (keyLower === 'b' && !e.shiftKey) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      document.dispatchEvent(new CustomEvent('doq:cycle-brush'));
       return;
     }
     if (keyLower === 'm' && !e.shiftKey) {

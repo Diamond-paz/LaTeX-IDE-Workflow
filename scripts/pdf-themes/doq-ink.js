@@ -32,6 +32,9 @@ const INK_COLORS = [
   { id: 'ink',    hex: '#1A1D23', label: 'Adaptive Black / White', adaptive: true },
 ];
 
+// The colors that C goes through, as in Zournal++
+const CYCLE_COLOR_IDS = ['ink', 'red', 'blue', 'yellow'];
+
 // 3 Brush presets:
 // - Pen stays ultra-crisp (1.2 / 2.2 / 3.6)
 // - Highlighter covers subscripts (15), body text (24), headlines (38)
@@ -1390,6 +1393,34 @@ function selectBrushPreset(idx) {
   }
 }
 
+/** The tool that B and C change: the active one, or the one that the pen draws with above the Hand tool */
+function cycledTool() {
+  return (tempEraserState && tempEraserState.active) ? tempEraserState.prevTool : currentTool;
+}
+
+const TOOL_LABELS = { pen: 'Pen', highlighter: 'Highlighter', eraser: 'Eraser' };
+
+/** Next of the four main colors, without the menu */
+function cycleColor() {
+  const tool = cycledTool();
+  if (tool === 'eraser') return; // It has no color
+  const id = tool === 'highlighter' ? hlColorId : penColorId;
+  const next = CYCLE_COLOR_IDS[(CYCLE_COLOR_IDS.indexOf(id) + 1) % CYCLE_COLOR_IDS.length];
+  if (tool === 'highlighter') hlColorId = next;
+  else penColorId = next;
+  updatePenPopoverUI();
+  toast(`${TOOL_LABELS[tool]}: ${getColorInfo(next).label}`, 700);
+}
+
+/** Next brush size of the active tool. Each tool has its own. */
+function cycleBrush() {
+  const tool = cycledTool();
+  brushIdxByTool[tool] = (activeBrushIdxFor(tool) + 1) % BRUSH_PRESETS.length;
+  saveBrushSizes();
+  updatePenPopoverUI();
+  toast(`${TOOL_LABELS[tool]}: ${BRUSH_PRESETS[brushIdxByTool[tool]].label}`, 700);
+}
+
 function applyFocusedMenuItem(el) {
   if (!el) return;
   if (el.dataset.inkTool) {
@@ -1768,6 +1799,8 @@ function initInkModule() {
   document.addEventListener('doq:eraser-key-down', () => beginTempEraser('key'));
   document.addEventListener('doq:eraser-key-up', () => endTempEraser('key'));
   document.addEventListener('doq:cursor-refresh', () => updateInkCursor());
+  document.addEventListener('doq:cycle-color', cycleColor);
+  document.addEventListener('doq:cycle-brush', cycleBrush);
   document.addEventListener('doq:exit-ink', () => {
     if (tempEraserState && tempEraserState.active) {
       tempEraserState = null;
