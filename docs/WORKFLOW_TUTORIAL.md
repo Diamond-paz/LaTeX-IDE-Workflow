@@ -47,7 +47,7 @@ Practice these drills inside [`practice/jacobian_exercise/jacobian_exercise.tex`
 1. Press **`Ctrl+Alt+N`** → pick **`Homework(English)-Boxes`** (or **`Homework(Hebrew)-Boxes`** for RTL `XeLaTeX`).
 2. Save it (`Ctrl+S`) as `practice_demo.tex` in a scratch folder — LaTeX Workshop automatically compiles it on save (300 ms debounce).
 3. Press **`Ctrl+Alt+V`** to open the live split **LaTeX Workshop PDF Reader** beside your code.
-4. Press **`Alt+Enter`** inside your `.tex` file to jump to that exact equation in the PDF (**Forward SyncTeX**), then **`Alt+Click`** any line in the PDF to jump back to your `.tex` code (**Inverse SyncTeX**). If the PDF is open in Zournal++, `Alt+Enter` shows the place there too, and `Alt+Click` works the same way.
+4. Press **`Alt+Enter`** inside your `.tex` file to jump to that exact equation in the PDF (**Forward SyncTeX**), then **`Alt+Click`** any line in the PDF to jump back to your `.tex` code (**Inverse SyncTeX**). Only viewers that are open jump: the PDF Reader, Zournal++ or both. `Alt+Click` works the same way in Zournal++, and the target line is outlined for a moment.
 
 ### Drill 2B — Smart `$`/`$$`, Context-Aware Greek & Math Wrappers
 Type the following line by line to build muscle memory with **LaTeX Smart Math Helper**:
@@ -81,7 +81,7 @@ With your compiled PDF open in the VS Code split pane, practice the enhanced **L
    - **Zero-delay `Space` hold-to-pan:** While in Pen/Highlighter/Eraser mode, hold **`Spacebar`** to pan instantly with zero accidental marks; release to snap straight back to your tool.
    - **Precision zoom:** Use **`Ctrl+Wheel`**, **Middle-Drag**, **Hold `Z` (Eyeglass Zoom)**, or **`Space` + Stylus Button 1/2** hold + drag for 1%-precision zoom with a transient zoom HUD pill. Notice the PDF toolbar keeps the **page counter** clearly visible as you scroll.
    - **One-click handoff:** Click the **Open in Zournal++** toolbar button next to the Theme/Pen icons to open (or raise the existing tab for) the same PDF inside **Zournal++** with shared `.xopp` annotations!
-   - **Pop-out distraction-free reading:** Drag the PDF tab to a second monitor/window and press **`F11`** to toggle Full Screen + Compact Mode together.
+   - **Pop-out distraction-free reading:** Drag the PDF tab to a second monitor/window and press **`F11`** to toggle Full Screen + Compact Mode together. **`Esc`** leaves it, too.
 3. **Quick stylus & mouse ink markup:**
    - Press **`P`** (Pen — defaults to **adaptive black**), **`L`** (Highlighter — defaults to **yellow**), or **`E`** (whole-stroke Eraser). Each tool tracks its own **independent persisted brush size**, and shows its size in **one native cursor**, so nothing trails behind the pen!
    - Use **`Up`/`Down`/`Left`/`Right`** arrows while the vertical brush menu is open to pick brush size or color. Without the menu, **`B`** gives the next size and **`C`** the next color. **`X`** shows the pages sidebar.

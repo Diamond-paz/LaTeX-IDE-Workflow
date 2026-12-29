@@ -4,7 +4,7 @@ State of 29 December 2026, branch `exp/claude-review`. This document is for the 
 
 The companion project **Zournal++** has its own `docs/DEVELOPMENT_HANDOVER.md`. Both programs share the same files, so read both before you change anything about saving.
 
-**Contents:** [Rules](#1-rules-for-further-work) · [Overview](#2-overview-of-the-code) · [Changes](#3-what-was-changed) · [Test and install](#4-test-and-install) · [Undo](#5-undoing-a-change) · [Open points](#6-open-points)
+**Contents:** [Rules](#1-rules-for-further-work) · [Overview](#2-overview-of-the-code) · [Changes](#3-what-was-changed) · [Test and install](#4-test-and-install) · [Undo](#5-undoing-a-change) · [Open points](#6-open-points) · [Merging](#7-merging)
 
 ---
 
@@ -26,7 +26,7 @@ The reader is the PDF.js viewer of the LaTeX Workshop extension. The installer a
 
 | Part | File | Task |
 | :--- | :--- | :--- |
-| Viewer | `scripts/pdf-themes/doq-themes.js`, `.css` | Themes, zoom, Hand tool, Space bar, eyeglass, page cache |
+| Viewer | `scripts/pdf-themes/doq-themes.js`, `.css` | Themes, zoom, Hand tool, Space bar, eyeglass, page cache, Esc in full screen |
 | Viewer | `scripts/pdf-themes/doq-ink.js`, `.css` | Pen, highlighter, eraser, undo, saving, cursors |
 | Viewer | `scripts/pdf-themes/doq-stylus.js` | Stylus buttons and their settings |
 | Extension | `scripts/latex-dollar-autoclose/extension.js` | Commands, starting Zournal++, SyncTeX jumps, saving on close |
@@ -104,13 +104,42 @@ All commits are on `exp/claude-review`, oldest first. The commit messages contai
 
 **Alt+Click.** LaTeX Workshop itself listens for Ctrl+Click. The viewer takes a real Ctrl+Click away from it and passes Alt+Click on in the form LaTeX Workshop expects. On a link, Alt+Click does not start a download. Releasing Alt after a jump does not open the menu bar of the editor.
 
-**Alt+Enter.** The key runs the command `paz-local.synctexForward`. It calls `latex-workshop.synctex` as before and writes one line to the named pipe `\\.\pipe\zournalpp-editor-<Windows user>`: `synctex-forward`, line, column and file, separated by tabs. If Zournal++ is not running, there is no pipe and nothing else happens. The key must be bound to this command in `keybindings.json`; `config/keybindings.latex.json` has the entry.
+**Alt+Enter.** The key runs the command `paz-local.synctexForward`. It calls `latex-workshop.synctex` if the reader is open (see the fourth batch) and writes one line to the named pipe `\\.\pipe\zournalpp-editor-<Windows user>`: `synctex-forward`, line, column and file, separated by tabs. If Zournal++ is not running, there is no pipe and nothing else happens. The key must be bound to this command in `keybindings.json`; `config/keybindings.latex.json` has the entry.
+
+### Fourth batch: open viewers, jump outline, Esc
+
+| Commit | Problem | Solution |
+| :--- | :--- | :--- |
+| `8e95bd6` | Alt+Enter opened the reader even if only Zournal++ showed the PDF. | The jump goes only to viewers that are already open. |
+| `e8fe657` | After Alt+Click in Zournal++ only the cursor moved. The target was hard to find. | The whole source line is outlined, as after a jump from the reader. |
+| `aa0e559` | Esc did not leave the full screen of F11. | The reader checks whether it needs the key itself, and otherwise ends the full screen. |
+
+**Alt+Enter, only open viewers.** `latex-workshop.synctex` calls `locate()` of LaTeX Workshop, which opens the reader if there is none. `isPdfReaderOpen()` in `ink-server.js` therefore asks first. It looks at the same list of open readers as LaTeX Workshop (`getClients()` in its `pdfviewermanager.js`, found through `require.cache` because all extensions share one process), and at the tabs of the editor. If a version of LaTeX Workshop is built differently, only the tabs decide. With another program as viewer (`latex-workshop.view.pdf.viewer` is `external`) the jump is always passed on.
+
+| Open viewers | Alt+Enter |
+| :--- | :--- |
+| Only Zournal++ | Jumps in Zournal++. The reader is not opened |
+| Only the reader, in a tab, a floating window or a browser | Jumps in the reader. A reader behind another tab comes to the front |
+| Both | Jumps in both |
+| None, or only with another PDF | Nothing opens. The status bar says that no open viewer shows the document |
+
+Zournal++ answers on the pipe with `shown` or `not-open`. A version without this answer closes the connection, and the extension then assumes that it jumped. `Ctrl+Alt+J` is still the command of LaTeX Workshop, which opens the reader.
+
+**Outline.** `outlineJumpTarget()` in `extension.js` uses the same border as LaTeX Workshop, which removes its own after half a second. After a jump from another program the user first has to look over, so the outline stays until the editor window has had the focus for 0.8 seconds, at most 2.5 seconds. The file opens in the tab it already has, else next to the text, so that it does not cover the PDF.
+
+**Esc in full screen.** Nothing swallowed the key: the reader passes Esc on, but VS Code has no keybinding that leaves full screen with it. Binding Esc itself would be wrong, because it would also end the full screen while Esc closes a menu in the reader. So the reader decides (`hasOtherUseForEsc()` in `doq-themes.js`):
+
+1. If a menu, a dialog, the search or an edit is open, or something is being drawn or dragged, Esc is for that.
+2. In a text field, such as the page number, the first Esc leaves the field.
+3. Otherwise, if the window covers the whole screen, the reader reports a key that no keyboard has: `Ctrl+Alt+Shift+F19`. If the screen has no taskbar, a maximized window has the same size, and it reports `F20` instead.
+4. The extension has keybindings for both in its `package.json`. They run `workbench.action.toggleFullScreen` in the main window and `paz-local.exitFullScreenCompact` in a floating window. For `F20`, a floating window must also be in compact mode. No entry in `keybindings.json` is needed.
 
 ### Changed behaviour the user may notice
 
 - The key for the pages sidebar is `X`, no longer `C`.
 - `Ctrl+Click` on the PDF no longer jumps; `Alt+Click` does.
-- `Alt+Enter` opens the reader if it is closed, as LaTeX Workshop always did.
+- `Alt+Enter` no longer opens the reader. `Ctrl+Alt+V` opens it.
+- `Esc` leaves the full screen of `F11` while the reader has the focus. In the text editor `Esc` does what it always did.
 - Pressing `E` while the Eraser is active returns to the last drawing tool.
 - If a document contains text or images from Zournal++, saving in the reader does not update `_annotated.pdf`. Ctrl+S says so. Zournal++ updates it.
 
@@ -129,8 +158,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install-dollar-autoclose.p
 
 - Reload each editor window afterwards (**Developer: Reload Window**).
 - Run the installer again after each update of LaTeX Workshop, because the update replaces the viewer.
-- Last result: **97 of 97 tests passed**. The three older test scripts of the owner, which are not in the repository, pass as well.
+- Last result: **112 of 112 tests passed**. The three older test scripts of the owner, which are not in the repository, pass as well.
 - The viewer tests run the real scripts in a browser without a window. The input goes through the browser, including key repeat, hovering and buttons. The PDF.js objects are replaced by small stand-ins. Set `CHROME_PATH` to choose a browser. Set `READER_SRC` to a folder with other versions of the scripts to compare.
+- The fourth batch was also tested in the real VS Code 1.151 (LaTeX Workshop 10.21.1) and Antigravity (10.13.1), each with a temporary profile on a hidden desktop: 13 checks for Alt+Enter and 26 for the outline and Esc, in the main window and in a floating one. **All passed in both.** These scripts are not in the repository. The owner has them in `claude-native-tests/vscode`: `node e2e.js code` or `node e2e.js antigravity`.
 
 ## 5. Undoing a change
 
@@ -138,23 +168,28 @@ Each line was tested in a separate clone: the commands run without conflicts. In
 
 | To undo | Command |
 | :--- | :--- |
-| Alt+Enter in Zournal++ | `git revert 34c97b1` |
+| Esc in full screen | `git revert aa0e559` |
+| Outline after a jump | `git revert e8fe657` |
+| Alt+Enter only in open viewers | `git revert 8e95bd6` |
+| Alt+Enter in Zournal++ | `git revert 8e95bd6 34c97b1` |
 | Colours of the eraser cursor | `git revert d05ac74` |
-| Alt+Click | `git revert a934207` |
+| Alt+Click | `git revert aa0e559 a934207` |
 | Buttons with contact | `git revert 546a66a` |
-| Keys `X`, `C`, `B` | `git revert 81c9b0e` |
+| Keys `X`, `C`, `B` | `git revert aa0e559 81c9b0e` |
 | Dark editor | `git revert f7b3c6d` |
 | Waiting in the tests | `git revert a8c9622` |
-| Single cursor image | `git revert d05ac74 546a66a 81c9b0e b9e3b1a` |
-| Space bar | `git revert 546a66a f6d2aea` |
-| Button 1 | `git revert d05ac74 546a66a 81c9b0e a8c9622 b9e3b1a bc962a4` |
+| Single cursor image | `git revert <docs> aa0e559 e414d48 d05ac74 546a66a 81c9b0e b9e3b1a` |
+| Space bar | `git revert aa0e559 546a66a f6d2aea` |
+| Button 1 | `git revert <docs> aa0e559 e414d48 d05ac74 546a66a 81c9b0e a8c9622 b9e3b1a bc962a4` |
 | Annotated PDF left to Zournal++ | `git revert 2e89786` |
 | Overlapping loads and saves | `git revert 2e89786 cea51e6` |
 | Page changes | `git revert 2e89786 cea51e6 2fef2be` |
 | Foreign content in the reader's layer | `git revert 2e89786 cea51e6 2fef2be aa0e7b4` |
 | Empty layers | `git revert 2e89786 cea51e6 2fef2be aa0e7b4 0e87ddd` |
 | Large saves | `git revert 2e89786 cea51e6 e258754` |
-| Everything | `git revert 8359bf9..HEAD` |
+| Everything | `git revert 8359bf9..exp/claude-review` |
+
+`<docs>` is the commit that describes the fourth batch: `git log -1 --format=%h --grep="describe the fourth batch"`.
 
 After undoing Alt+Enter, bind the key to `latex-workshop.synctex` again in the `keybindings.json` of each editor.
 
@@ -167,7 +202,8 @@ The tests send input to a browser, but they cannot replace the pen and the edito
 - Button 1: repeated taps alternate between Pen and Eraser, holding erases temporarily.
 - Space: hold to pan, release returns to the tool.
 - Space with a held button: zoom with a light touch, nothing while the pen hovers.
-- Alt+Click and Alt+Enter inside VS Code and Antigravity.
+- `F11` and `Esc` with the pen in the hand, above all in a floating window on the second screen.
+- Whether the outline after `Alt+Click` in Zournal++ stays long enough.
 - No ghost image behind the cursor inside VS Code and Antigravity. This was checked in Chrome only.
 - Whether the cursor changes at once when `E` is pressed while the pen does not move. Browsers may wait for the next movement.
 - Saving a document with a lot of ink (above 100 KB) in the real viewer.
@@ -180,3 +216,13 @@ The tests send input to a browser, but they cannot replace the pen and the edito
 ### Ideas
 
 - See [TODO.md](../TODO.md) for the features that are planned.
+
+## 7. Merging
+
+State on the evening of 29 December 2026:
+
+- `exp/claude-review` starts at `8359bf9` and merges into `main` without conflicts. Everything in it is tested and complete.
+- **The owner's own edits are not part of `exp/claude-review`.** They were left uncommitted here on purpose: the Antigravity chat key, `abs`/`abss`, LaTeX inline chat and dictation rules, extension version 1.4.6. Since then they have been saved as commit `ba8f0a7` on `iter/templates-macros-ux`. That branch is based on `aa0e559`, the last commit with code of this review, and is still being worked on.
+- Merge `exp/claude-review` first, then `iter/templates-macros-ux` when it is finished. The installed extension needs both: installing from `exp/claude-review` alone would remove the owner's edits from the editors.
+- **Do not add to a commit:** `scripts/paz-pdf-studio/`, and the task lists `next-iteration.md` and `Workflow Iteration — Templates, Macros.md` unless the owner asks for it. Avoid `git add -A`.
+- After merging, run both installers (section 4) and reload the editor windows.

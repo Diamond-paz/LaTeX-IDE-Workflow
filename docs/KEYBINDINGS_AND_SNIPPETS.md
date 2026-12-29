@@ -13,6 +13,7 @@ Every keyboard shortcut, `when`-clause isolation rule, tab-trigger snippet, and 
 | **`Ctrl+Alt+A`** | `workbench.action.toggleSidebarVisibility` | Toggle the Explorer sidebar (outside `.tex` files; `Ctrl+B` is unbound). |
 | **`Ctrl+Shift+A`** | `workbench.action.toggleActivityBarVisibility` | Toggle the Activity Bar for distraction-free writing. |
 | **`F11`** *(floating window)* | `paz-local.enterFullScreenCompact` / `exitFullScreenCompact` | Toggle **both** Windows-taskbar-hiding Full Screen (with title bar hidden via `window.customTitleBarVisibility: "windowed"`) and Compact Mode simultaneously in popped-out PDF windows. |
+| **`Esc`** *(PDF Reader in full screen)* | From the bundled extension, no entry needed | Leave the full screen of `F11`, in the main window and in popped-out PDF windows. An open menu, dialog or search, or a stroke in progress, comes first; the next `Esc` then leaves full screen. |
 
 ---
 
@@ -25,7 +26,7 @@ All entries below are placed at the **bottom** of `keybindings.json` and gated b
 | **`Ctrl+S`** | Save & auto-compile (300 ms debounce + auto SyncTeX) | Built-in Save + `autoBuild.run: "onSave"` | Normal save |
 | **`Ctrl+Enter`** | Manual build (active recipe) | `latex-workshop.build` | Untouched |
 | **`Ctrl+Alt+V`** | Open / focus split PDF preview | `latex-workshop.view` | Untouched |
-| **`Alt+Enter`** | Forward SyncTeX (`.tex` cursor → PDF line), in the PDF Reader and in a running Zournal++ | `paz-local.synctexForward` | Untouched |
+| **`Alt+Enter`** | Forward SyncTeX (`.tex` cursor → PDF line) in the viewers that are open: PDF Reader, Zournal++ or both. It does not open a viewer | `paz-local.synctexForward` | Untouched |
 | **`Alt+Click`** *(in PDF)* | Inverse SyncTeX (PDF equation → `.tex` line) | PDF Reader and Zournal++ | — |
 | **`Ctrl+Alt+C`** | Clean aux clutter (`.aux`, `.log`, `.fls`, `.fdb_latexmk`, …) | `latex-workshop.clean` | Toggles Copilot (VS Code) |
 | **`Ctrl+E`** | Wrap selection in `\begin{...}...\end{...}` | `latex-workshop.wrap-env` | Untouched |

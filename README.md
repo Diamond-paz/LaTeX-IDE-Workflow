@@ -211,7 +211,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows-setup\register-zou
 | **`Ctrl+Alt+T`** | Global | Toggle IDE Light/Dark (auto-switches PDF **Nord Light ↔ Nord Dark**) |
 | **`Ctrl+S`** / **`Ctrl+Enter`** | `.tex` only | Save & auto-compile / Manual build |
 | **`Ctrl+Alt+V`** | `.tex` only | Open / focus split **LaTeX Workshop PDF Reader** |
-| **`Alt+Enter`** / **`Alt+Click`** | `.tex` / PDF | Forward & Inverse SyncTeX, in the PDF Reader and in Zournal++ |
+| **`Alt+Enter`** / **`Alt+Click`** | `.tex` / PDF | Forward & Inverse SyncTeX in the open viewers: PDF Reader, Zournal++ or both. The target line is outlined |
 | **`Ctrl+Alt+C`** | `.tex` only | Clean aux clutter (`.aux`, `.log`, `.fls`, …) |
 | **`Ctrl+E`** / **`Ctrl+Shift+M`** / **`Ctrl+Alt+A`** | `.tex` only | Wrap in `\begin{...}`, inline `$ ... $`, or `\left\| ... \right\|` |
 | **`P`** / **`L`** / **`E`** / **`H`** / **`T`** | PDF Reader | Pen (adaptive black) / Highlighter (yellow) / Eraser / Hand / Cycle 6 GPU Themes |
