@@ -193,7 +193,7 @@ While scrolling, zooming, jumping and changing the theme, no frame showed a page
 ```powershell
 # Tests. They need Node.js. The viewer tests also need Chrome or Edge, others are skipped without Zournal++ or TeX.
 cd scripts\latex-dollar-autoclose
-npm install
+npm ci
 npm test
 
 # Install into VS Code and Antigravity
@@ -201,6 +201,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ..\pdf-themes\install-pdf-th
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install-dollar-autoclose.ps1
 ```
 
+- `npm install` would change `package-lock.json`, because the version in it is older. `npm ci` leaves it as it is.
 - Reload each editor window afterwards (**Developer: Reload Window**).
 - Run the installer again after each update of LaTeX Workshop, because the update replaces the viewer.
 - Last result: **125 of 125 tests passed**, and 176 of 176 together with `iter/templates-macros-ux`. The three older test scripts of the owner, which are not in the repository, pass as well.
