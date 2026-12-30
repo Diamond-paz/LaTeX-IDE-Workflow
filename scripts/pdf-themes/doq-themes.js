@@ -24,7 +24,6 @@ const SEAMLESS_KEY = 'doq-pdf-seamless-v1';
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 10.0;
 const ZOOM_DRAW_DELAY_MS = 110;
-const PAGE_CACHE_MIN_SIZE = 64;
 const DRAG_SENSITIVITY = 1.05; // Tuned -20% from 1.31 for crisp, controlled Okular-style drag
 
 let isInteracting = false; // Suppresses background pre-renders during active drag/scroll/coast!
@@ -284,21 +283,7 @@ function configurePdfJsOptions() {
     for (const pv of (app.pdfViewer._pages || [])) {
       pv.pageColors = null;
     }
-    expandPageCacheBuffer(app.pdfViewer);
   }
-}
-
-function expandPageCacheBuffer(pdfViewer) {
-  const buf = pdfViewer?._buffer;
-  if (!buf || buf.__doqExpanded) return;
-  try {
-    const origResize = buf.resize.bind(buf);
-    buf.resize = function (newSize, idsToKeep = null) {
-      return origResize(Math.max(PAGE_CACHE_MIN_SIZE, newSize || 0), idsToKeep);
-    };
-    buf.resize(PAGE_CACHE_MIN_SIZE);
-    buf.__doqExpanded = true;
-  } catch (_) { /* ignore */ }
 }
 
 let preRenderTimer = null;

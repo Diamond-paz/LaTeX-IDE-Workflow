@@ -18,7 +18,6 @@ const os = require('os');
 const path = require('path');
 const { fileURLToPath } = require('url');
 const {
-  computeBufferHash,
   parseXoppBufferToStrokes,
   mergePdfReaderStrokesIntoXopp,
   getXoppPath,
