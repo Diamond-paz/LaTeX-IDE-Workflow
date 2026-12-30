@@ -1820,7 +1820,7 @@ function mountOkularUX() {
   // about that. So the reader reports it as a key combination that no keyboard has, for which the extension has keybindings:
   // with F19 the window is in full screen for sure, with F20 it may also be maximized, on a screen without a taskbar.
   // The extension also has keybindings for Esc itself, for when the keyboard is somewhere else in the window. LaTeX Workshop
-  // passes on each key of the reader, so they would apply to this one, too. F21 announces an Esc that belongs to the reader.
+  // passes on each key of the reader, so they would apply to this one, too. F21 announces an Esc on which the reader decides.
   const pressedPointers = new Set();
   window.addEventListener('pointerdown', (e) => {
     if (e.isPrimary) pressedPointers.clear();
@@ -1854,9 +1854,12 @@ function mountOkularUX() {
 
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || window.parent === window) return;
+    const editing = isEditableTarget(e.target);
+    // On a busy computer a page learns late that its window has changed. If nothing here needs the key, the editor decides.
+    if (!e.repeat && !e.isComposing && !editing && !hasOtherUseForEsc() && !coversScreen()) return;
     reportKey('F21', 132);
     if (e.repeat || e.isComposing || !coversScreen() || hasOtherUseForEsc()) return;
-    if (isEditableTarget(e.target)) {
+    if (editing) {
       e.target.blur(); // Such as the page number: the next Esc is for the window
       return;
     }

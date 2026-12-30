@@ -179,7 +179,7 @@ test('a press on the page gives the reader the keyboard, also where PDF.js keeps
   assert.deepEqual(v.errors, []);
 });
 
-test('the reader announces each Esc that it gets, before anything else happens', async (t) => {
+test('the reader announces each Esc on which it decides, and leaves the others to the editor', async (t) => {
   const v = await openInEditor(t);
   if (!v) return;
   const announced = () => v.evaluate('window.announced.splice(0)');
@@ -190,9 +190,12 @@ test('the reader announces each Esc that it gets, before anything else happens',
   await v.evaluate("window.__doqInkApi.setTool('pen', true)");
   await v.press('Escape');
   assert.equal((await announced()).length, 1, 'also if it is for a menu');
-  await v.evaluate('window.outerWidth = 800; true');
+  await v.evaluate("window.outerWidth = 700; window.__doqInkApi.exitInk(); window.__doqInkApi.setTool('pen', true)");
   await v.press('Escape');
-  assert.equal((await announced()).length, 1, 'also in a normal window');
+  assert.equal((await announced()).length, 1, 'a menu, in a normal window');
+  await v.evaluate('window.__doqInkApi.exitInk()');
+  await v.press('Escape');
+  assert.deepEqual(await announced(), [], 'the page may not know yet that the window is in full screen, but the editor does');
   await v.press('Escape', { modifiers: 2 });
   await v.press('b');
   assert.deepEqual(await announced(), [], 'no other key');

@@ -197,7 +197,7 @@ While scrolling, zooming, jumping and changing the theme, no frame showed a page
 
 - **Other uses of Esc come first.** Keybindings of an extension are stronger than those of the editor. This is why the conditions exclude suggestions, the search in a file, snippets, selections, several cursors, peek views, menus, dialogs, notifications and so on, about 55 in a text editor. If a new version of an editor gets another one, add it to the lists. Write them as `!a && !b`: conditions with `||` inside are multiplied out by the editor and quickly get too large.
 - **Three uses of Esc in lists are given up in full screen:** clearing the selection of a list, going one level up in the settings, and clearing the commit message.
-- **One press counts once.** LaTeX Workshop forwards every key of the reader to the editor. The reader therefore reports each Esc that it receives with a key that no keyboard has (`Ctrl+Alt+Shift+F21`, command `paz-local.escIsForReader`), and `leaveFullScreen` ignores the forwarded copy.
+- **One press counts once.** LaTeX Workshop forwards every key of the reader to the editor. The reader therefore reports each Esc on which it decides with a key that no keyboard has (`Ctrl+Alt+Shift+F21`, command `paz-local.escIsForReader`), and `leaveFullScreen` ignores the forwarded copy. If the page does not see that the window is in full screen (on a busy computer it learns this late) and nothing in the reader needs the key, it reports nothing, and the editor decides.
 - **Floating windows** have no condition for full screen. The extension keeps that state itself (`paz-local.floatingFullScreen`).
 
 ### Changed behaviour the user may notice
