@@ -21,7 +21,11 @@ function activateWith(tabs) {
   let hooks;
   const vscode = new Proxy({
     window: new Proxy({
-      tabGroups: { all: [{ tabs }], close: async (list) => { closed.push(...list.map((tab) => tab.name)); } },
+      tabGroups: {
+        all: [{ tabs }],
+        close: async (list) => { closed.push(...list.map((tab) => tab.name)); },
+        onDidChangeTabGroups: anything(),
+      },
     }, { get: (target, key) => target[key] ?? anything() }),
     workspace: new Proxy({
       getConfiguration: () => ({ get: (key) => (key === 'zournalExecutablePath' ? process.execPath : undefined) }),
