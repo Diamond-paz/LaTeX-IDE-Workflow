@@ -585,7 +585,7 @@ function activate(context) {
             } else if (inp && typeof inp.viewType === 'string') {
               const vt = inp.viewType.toLowerCase();
               const lbl = String(tab.label || '').toLowerCase();
-              if (vt.includes('latex-workshop-pdf') && (lbl === targetBase || lbl.endsWith(targetBase))) {
+              if (vt.includes('latex-workshop-pdf') && lbl === targetBase) {
                 tabsToClose.push(tab);
               }
             }
