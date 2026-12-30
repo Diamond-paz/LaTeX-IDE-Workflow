@@ -975,8 +975,34 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
     socket.on('end', () => socket.end());
   });
 
+  // The port belongs to the editor window that was opened first, and the viewers of all windows connect to it. When it is closed,
+  // another window has to take over: without that, ink in their viewers would no longer be saved. This connection to it tells when.
+  let disposed = false;
+  let currentOwner = null;
+  let takeOverTimer = null;
+  let takeOverDelay = 0;
+
+  function waitForPort() {
+    const since = Date.now();
+    currentOwner = net.connect(port, '127.0.0.1', () => {
+      currentOwner.write(
+        'GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n' +
+        `Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\n\r\n`
+      );
+    });
+    currentOwner.resume();
+    currentOwner.on('error', () => { /* followed by close */ });
+    currentOwner.once('close', () => {
+      currentOwner = null;
+      if (disposed) return;
+      // Another program that has the port may close the connection at once
+      takeOverDelay = Date.now() - since > 5000 ? 250 : Math.min(Math.max(250, takeOverDelay * 2), 60000);
+      takeOverTimer = setTimeout(() => server.listen(port, '127.0.0.1'), takeOverDelay);
+    });
+  }
+
   server.on('error', (err) => {
-    if (err && err.code === 'EADDRINUSE') return;
+    if (err && err.code === 'EADDRINUSE' && !disposed) waitForPort();
   });
 
   server.listen(port, '127.0.0.1');
@@ -984,6 +1010,9 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
   return {
     server,
     dispose() {
+      disposed = true;
+      clearTimeout(takeOverTimer);
+      if (currentOwner) currentOwner.destroy();
       for (const t of closeTimers.values()) clearTimeout(t);
       closeTimers.clear();
       for (const pdfPath of Array.from(xoppWatchersByPdf.keys())) releaseXoppWatcher(pdfPath);

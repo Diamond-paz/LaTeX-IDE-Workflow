@@ -22,6 +22,7 @@ const INK_WS_PORT = 41937;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const AUTOSAVE_DEBOUNCE_MS = 800;
 const DRAFT_SYNC_DEBOUNCE_MS = 250;
+const RECONNECT_MS = [1000, 30000]; // First and longest wait before the next try
 
 const INK_COLORS = [
   { id: 'yellow', hex: '#FFD43B', label: 'Sun Yellow' },
@@ -98,9 +99,10 @@ let inkEditSeq = 0;    // counts local edits, so a save reply shows which edits 
 
 let ws = null;
 let wsConnecting = false;
+let reconnectTimer = null;
+let reconnectDelay = 0;
 let autoSaveTimer = null;
 let draftSyncTimer = null;
-let hasLoadedFromDisk = false;
 let inkInitialized = false;
 
 /** @type {Map<string, File>} */
@@ -421,6 +423,16 @@ function setUnsavedState(dirty) {
 /* ==========================================================================
    Loopback WebSocket Bridge + Zero-Stall Debounced Autosave
    ========================================================================== */
+/**
+ * The ink service runs in one window of the editor. At the start it may not be there yet, and when that window is closed another one
+ * takes over. Without a connection no ink is saved and none arrives from Zournal++, so try again, less and less often.
+ */
+function reconnectLater() {
+  clearTimeout(reconnectTimer);
+  reconnectDelay = Math.min(RECONNECT_MS[1], Math.max(RECONNECT_MS[0], reconnectDelay * 2));
+  reconnectTimer = setTimeout(() => ensureWebSocket(), reconnectDelay);
+}
+
 function ensureWebSocket(onOpenCb) {
   if (!PDF_URI) return;
   if (ws && ws.readyState === WebSocket.OPEN) {
@@ -446,16 +458,17 @@ function ensureWebSocket(onOpenCb) {
     ws = sock;
     sock.addEventListener('open', () => {
       wsConnecting = false;
-      if (!hasLoadedFromDisk) {
-        hasLoadedFromDisk = true;
-        sock.send(JSON.stringify({ type: 'load_ink', pdfUri: PDF_URI }));
-      }
+      // Every connection loads the ink, because the service reports changes only for a PDF that it was asked for. What could not be
+      // saved without a connection goes first.
+      if (hasUnsavedChanges) sock.send(saveInkMessage(false));
+      sock.send(JSON.stringify({ type: 'load_ink', pdfUri: PDF_URI }));
       if (onOpenCb) onOpenCb(sock);
     });
     sock.addEventListener('message', (evt) => {
       try {
         const msg = JSON.parse(evt.data);
         if (['loaded_ink', 'external_ink_updated', 'saved_ink'].includes(msg.type) && msg.strokesByPage) {
+          reconnectDelay = 0;
           handleInkMessage(msg);
         } else if (msg.type === 'opened_in_zournal') {
           toast('Focused in Zournal++', 1000);
@@ -484,6 +497,7 @@ function ensureWebSocket(onOpenCb) {
     sock.addEventListener('close', () => {
       wsConnecting = false;
       if (ws === sock) ws = null;
+      reconnectLater();
     });
     sock.addEventListener('error', () => {
       wsConnecting = false;
