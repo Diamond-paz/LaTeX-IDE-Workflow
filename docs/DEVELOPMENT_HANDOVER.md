@@ -205,6 +205,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install-dollar-autoclose.p
 - Reload each editor window afterwards (**Developer: Reload Window**).
 - Run the installer again after each update of LaTeX Workshop, because the update replaces the viewer.
 - Last result: **125 of 125 tests passed**, and 176 of 176 together with `iter/templates-macros-ux`. The three older test scripts of the owner, which are not in the repository, pass as well.
+- Some tests measure time, such as those for taps on Button 1. On a very busy computer one of them can fail. Repeat it then.
 - The viewer tests run the real scripts in a browser without a window. The input goes through the browser, including key repeat, hovering and buttons. The PDF.js objects are replaced by small stand-ins. Set `CHROME_PATH` to choose a browser. Set `READER_SRC` to a folder with other versions of the scripts to compare.
 - Alt+Enter, the outline after a jump, Esc and the service were also tested in the real VS Code 1.151 (LaTeX Workshop 10.21.1) and Antigravity (10.13.1), with both branches together, each with a temporary profile on a hidden desktop. Esc was tested with the owner's own settings as well. **All passed in both.** These scripts are not in the repository. The owner has them in `claude-native-tests/vscode`:
 
@@ -249,6 +250,7 @@ Found and measured, but not changed, because the gain is small or the risk is la
 | Export of `_annotated.pdf` with every save | 0.35 s more for a PDF of 20 to 60 MB, in the background | A delay that depends on the size. This would change when the file is updated |
 | Several editor windows | Jumps to the source and dropped files go to the window that runs the service | The windows would have to tell each other what they have open |
 | Two PDFs with the same name in different folders | The extension cannot tell their viewers apart in a jump | An identifier for each viewer |
+| Duration of a tap on Button 1 | Measured when the reader handles the key. If it is busy for a quarter of a second at that moment, a tap counts as holding | The time of the events (`event.timeStamp`), as in Zournal++. This is part of the code under the rule for stability above |
 | Question for the theme of the editor | Every 3 s, 2 to 5 ms | A message instead. It would not reach the viewers in the other editor |
 | Blocking the context menu | Registered twice at the start, without harm | One registration. The file `doq-stylus.js` is under the rule for stability above |
 
