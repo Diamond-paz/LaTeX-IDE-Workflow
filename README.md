@@ -138,8 +138,8 @@ This workflow pairs **LaTeX-IDE-Workflow** (in VS Code / Antigravity IDE) with i
 | **Best For** | Full stylus note-taking, multi-PDF tabs, scratchpad math, deep annotation | Side-by-side live LaTeX editing, bidirectional SyncTeX, fast quick markup + **Open in Zournal++** | Webview prototype of Zournal++ inside VS Code |
 | **Engine** | Native C++20 / GTK3 / Cairo / Poppler / QPDF | Patched PDF.js viewer + pooled GPU `<canvas>` ink | Standalone VS Code Custom Editor (`pdfjs-dist` + `pdf-lib`) |
 | **Themes** | **20 dynamic themes** (incl. **Sky Blue**) + 6 drag-and-drop quick slots + dynamic `.gpl` palettes | **6 GPU-baked themes** auto-synced with IDE Light/Dark (`Ctrl+Alt+T`) | 19 themes + drag-and-drop quick slots |
-| **Stylus & Cursors** | Native WinInk pressure ink, 0 ms Button 1 tap/hold Eraser, immediate Button 2 hold **Draw Select**, `Space`+Button Zoom, pressure curve per tablet, smooth tablet dial, screen-wide Eyedropper | Native single-image tool cursors, smooth Hand drag, independent Pen/Eraser/Highlighter sizes, yellow Highlighter, **Stylus Settings…** in `>>` Tools menu | Mass-spring canvas ink + reticle cursors |
-| **Navigation & Chrome** | Okular kinetic drag + 50% horizontal overscroll, Hold `Space` / Tap `Space` & `Backspace`, Hold `Z` Eyeglass, PDF Grid (`G`), dark Win32 title bars, OS Full View (`Ctrl+Shift+F`), Okular multi-tab close prompt | Okular 105% drag, Hold `Space`, Middle-Drag zoom, 64-page RAM cache, page counter, `F11` Full-Screen Compact Mode | Okular kinetic drag, Hold `Space`, GPU zoom, PDF Grid (`G`), `Ctrl+Shift+F` Full View |
+| **Stylus & Cursors** | Native WinInk pressure ink, 0 ms Button 1 tap/hold Eraser, immediate Button 2 hold **Select Region** (also while the mouse is on another monitor), `Space`+Button Zoom, three pressure modes per tablet incl. an editable **Bézier Curve**, smooth tablet dial, screen-wide Eyedropper | Native single-image tool cursors, smooth Hand drag, independent Pen/Eraser/Highlighter sizes, yellow Highlighter, **Stylus Settings…** in `>>` Tools menu | Mass-spring canvas ink + reticle cursors |
+| **Navigation & Chrome** | Okular kinetic drag + 50% horizontal overscroll, Hold `Space` / Tap `Space` & `Backspace`, Hold `Z` Eyeglass, PDF Grid (`G`), dark Win32 title bars, OS Full View (`Ctrl+Shift+F`), Okular multi-tab close prompt | Okular 105% drag, Hold `Space`, Middle-Drag zoom, 64-page RAM cache, page counter, `F11` Full-Screen Compact Mode (`Esc` leaves it) | Okular kinetic drag, Hold `Space`, GPU zoom, PDF Grid (`G`), `Ctrl+Shift+F` Full View |
 | **Saved Files & Live Sync** | `<doc>.xopp` + clean white `<doc>_annotated.pdf` (immediate `.xopp`, debounced QPDF, auto-reload on source `.pdf` LaTeX compile, manual `F5` for external `.xopp` edits) | `<doc>.xopp` + clean white `<doc>_annotated.pdf` (live `.xopp` watcher → zero-flicker canvas overlay push; **Open in Zournal++** closes the PDF tab & focuses Zournal++) | `<doc>.xopp` + `<doc>_annotated.pdf` |
 | **SyncTeX** | Bidirectional: **`Alt+Enter`** in the editor shows the line in the open PDF, **`Alt+Click`** jumps back to the `.tex` line | Native bidirectional SyncTeX (`Alt+Enter` / `Alt+Click`) | Not built-in |
 
@@ -218,16 +218,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows-setup\register-zou
 | **`X`** / **`C`** / **`B`** | PDF Reader | Pages sidebar / Next color / Next brush size |
 | **Hold `Space`** / **Middle-Drag** / **`Space` + Stylus Btn** | PDF Reader | Zero-delay Hand pan / Smooth continuous zoom |
 | **`F5`** | PDF Reader | Force reload `.xopp` annotations (also live-syncs automatically via file watcher) |
+| **`F11`** / **`Esc`** | Editor, PDF Reader | Full screen + Compact Mode / Leave it, from the text editor and from the PDF Reader (an open menu, suggestion or search closes first) |
 | **`>>` → Stylus Settings…** | PDF Reader | Open Stylus & Hotkeys profile modal (live readout listeners attach only while open) |
 
 ### Companion Zournal++ (Primary Annotator)
 | Shortcut | Action |
 | :--- | :--- |
-| **`P`** / **`L`** / **`E`** / **`H`** / **`S`** | Pen (exits Draw Shape → freehand) / Highlighter (yellow) · Eraser (tap/hold) · Hand · Lasso |
+| **`P`** / **`L`** / **`E`** / **`H`** / **`S`** | Pen (exits Draw Shape → freehand) / Highlighter (yellow) · Eraser (tap/hold) · Hand · Selection tool ↔ previous tool, the same as a tap on Stylus Button 2 |
 | **Hold `Space`** / **Tap `Space`** / **`Backspace`** | Temporary kinetic Hand pan / Scroll forward slightly / Scroll backward slightly |
 | **Hold `Z`** / **Middle-Drag** / **`Space` + Stylus Btn** | Temporary Eyeglass Zoom / Continuous drag-to-zoom |
 | **`T`** / **`G`** / **`W`** / **`F5`** | Cycle 6 quick themes / Toggle 5 mm PDF grid / Fit Width ↔ Page / Reload external `.xopp` |
-| **`B`** / **`C`** / **`1`–`4`** / **`X`** | Next brush size / Next ink color / Black, red, blue, yellow / Pages sidebar |
+| **`B`** / **`C`** / **`1`–`4`** / **`X`** | Next brush size, the same ones as on the left sidebar (highlighter: 2.5, 3 and 3.5 mm) / Next ink color / Black, red, blue, yellow, shown as split circles: the color itself and how the theme shows it / Pages sidebar |
 | **`F11`** / **`Ctrl+Shift+F`** / **`Esc`** | Full screen (sidebar stays as it is) / Full View with the page only / Leave either |
 | **`Ctrl+Shift+X`** | Insert LaTeX dialog (`675 × 415`) |
 | **`Ctrl+T`** / **`Ctrl+W`** / **`Ctrl+Shift+T`** / **`Ctrl+Tab`** | New white graph tab / Close tab / Reopen closed tab / Next tab |

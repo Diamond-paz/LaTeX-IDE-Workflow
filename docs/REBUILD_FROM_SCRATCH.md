@@ -346,8 +346,8 @@ This bundled local extension (`paz-local.latex-dollar-autoclose`, activating cle
    - Norms, operators & blackboard bold: `norm` (`\norm{$1}`), `nnorm` (`|||...|||`), `inn` (`\inner{$1}{$2}`), `times` (`\!\cdot\!`), `comp` (`\!\circ\!`), `RR` (`\mathbb{R}`), `PP` (`\mathbb{P}`), `EE` (`\mathbb{E}`).
    - All 19 auto-wrap in `$...$` outside math mode and stay bare inside math mode.
 4. **Full-Screen + Compact Mode (`F11`) & Loopback Ink Server (`ink-server.js`):**
-   - `F11` toggles both Windows Full Screen (hiding taskbar & title bar via `window.customTitleBarVisibility: "windowed"`) and Compact Mode simultaneously.
-   - Loopback-only WebSocket server (`127.0.0.1:41937`) with local `pdf-lib` persists strokes to `<doc>.ink.json` + `<doc>_annotated.pdf` (auto-cleaning orphaned `.ink.json` if `_annotated.pdf` is deleted) and opens dragged-and-dropped PDFs in a new tab.
+   - `F11` toggles both Windows Full Screen (hiding taskbar & title bar via `window.customTitleBarVisibility: "windowed"`) and Compact Mode simultaneously. `Esc` leaves it, from the PDF Reader and from the text editor.
+   - Loopback-only WebSocket server (`127.0.0.1:41937`) with local `pdf-lib` persists strokes to `<doc>.ink.json` + `<doc>_annotated.pdf` (auto-cleaning orphaned `.ink.json` if `_annotated.pdf` is deleted) and opens dragged-and-dropped PDFs in a new tab. One service serves all windows of both editors; when the window that runs it closes, another one takes over. Only programs and pages of this computer may connect.
 
 #### Automated Install & Maintenance
 ```powershell

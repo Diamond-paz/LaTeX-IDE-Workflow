@@ -1,10 +1,10 @@
 # Development Handover — LaTeX Workshop PDF Reader
 
-State of 29 December 2026, branch `exp/claude-review`. This document is for the next developer or AI assistant who continues the work. It describes what was changed and why, how the changed parts work, how to test and install, how to undo a change, and what is still open.
+State of 30 December 2026, branch `exp/claude-review`. This document is for the next developer or AI assistant who continues the work. It describes what was changed and why, how the changed parts work, how to test and install, what is still open, and how the branches belong together.
 
 The companion project **Zournal++** has its own `docs/DEVELOPMENT_HANDOVER.md`. Both programs share the same files, so read both before you change anything about saving.
 
-**Contents:** [Rules](#1-rules-for-further-work) · [Overview](#2-overview-of-the-code) · [Changes](#3-what-was-changed) · [Test and install](#4-test-and-install) · [Undo](#5-undoing-a-change) · [Open points](#6-open-points) · [Merging](#7-merging)
+**Contents:** [Rules](#1-rules-for-further-work) · [Overview](#2-overview-of-the-code) · [Changes](#3-what-was-changed) · [Test and install](#4-test-and-install) · [Open points](#5-open-points) · [Branches and merging](#6-branches-and-merging)
 
 ---
 
@@ -12,9 +12,10 @@ The companion project **Zournal++** has its own `docs/DEVELOPMENT_HANDOVER.md`. 
 
 The owner of the project has set these rules. They still apply.
 
-- Work only on `exp/claude-review`. It starts at `8359bf9`, the tip of `feat/track2-pdf-reader-fixes`. Leave all `feat/` branches alone, above all `feat/track3-pdf-studio-editor` at `7dbaa32`.
+- Work only on `exp/claude-review`, until the owner has it merged. [Section 6](#6-branches-and-merging) shows how the branches belong together. Leave `feat/track3-pdf-studio-editor` at `7dbaa32` alone.
 - Do not change, stage or merge `scripts/paz-pdf-studio/`. This folder is untracked on purpose.
-- One fix is one commit, so that each can be undone by itself. Use plain words in commit messages.
+- One fix is one commit. Use plain words in commit messages.
+- Optimizations need a measurement before and after.
 - Do not push, merge, force-push, rewrite history or change `git config` without being asked to.
 - Do not edit `docs/screenshots/`.
 - The code for the Hand tool, the stylus and the cursors was once taken back to commit `4729065` on purpose, because later versions were unstable. Do not bring back `#doqStylusNavReticle`, `data-doq-reticle-exclusive` (`cursor: none !important`), or `pointerdown`/`pointermove` listeners in `doq-stylus.js` that are always active.
@@ -26,10 +27,12 @@ The reader is the PDF.js viewer of the LaTeX Workshop extension. The installer a
 
 | Part | File | Task |
 | :--- | :--- | :--- |
-| Viewer | `scripts/pdf-themes/doq-themes.js`, `.css` | Themes, zoom, Hand tool, Space bar, eyeglass, page cache, Esc in full screen |
+| Viewer | `scripts/pdf-themes/doq-themes.js`, `.css` | Themes, zoom, Hand tool, Space bar, eyeglass, keyboard focus, Esc in full screen |
 | Viewer | `scripts/pdf-themes/doq-ink.js`, `.css` | Pen, highlighter, eraser, undo, saving, cursors |
 | Viewer | `scripts/pdf-themes/doq-stylus.js` | Stylus buttons and their settings |
+| Viewer | `scripts/patch-fast-viewer.py` | Changes in the viewer itself, such as keeping the pictures of 64 pages |
 | Extension | `scripts/latex-dollar-autoclose/extension.js` | Commands, starting Zournal++, SyncTeX jumps, saving on close |
+| Extension | `scripts/latex-dollar-autoclose/package.json` | Settings and the keybindings for Esc in full screen |
 | Extension | `scripts/latex-dollar-autoclose/ink-server.js` | WebSocket server on `127.0.0.1:41937`, drafts, live updates, export of `_annotated.pdf` |
 | Extension | `scripts/latex-dollar-autoclose/xopp-codec.js` | Reading and writing `.xopp` |
 
@@ -43,6 +46,12 @@ The reader is the PDF.js viewer of the LaTeX Workshop extension. The installer a
 | — | `external_ink_updated` | The file was changed by Zournal++ or another viewer |
 | `open_in_zournal` | `opened_in_zournal` | Open the document in Zournal++, with the information whether the editor is dark |
 | `synctex_goto` (sent by Zournal++) | `synctex_ok` | Jump to a line in the `.tex` file |
+
+### One service for all editor windows
+
+The port of the service is fixed in the viewer, so all windows of VS Code and Antigravity share one service. The first window that opens runs it. Every other window keeps a connection to it (`waitForPort()` in `ink-server.js`). When the first one closes, another one takes over within about a second. The viewers connect again by themselves, at first after one second, later with pauses of up to 30 seconds. They send ink that is not saved yet and then load the file again.
+
+Only programs and pages of this computer may connect (`isAllowedOrigin()`): programs that name no origin, such as Zournal++, and pages from `127.0.0.1`, `localhost` or `[::1]`. All others get the answer 403. A web page in a browser could otherwise read and change notes.
 
 ### How saving works
 
@@ -127,19 +136,55 @@ Zournal++ answers on the pipe with `shown` or `not-open`. A version without this
 
 **Outline.** `outlineJumpTarget()` in `extension.js` uses the same border as LaTeX Workshop, which removes its own after half a second. After a jump from another program the user first has to look over, so the outline stays until the editor window has had the focus for 0.8 seconds, at most 2.5 seconds. The file opens in the tab it already has, else next to the text, so that it does not cover the PDF.
 
-**Esc in full screen.** Nothing swallowed the key: the reader passes Esc on, but VS Code has no keybinding that leaves full screen with it. Binding Esc itself would be wrong, because it would also end the full screen while Esc closes a menu in the reader. So the reader decides (`hasOtherUseForEsc()` in `doq-themes.js`):
+**Esc in full screen.** This was only half of the solution, see the fifth batch for the other one. The reader passes Esc on, but VS Code has no keybinding that leaves full screen with it. Binding Esc for the reader would be wrong, because it would also end the full screen while Esc closes a menu there. So the reader decides (`hasOtherUseForEsc()` in `doq-themes.js`):
 
 1. If a menu, a dialog, the search or an edit is open, or something is being drawn or dragged, Esc is for that.
 2. In a text field, such as the page number, the first Esc leaves the field.
 3. Otherwise, if the window covers the whole screen, the reader reports a key that no keyboard has: `Ctrl+Alt+Shift+F19`. If the screen has no taskbar, a maximized window has the same size, and it reports `F20` instead.
 4. The extension has keybindings for both in its `package.json`. They run `workbench.action.toggleFullScreen` in the main window and `paz-local.exitFullScreenCompact` in a floating window. For `F20`, a floating window must also be in compact mode. No entry in `keybindings.json` is needed.
 
+### Fifth batch: Esc from everywhere, one service, less memory
+
+| Commit | Problem | Solution |
+| :--- | :--- | :--- |
+| `d711c65` | In the real editors Esc still did not leave the full screen. | The keyboard was in the text editor, not in the reader. See "Esc from the text editor" below. |
+| `8382c16` | A stroke disappeared if another part of the window or another program took the keyboard while it was drawn. | Only the pen or the mouse ends a stroke. If its end is not reported, the next movement without contact or the next contact ends it, and the stroke stays. |
+| `e313d21` | The ink of all pages was kept as pictures and drawn again with every change. | Only pages in use have ink pictures. See "Ink on pages in use" below. |
+| `46fc70d` | When the editor window that was opened first was closed, no ink was saved any more, without a message. | Another window takes over the service. See "One service for all editor windows" above. |
+| `d235f07` | Any web page that was open in a browser could connect to the service. | Only this computer may. |
+| `1c28731` | **Open in Zournal++** for `a.pdf` also closed the tab of `beta.pdf`. | The name of the tab must be the same, not only its end. |
+| `9048890` | A function for a larger page cache had no effect any more, because PDF.js has changed. | It is gone. The cache of 64 pages comes from `patch-fast-viewer.py`, as before. |
+
+**Esc from the text editor.** Keys go to the part of the window that has the keyboard. `F11` is a key of the editor and works everywhere, so it looked as if the reader had the keyboard. It had not. The Hand tool of PDF.js (`latex-workshop.view.pdf.hand`) suppresses everything else that a click does, also that the page gets the keyboard. So after a click on the PDF, Esc still went to the text editor, which has other uses for it. Now:
+
+1. A press on the PDF gives the reader the keyboard (`window.focus()` in `doq-themes.js`). From then on the reader decides, as described in the fourth batch. The reader can therefore also lose the keyboard while something is drawn, for example when a panel opens. So nothing in it may take a `blur` event for the end of a stroke.
+2. The extension has a keybinding for Esc in its `package.json`. It runs `workbench.action.toggleFullScreen` only if the main window is in full screen, a text editor has the keyboard and nothing else needs Esc: a suggestion, the search, a snippet, a selection, several cursors, an inline chat and so on. It can never turn the full screen on. **No entry in `keybindings.json` is needed.**
+
+Keybindings of an extension are stronger than those of the editor. This is why the condition has to exclude every other use of Esc in a text editor, about 55 of them in VS Code and Antigravity. If a new version of an editor gets another one, add it there.
+
+The keybinding does not cover the file list, the terminal, the panels of other extensions and text editors in floating windows. There is no condition for "a page of another extension has the keyboard". `F11` leaves the full screen from everywhere. In Antigravity, the first Esc may close a suggestion of its assistant.
+
+**Ink on pages in use.** PDF.js keeps the pictures of 64 pages and empties all others, together with the ink on them. The viewer then drew the ink of all pages again. `isPageInUse()` in `doq-ink.js` now draws ink only on pages that PDF.js has drawn or that are visible. The others get their ink together with the page. Measured with 100 pages of 40 strokes, one page visible:
+
+| | Before | After |
+| :--- | ---: | ---: |
+| Pictures with ink | 200, 1023 MB | 8, 41 MB |
+| Memory of the reader after opening | 1.35 GB | 0.35 GB |
+| Memory of the reader at 300 % | 7.85 GB | 0.57 GB |
+| Showing new ink from Zournal++ | 24 to 67 ms | 3 to 7 ms |
+| Changing the theme | 23 to 34 ms | 4 to 17 ms |
+
+While scrolling, zooming, jumping and changing the theme, no frame showed a page without its ink.
+
 ### Changed behaviour the user may notice
 
 - The key for the pages sidebar is `X`, no longer `C`.
 - `Ctrl+Click` on the PDF no longer jumps; `Alt+Click` does.
 - `Alt+Enter` no longer opens the reader. `Ctrl+Alt+V` opens it.
-- `Esc` leaves the full screen of `F11` while the reader has the focus. In the text editor `Esc` does what it always did.
+- `Esc` leaves the full screen of `F11`, from the reader and from the text editor. If something else is open there, such as a menu, a suggestion or the search, `Esc` closes that first.
+- After a click on the PDF the keyboard is in the reader. To go on typing, click the text.
+- After a jump to another page, the ink appears together with the page, not a moment before it.
+- An editor window can take over the service from another one. Ink is saved for as long as one window is open.
 - Pressing `E` while the Eraser is active returns to the last drawing tool.
 - If a document contains text or images from Zournal++, saving in the reader does not update `_annotated.pdf`. Ctrl+S says so. Zournal++ updates it.
 
@@ -158,42 +203,21 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install-dollar-autoclose.p
 
 - Reload each editor window afterwards (**Developer: Reload Window**).
 - Run the installer again after each update of LaTeX Workshop, because the update replaces the viewer.
-- Last result: **112 of 112 tests passed**. The three older test scripts of the owner, which are not in the repository, pass as well.
+- Last result: **125 of 125 tests passed**, and 176 of 176 together with `iter/templates-macros-ux`. The three older test scripts of the owner, which are not in the repository, pass as well.
 - The viewer tests run the real scripts in a browser without a window. The input goes through the browser, including key repeat, hovering and buttons. The PDF.js objects are replaced by small stand-ins. Set `CHROME_PATH` to choose a browser. Set `READER_SRC` to a folder with other versions of the scripts to compare.
-- The fourth batch was also tested in the real VS Code 1.151 (LaTeX Workshop 10.21.1) and Antigravity (10.13.1), each with a temporary profile on a hidden desktop: 13 checks for Alt+Enter and 26 for the outline and Esc, in the main window and in a floating one. **All passed in both.** These scripts are not in the repository. The owner has them in `claude-native-tests/vscode`: `node e2e.js code` or `node e2e.js antigravity`.
+- Alt+Enter, the outline after a jump, Esc and the service were also tested in the real VS Code 1.151 (LaTeX Workshop 10.21.1) and Antigravity (10.13.1), with both branches together, each with a temporary profile on a hidden desktop. Esc was tested with the owner's own settings as well. **All passed in both.** These scripts are not in the repository. The owner has them in `claude-native-tests/vscode`:
 
-## 5. Undoing a change
+| Script | Subject | Checks in each editor |
+| :--- | :--- | ---: |
+| `e2e.js <editor> forward` | Alt+Enter in open viewers only | 13 |
+| `e2e.js <editor> reverse esc window` | Outline after a jump, Esc in the main window and in a floating one | 26 |
+| `e2e.js <editor> focus` | Which part of the window has the keyboard, and what Esc does there | 34 |
+| `e2e.js <editor> real` | The same with a real mouse and real keys | 7 |
+| `strokefocus.js <editor>` | Strokes right after typing, and with the keyboard taken away in the middle (`STEAL=1`) | 12 strokes |
+| `screens.js <editor>` | Full screen on several screens | 12 |
+| `takeover.js <editor> <editor>` | Another window takes over the service, also one of the other editor | 8 |
 
-Each line was tested in a separate clone: the commands run without conflicts. Install the scripts again and reload the editor windows afterwards. `git revert` adds a new commit and keeps the history.
-
-| To undo | Command |
-| :--- | :--- |
-| Esc in full screen | `git revert aa0e559` |
-| Outline after a jump | `git revert e8fe657` |
-| Alt+Enter only in open viewers | `git revert 8e95bd6` |
-| Alt+Enter in Zournal++ | `git revert 8e95bd6 34c97b1` |
-| Colours of the eraser cursor | `git revert d05ac74` |
-| Alt+Click | `git revert aa0e559 a934207` |
-| Buttons with contact | `git revert 546a66a` |
-| Keys `X`, `C`, `B` | `git revert aa0e559 81c9b0e` |
-| Dark editor | `git revert f7b3c6d` |
-| Waiting in the tests | `git revert a8c9622` |
-| Single cursor image | `git revert <docs> aa0e559 e414d48 d05ac74 546a66a 81c9b0e b9e3b1a` |
-| Space bar | `git revert aa0e559 546a66a f6d2aea` |
-| Button 1 | `git revert <docs> aa0e559 e414d48 d05ac74 546a66a 81c9b0e a8c9622 b9e3b1a bc962a4` |
-| Annotated PDF left to Zournal++ | `git revert 2e89786` |
-| Overlapping loads and saves | `git revert 2e89786 cea51e6` |
-| Page changes | `git revert 2e89786 cea51e6 2fef2be` |
-| Foreign content in the reader's layer | `git revert 2e89786 cea51e6 2fef2be aa0e7b4` |
-| Empty layers | `git revert 2e89786 cea51e6 2fef2be aa0e7b4 0e87ddd` |
-| Large saves | `git revert 2e89786 cea51e6 e258754` |
-| Everything | `git revert 8359bf9..exp/claude-review` |
-
-`<docs>` is the commit that describes the fourth batch: `git log -1 --format=%h --grep="describe the fourth batch"`.
-
-After undoing Alt+Enter, bind the key to `latex-workshop.synctex` again in the `keybindings.json` of each editor.
-
-## 6. Open points
+## 5. Open points
 
 ### Needs a check with the real device
 
@@ -202,7 +226,7 @@ The tests send input to a browser, but they cannot replace the pen and the edito
 - Button 1: repeated taps alternate between Pen and Eraser, holding erases temporarily.
 - Space: hold to pan, release returns to the tool.
 - Space with a held button: zoom with a light touch, nothing while the pen hovers.
-- `F11` and `Esc` with the pen in the hand, above all in a floating window on the second screen.
+- **`F11`, then `Esc`, in both editors**: after typing in the text, after a click on the PDF, with the pen in the hand, and in a floating window on the second screen.
 - Whether the outline after `Alt+Click` in Zournal++ stays long enough.
 - No ghost image behind the cursor inside VS Code and Antigravity. This was checked in Chrome only.
 - Whether the cursor changes at once when `E` is pressed while the pen does not move. Browsers may wait for the next movement.
@@ -212,17 +236,49 @@ The tests send input to a browser, but they cannot replace the pen and the edito
 
 - **The reader cannot tell two tablets apart.** A web page does not learn which tablet a pen belongs to, so the pressure curve for older pens exists only in Zournal++. The reader depends less on pressure anyway: it changes the width between 0.68 and 1.32 times, and the thinnest line is still clearly visible.
 - If the reader saves while Zournal++ has changes that are not in the file yet, Zournal++ does not overwrite the file. It marks the tab as unsaved and offers to keep both versions.
+- `Esc` does not leave the full screen while the file list, the terminal or the panel of another extension has the keyboard, or a text editor in a floating window. `F11` does.
+
+### Recommended later
+
+Found and measured, but not changed, because the gain is small or the risk is larger than the gain.
+
+| Subject | Today | What would have to be done |
+| :--- | :--- | :--- |
+| Sending ink to the service | Every change sends the ink of the whole document, 3.8 MB with 4000 strokes | Send only pages that have changed. Both sides must then agree on the state |
+| Export of `_annotated.pdf` with every save | 0.35 s more for a PDF of 20 to 60 MB, in the background | A delay that depends on the size. This would change when the file is updated |
+| Several editor windows | Jumps to the source and dropped files go to the window that runs the service | The windows would have to tell each other what they have open |
+| Two PDFs with the same name in different folders | The extension cannot tell their viewers apart in a jump | An identifier for each viewer |
+| Question for the theme of the editor | Every 3 s, 2 to 5 ms | A message instead. It would not reach the viewers in the other editor |
+| Blocking the context menu | Registered twice at the start, without harm | One registration. The file `doq-stylus.js` is under the rule for stability above |
 
 ### Ideas
 
 - See [TODO.md](../TODO.md) for the features that are planned.
 
-## 7. Merging
+## 6. Branches and merging
 
-State on the evening of 29 December 2026:
+State before the merge, checked on GitHub on 30 December 2026:
 
-- `exp/claude-review` starts at `8359bf9` and merges into `main` without conflicts. Everything in it is tested and complete.
-- **The owner's own edits are not part of `exp/claude-review`.** They were left uncommitted here on purpose: the Antigravity chat key, `abs`/`abss`, LaTeX inline chat and dictation rules, extension version 1.4.6. Since then they have been saved as commit `ba8f0a7` on `iter/templates-macros-ux`. That branch is based on `aa0e559`, the last commit with code of this review, and is still being worked on.
-- Merge `exp/claude-review` first, then `iter/templates-macros-ux` when it is finished. The installed extension needs both: installing from `exp/claude-review` alone would remove the owner's edits from the editors.
-- **Do not add to a commit:** `scripts/paz-pdf-studio/`, and the task lists `next-iteration.md` and `Workflow Iteration — Templates, Macros.md` unless the owner asks for it. Avoid `git add -A`.
-- After merging, run both installers (section 4) and reload the editor windows.
+| Branch | Commit | What it is |
+| :--- | :--- | :--- |
+| `main` | `3e06a70` | **The default branch on GitHub and the target of the merge.** |
+| `feat/track2-pdf-reader-fixes` | `8359bf9` | The branch from which the reader came to `main`. **Its files are identical to those of `main`.** `main` only has four merge commits more. It is not a target. |
+| `exp/claude-review` | see `git log` | All the work described here. It starts at `8359bf9` and contains it completely. It is only on the owner's computer. |
+| `iter/templates-macros-ux` | `52969b7` | Work of the owner and another assistant on templates, macros and snippets, extension version 1.5.1. It starts at `aa0e559` of `exp/claude-review` and does not have the later commits. It is only on the owner's computer, too, and is checked out there. |
+| `feat/track3-pdf-studio-editor` | `7dbaa32` | Zournal PDF Studio, a separate experiment. Leave it alone. |
+
+Merge `exp/claude-review` into `main` first, then `iter/templates-macros-ux`:
+
+```bash
+git fetch origin
+git switch main
+git merge --ff-only origin/main
+git merge --no-ff exp/claude-review
+git merge --no-ff iter/templates-macros-ux
+```
+
+- Both merges run without conflicts. Because the files of `main` and `8359bf9` are identical, the first one gives exactly the files of `exp/claude-review`. If there is a conflict nevertheless, somebody has added commits in the meantime. Then look at them first instead of choosing a side.
+- **The installed extension needs both branches.** Installing from `exp/claude-review` alone would remove the owner's templates, macros and dictation rules from the editors, installing from `iter/templates-macros-ux` alone the fixes of the fifth batch.
+- **Do not add to a commit:** `scripts/paz-pdf-studio/`, and the task lists `next-iteration.md` and `Workflow Iteration — Templates, Macros.md`. Avoid `git add -A`.
+- After merging, run the tests and both installers (section 4) and reload the editor windows.
+- Merge the companion project as well. It has no `main`: there the target is `feat/zournal-workflow`. See its handover.

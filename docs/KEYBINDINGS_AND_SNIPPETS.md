@@ -13,7 +13,7 @@ Every keyboard shortcut, `when`-clause isolation rule, tab-trigger snippet, and 
 | **`Ctrl+Alt+A`** | `workbench.action.toggleSidebarVisibility` | Toggle the Explorer sidebar (outside `.tex` files; `Ctrl+B` is unbound). |
 | **`Ctrl+Shift+A`** | `workbench.action.toggleActivityBarVisibility` | Toggle the Activity Bar for distraction-free writing. |
 | **`F11`** *(floating window)* | `paz-local.enterFullScreenCompact` / `exitFullScreenCompact` | Toggle **both** Windows-taskbar-hiding Full Screen (with title bar hidden via `window.customTitleBarVisibility: "windowed"`) and Compact Mode simultaneously in popped-out PDF windows. |
-| **`Esc`** *(PDF Reader in full screen)* | From the bundled extension, no entry needed | Leave the full screen of `F11`, in the main window and in popped-out PDF windows. An open menu, dialog or search, or a stroke in progress, comes first; the next `Esc` then leaves full screen. |
+| **`Esc`** *(in full screen)* | From the bundled extension, no entry needed | Leave the full screen of `F11`: from the PDF Reader, in the main window and in popped-out PDF windows, and from the text editor of the main window. An open menu, dialog, suggestion or search, a selection, or a stroke in progress comes first; the next `Esc` then leaves full screen. |
 
 ---
 
