@@ -630,6 +630,19 @@ function createWsFrameReader({ onText, onPing, onClose, onError, maxMessageBytes
   };
 }
 
+/**
+ * Browsers let any page connect to a WebSocket on this computer, but they tell the server which page it is. Only the viewer may:
+ * it comes from a web server on this computer, too. Zournal++ is no browser and names no page.
+ */
+function isAllowedOrigin(origin) {
+  if (origin === undefined) return true;
+  try {
+    return ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname);
+  } catch (_) {
+    return false; // "null", for example a page from a file
+  }
+}
+
 function startInkServer(port = INK_WS_PORT, hooks = {}) {
   /** Newest unsaved ink per PDF. @type {Map<string, { strokesByPage: object, viewer: { baseRev: any, ownIds: Set<string> } }>} */
   const ramDrafts = new Map();
@@ -903,6 +916,11 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
     const key = req.headers['sec-websocket-key'];
     if (!key) {
       socket.destroy();
+      return;
+    }
+    if (!isAllowedOrigin(req.headers.origin)) {
+      socket.on('error', () => { /* the browser may close first */ });
+      socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
       return;
     }
     const accept = crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
