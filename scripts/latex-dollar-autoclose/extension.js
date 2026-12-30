@@ -410,19 +410,55 @@ function activate(context) {
   // --------------------------------------------------------------------------
   // Part 3: Full Screen (Hide Windows Taskbar) + Compact Mode Sync
   // --------------------------------------------------------------------------
+  let floatingFullScreen = false;
+  function setFloatingFullScreen(on) {
+    floatingFullScreen = on;
+    vscode.commands.executeCommand('setContext', 'paz-local.floatingFullScreen', on);
+  }
+  // The window may have been closed while it was in full screen
+  const groupsClosed = vscode.window.tabGroups.onDidChangeTabGroups((e) => {
+    if (e.closed.length && floatingFullScreen) setFloatingFullScreen(false);
+  });
+
   const enterFsCompact = vscode.commands.registerCommand('paz-local.enterFullScreenCompact', async () => {
     try {
       await vscode.commands.executeCommand('workbench.action.enableCompactAuxiliaryWindow');
     } catch (_) { /* ignore on older builds */ }
     await vscode.commands.executeCommand('workbench.action.toggleFullScreen');
+    setFloatingFullScreen(!floatingFullScreen); // If it was on, this has turned it off
   });
 
   const exitFsCompact = vscode.commands.registerCommand('paz-local.exitFullScreenCompact', async () => {
+    setFloatingFullScreen(false);
     try {
       await vscode.commands.executeCommand('workbench.action.disableCompactAuxiliaryWindow');
     } catch (_) { /* ignore on older builds */ }
     await vscode.commands.executeCommand('workbench.action.toggleFullScreen');
   });
+
+  // Esc in full screen, while neither the text nor the reader has the keyboard: the file list, a panel, or nothing at all, as
+  // after a part of the window was closed. The conditions in package.json leave out everything that needs Esc itself.
+  // LaTeX Workshop reports each key that the reader gets to the editor as well. The reader decides about Esc on its own, so
+  // it announces that key, and the copy that follows is ignored.
+  let readerHasEsc = 0;
+  let leftAt = 0;
+  let firstEscAt = 0;
+  const escIsForReader = vscode.commands.registerCommand('paz-local.escIsForReader', () => { readerHasEsc = Date.now(); });
+  const leaveFullScreen = vscode.commands.registerCommand('paz-local.leaveFullScreen', (how) => {
+    const now = Date.now();
+    const copy = now - readerHasEsc < 1000;
+    readerHasEsc = 0;
+    // A key that is held comes again before the window has changed, and would turn full screen on
+    if (copy || now - leftAt < 800) return undefined;
+    // In a chat, Esc stops the answer. So it has to be pressed twice there.
+    if (how === 'twice' && now - firstEscAt > 700) {
+      firstEscAt = now;
+      return undefined;
+    }
+    leftAt = now;
+    return vscode.commands.executeCommand(how === 'floating' ? 'paz-local.exitFullScreenCompact' : 'workbench.action.toggleFullScreen');
+  });
+  context.subscriptions.push(groupsClosed, escIsForReader, leaveFullScreen);
 
   // --------------------------------------------------------------------------
   // Part 4: Loopback WebSocket Ink Bridge (Wacom / Stylus PDF Annotations,

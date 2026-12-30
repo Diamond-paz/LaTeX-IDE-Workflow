@@ -1,6 +1,6 @@
 /* Esc leaves the full screen of the editor window, but only if nothing else needs the key. In the reader, the reader decides
    about that. The editor window itself is a stand-in here: the reader reports the key combination of the extension's
-   keybindings to it. While the text editor has the focus, the condition of a keybinding decides. */
+   keybindings to it. While the keyboard is somewhere else in the window, the conditions of the keybindings decide. */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -12,13 +12,14 @@ const { openViewer } = require('./viewer-browser');
 const report = (key, keyCode) => ({ key, code: key, keyCode, ctrlKey: true, altKey: true, shiftKey: true });
 const FULL_SCREEN = report('F19', 130);
 const OR_MAXIMIZED = report('F20', 131);
+const FOR_READER = report('F21', 132);
 
 async function openInEditor(t, { width = 'screen.width', height = 'screen.height', taskbar = 40 } = {}) {
   const v = await openViewer(t);
   if (!v) return null;
   await v.evaluate(`Object.defineProperty(screen, 'availHeight', { get: () => screen.height - ${taskbar} });
-    window.reports = []; window.outerWidth = ${width}; window.outerHeight = ${height};
-    window.parent = { postMessage: (m) => { if (m.type === 'keyboard_event') window.reports.push(m.event); } }; true`);
+    window.reports = []; window.announced = []; window.outerWidth = ${width}; window.outerHeight = ${height};
+    window.parent = { postMessage: (m) => { if (m.type === 'keyboard_event') (m.event.key === 'F21' ? window.announced : window.reports).push(m.event); } }; true`);
   v.press = async (name, extra) => { await v.keyDown(name, extra); await v.keyUp(name, extra); };
   /** How many times the reader asked to leave full screen since the last call */
   v.asked = (what = FULL_SCREEN) => v.evaluate('window.reports.splice(0)').then((all) => { for (const r of all) assert.deepEqual(r, what); return all.length; });
@@ -178,22 +179,115 @@ test('a press on the page gives the reader the keyboard, also where PDF.js keeps
   assert.deepEqual(v.errors, []);
 });
 
-test('Esc in the text leaves full screen, unless the text editor has another use for it', () => {
-  const { keybindings } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).contributes;
-  const [escape, ...others] = keybindings.filter((k) => /(^|\+)escape$/.test(k.key));
-  assert.deepEqual(others, []);
-  assert.deepEqual([escape.key, escape.command], ['escape', 'workbench.action.toggleFullScreen']);
-  // Only terms that all have to be true, so that a list of the contexts is enough to evaluate the condition
-  assert.match(escape.when, /^!?[\w.]+( && !?[\w.]+)*$/);
-  const applies = (contexts) => escape.when.split(' && ').every((term) => (term[0] === '!' ? !contexts.includes(term.slice(1)) : contexts.includes(term)));
-  const text = ['isFullscreen', 'editorTextFocus'];
-  assert.ok(applies(text));
-  assert.ok(!applies(['editorTextFocus']), 'a normal or maximized window: Esc must not turn full screen on');
-  assert.ok(!applies(['isFullscreen']), 'the focus is somewhere else, such as in the reader, which decides on its own');
-  assert.ok(!applies([...text, 'isAuxiliaryWindowFocusedContext']), 'a floating window: the command would be for that one');
+test('the reader announces each Esc that it gets, before anything else happens', async (t) => {
+  const v = await openInEditor(t);
+  if (!v) return;
+  const announced = () => v.evaluate('window.announced.splice(0)');
+  await v.keyDown('Escape');
+  await v.keyRepeat('Escape');
+  await v.keyUp('Escape');
+  assert.deepEqual(await announced(), [FOR_READER, FOR_READER], 'also while it is held');
+  await v.evaluate("window.__doqInkApi.setTool('pen', true)");
+  await v.press('Escape');
+  assert.equal((await announced()).length, 1, 'also if it is for a menu');
+  await v.evaluate('window.outerWidth = 800; true');
+  await v.press('Escape');
+  assert.equal((await announced()).length, 1, 'also in a normal window');
+  await v.press('Escape', { modifiers: 2 });
+  await v.press('b');
+  assert.deepEqual(await announced(), [], 'no other key');
+});
+
+const manifest = () => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).contributes;
+/** Evaluates a condition of a keybinding: names, ==, =~, !, &&, || and parentheses */
+function applies(when, contexts) {
+  const js = when.replace(/([\w.-]+) =~ \/(.*?)\/(\w*)|[\w.-]+/g, (all, name, re, flags) =>
+    (re === undefined ? `Boolean(c[${JSON.stringify(all)}])` : `/${re}/${flags}.test(c[${JSON.stringify(name)}] || '')`));
+  return new Function('c', `return ${js}`)(contexts);
+}
+/** The keybinding that gets Esc. Later ones win, but there must never be two that do different things. */
+function escape(contexts) {
+  const c = Object.fromEntries(Object.entries(contexts).map(([k, x]) => [k, x]));
+  const hits = manifest().keybindings.filter((k) => /(^|\+)escape$/.test(k.key) && applies(k.when, c)).map((k) => [k.command, k.args].filter(Boolean).join(' '));
+  assert.ok(new Set(hits).size <= 1, hits.join(', '));
+  return hits[0] || null;
+}
+const MAIN = { isFullscreen: true };
+const FLOATING = { isFullscreen: false, isAuxiliaryWindowFocusedContext: true, 'paz-local.floatingFullScreen': true };
+const TEXT = { editorTextFocus: true, inputFocus: true, isCompactTitleBar: true };
+const TOGGLE = 'workbench.action.toggleFullScreen';
+const LEAVE = 'paz-local.leaveFullScreen';
+
+test('Esc leaves full screen wherever the keyboard is in the window', () => {
+  assert.equal(escape({ ...MAIN, ...TEXT }), TOGGLE, 'text');
+  assert.equal(escape(MAIN), LEAVE, 'nothing has the focus');
+  assert.equal(escape({ ...MAIN, activeWebviewPanelId: 'latex-workshop-pdf' }), LEAVE, 'the PDF is active, but does not have the focus');
+  assert.equal(escape({ ...MAIN, listFocus: true, listHasSelectionOrFocus: true, filesExplorerFocus: true, focusedView: 'workbench.explorer.fileView' }), LEAVE, 'file list');
+  assert.equal(escape({ ...MAIN, inputFocus: true, searchInputBoxFocus: true, searchViewletVisible: true }), LEAVE, 'search field');
+  assert.equal(escape({ ...MAIN, ...TEXT, inChatInput: true, inChat: true, chatInAgentSessionProjection: false }) !== null, true, 'chat of the editor');
+  for (const chat of [{ focusedView: 'claudeVSCodeSidebarSecondary' }, { focusedView: 'antigravity.panel' }, { activeWebviewPanelId: 'claudeVSCodePanel' }]) {
+    assert.equal(escape({ ...MAIN, ...chat }), `${LEAVE} twice`, JSON.stringify(chat));
+  }
+  assert.equal(escape({ ...MAIN, ...TEXT, activeWebviewPanelId: 'claudeVSCodePanel' }), TOGGLE);
+  assert.equal(escape({ ...FLOATING, ...TEXT }), `${LEAVE} floating`);
+  assert.equal(escape(FLOATING), `${LEAVE} floating`);
+});
+
+test('Esc never turns full screen on, and other uses of the key come first', () => {
+  for (const where of [{}, TEXT, { listFocus: true }, { focusedView: 'antigravity.panel' }, { activeWebviewPanelId: 'latex-workshop-pdf' }]) {
+    assert.equal(escape(where), null, 'a normal or maximized window');
+    assert.equal(escape({ ...where, isAuxiliaryWindowFocusedContext: true, isFullscreen: true }), null, 'a floating window in front of a full one');
+    assert.equal(escape({ ...where, isAuxiliaryWindowFocusedContext: true, isCompactTitleBar: true }), null, 'a compact floating window');
+  }
   for (const use of [
     'editorHasSelection', 'editorHasMultipleSelections', 'inSnippetMode', 'suggestWidgetVisible', 'inlineSuggestionVisible',
     'antigravity.customCompletionShown', 'parameterHintsVisible', 'findWidgetVisible', 'renameInputVisible',
     'codeActionMenuVisible', 'referenceSearchVisible', 'inlineChatVisible', 'notificationToastsVisible', 'inZenMode', 'vim.active',
-  ]) assert.ok(!applies([...text, use]), use);
+  ]) for (const window of [MAIN, FLOATING]) assert.equal(escape({ ...window, ...TEXT, [use]: true }), null, use);
+  for (const use of [
+    'inQuickInput', 'inQuickOpen', 'inputFocus', 'terminalFocus', 'terminalFocusInAny', 'treeFindOpen', 'explorerResourceCut', 'searchState',
+    'webviewFindWidgetVisible', 'statusBarFocused', 'breadcrumbsActive', 'antigravity.agentRunning', 'notificationToastsVisible',
+    'notificationCenterVisible', 'inZenMode', 'editorPartModal',
+  ]) for (const window of [MAIN, FLOATING]) for (const chat of [{}, { focusedView: 'antigravity.panel' }]) assert.equal(escape({ ...window, ...chat, [use]: true }), null, use);
+});
+
+test('the commands behind Esc: once for a key that is held, twice in a chat, not for a key of the reader', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'extension.js'), 'utf8');
+  const part = source.slice(source.indexOf('  let floatingFullScreen = false;'), source.indexOf('  context.subscriptions.push(groupsClosed'));
+  let now = 10_000;
+  const ran = [];
+  const commands = new Map();
+  let closed;
+  const vscode = {
+    commands: {
+      registerCommand: (name, f) => { commands.set(name, f); return {}; },
+      executeCommand: async (name, ...args) => { ran.push([name, ...args].join(' ')); return commands.get(name)?.(...args); },
+    },
+    window: { tabGroups: { onDidChangeTabGroups: (f) => { closed = f; return {}; } } },
+  };
+  new Function('vscode', 'Date', part)(vscode, { now: () => now });
+  const press = (after, ...args) => { now += after; ran.length = 0; commands.get(LEAVE)(...args); return ran.slice(); };
+
+  assert.deepEqual(press(0), [TOGGLE]);
+  assert.deepEqual(press(30), [], 'held');
+  assert.deepEqual(press(2000), [TOGGLE]);
+  now += 2000;
+  commands.get('paz-local.escIsForReader')();
+  assert.deepEqual(press(5), [], 'the copy of a key that the reader got');
+  assert.deepEqual(press(100), [TOGGLE], 'only that one');
+  assert.deepEqual(press(2000, 'twice'), []);
+  assert.deepEqual(press(1500, 'twice'), [], 'too slow');
+  assert.deepEqual(press(300, 'twice'), [TOGGLE]);
+  assert.deepEqual(press(2000, 'floating').slice(0, 1), ['paz-local.exitFullScreenCompact']);
+  // The condition for a floating window: only while it is in full screen
+  const last = () => ran.filter((r) => r.startsWith('setContext')).pop();
+  closed({ closed: [{}] });
+  ran.length = 0;
+  return commands.get('paz-local.enterFullScreenCompact')().then(() => {
+    assert.equal(last(), 'setContext paz-local.floatingFullScreen true');
+    closed({ closed: [] });
+    assert.equal(last(), 'setContext paz-local.floatingFullScreen true');
+    closed({ closed: [{}] });
+    assert.equal(last(), 'setContext paz-local.floatingFullScreen false', 'the window was closed');
+  });
 });

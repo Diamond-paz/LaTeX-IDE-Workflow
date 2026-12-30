@@ -1819,7 +1819,8 @@ function mountOkularUX() {
   // means nothing. A keybinding for Esc would also work while something in the reader needs the key, and only the reader knows
   // about that. So the reader reports it as a key combination that no keyboard has, for which the extension has keybindings:
   // with F19 the window is in full screen for sure, with F20 it may also be maximized, on a screen without a taskbar.
-  // While the text editor has the focus, the extension has a keybinding for Esc itself.
+  // The extension also has keybindings for Esc itself, for when the keyboard is somewhere else in the window. LaTeX Workshop
+  // passes on each key of the reader, so they would apply to this one, too. F21 announces an Esc that belongs to the reader.
   const pressedPointers = new Set();
   window.addEventListener('pointerdown', (e) => {
     if (e.isPrimary) pressedPointers.clear();
@@ -1846,19 +1847,22 @@ function mountOkularUX() {
   const coversScreen = () =>
     Math.abs(window.outerWidth - screen.width) <= 2 && Math.abs(window.outerHeight - screen.height) <= 2;
 
+  const reportKey = (key, keyCode) => window.parent.postMessage({
+    type: 'keyboard_event',
+    event: { key, code: key, keyCode, ctrlKey: true, altKey: true, shiftKey: true },
+  }, '*');
+
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || e.repeat || e.isComposing || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey) return;
-    if (window.parent === window || !coversScreen() || hasOtherUseForEsc()) return;
+    if (e.key !== 'Escape' || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || window.parent === window) return;
+    reportKey('F21', 132);
+    if (e.repeat || e.isComposing || !coversScreen() || hasOtherUseForEsc()) return;
     if (isEditableTarget(e.target)) {
       e.target.blur(); // Such as the page number: the next Esc is for the window
       return;
     }
     const hasTaskbar = screen.availWidth < screen.width || screen.availHeight < screen.height;
-    const [key, keyCode] = hasTaskbar ? ['F19', 130] : ['F20', 131];
-    window.parent.postMessage({
-      type: 'keyboard_event',
-      event: { key, code: key, keyCode, ctrlKey: true, altKey: true, shiftKey: true },
-    }, '*');
+    if (hasTaskbar) reportKey('F19', 130);
+    else reportKey('F20', 131);
   }, { capture: true });
 
   // Prevent PDF.js's built-in GrabToPan (mousedown) from double-panning AND suppress middle auto-scroll
