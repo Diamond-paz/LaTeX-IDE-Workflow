@@ -952,6 +952,8 @@ function attachDrawingListeners() {
     const pageNum = Number(pageDiv.getAttribute('data-page-number'));
     if (!pageNum) return;
 
+    // The end of the stroke before was not reported. A second finger is not a new stroke.
+    if (drawingState && e.pointerType !== 'touch') finishStroke({ pointerId: drawingState.pointerId, buttons: 0 });
     if (popoverOpen) closePenPopoverAndFocusDoc();
     if (isNativeStylusEraser && (!tempEraserState || !tempEraserState.active)) {
       beginTempEraser('stylus');
@@ -1049,6 +1051,10 @@ function attachDrawingListeners() {
   window.addEventListener('pointermove', (e) => {
     if (!drawingState || e.pointerId !== drawingState.pointerId) return;
     e.preventDefault();
+    if (e.buttons === 0) {
+      finishStroke(e); // Lifted without a report, for example while the screen was locked
+      return;
+    }
 
     const st = drawingState;
     const { rect, pageW, pageH, pageNum } = st;
@@ -1194,15 +1200,9 @@ function attachDrawingListeners() {
     applyPendingInkMessages();
   };
 
+  // Losing the keyboard focus does not end a stroke: a panel or another program can take it at any time, and the pen goes on.
   window.addEventListener('pointerup', finishStroke, { capture: true });
   window.addEventListener('pointercancel', finishStroke, { capture: true });
-  window.addEventListener('blur', () => {
-    if (!drawingState) return;
-    const st = drawingState;
-    drawingState = null;
-    if (st.liveCtx) st.liveCtx.clearRect(0, 0, st.pageW, st.pageH);
-    applyPendingInkMessages();
-  });
 
   document.addEventListener('keydown', (e) => {
     if (!inkModeActive) return;
