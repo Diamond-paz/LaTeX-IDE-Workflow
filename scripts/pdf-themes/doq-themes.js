@@ -1824,10 +1824,17 @@ function mountOkularUX() {
     if (e.key === 'Alt') e.stopImmediatePropagation();
   }, { capture: true });
 
+  // A press on the page gives the reader the keyboard focus. In the Hand mode of PDF.js the browser does not do that, because
+  // the press is not passed on to it. The keys would still go to where the cursor was before, such as the text editor.
+  window.addEventListener('pointerdown', () => {
+    if (!document.hasFocus()) window.focus();
+  }, { capture: true, passive: true });
+
   // Esc leaves full screen. F11 turns it on in the editor window, which has no key of its own to leave it: Esc gets there and
   // means nothing. A keybinding for Esc would also work while something in the reader needs the key, and only the reader knows
   // about that. So the reader reports it as a key combination that no keyboard has, for which the extension has keybindings:
   // with F19 the window is in full screen for sure, with F20 it may also be maximized, on a screen without a taskbar.
+  // While the text editor has the focus, the extension has a keybinding for Esc itself.
   const pressedPointers = new Set();
   window.addEventListener('pointerdown', (e) => {
     if (e.isPrimary) pressedPointers.clear();

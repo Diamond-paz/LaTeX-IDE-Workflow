@@ -52,6 +52,11 @@
     ],
     "keybindings": [
       {
+        "key": "escape",
+        "command": "workbench.action.toggleFullScreen",
+        "when": "isFullscreen && !isAuxiliaryWindowFocusedContext && editorTextFocus && !editorHasSelection && !editorHasMultipleSelections && !selectionAnchorSet && !inSnippetMode && !LinkedEditingInputVisible && !suggestWidgetVisible && !inlineSuggestionVisible && !inlineEditIsVisible && !antigravity.customCompletionShown && !inInlineEditsPreviewEditor && !parameterHintsVisible && !editorHoverVisible && !findWidgetVisible && !renameInputVisible && !codeActionMenuVisible && !messageVisible && !cancellableOperation && !hasSymbols && !markersNavigationVisible && !referenceSearchVisible && !inReferenceSearchEditor && !callHierarchyVisible && !typeHierarchyVisible && !dirtyDiffVisible && !comparingMovedCode && !dropWidgetVisible && !pasteWidgetVisible && !standaloneColorPickerVisible && !isReadingLineWithInlayHints && !breakpointWidgetVisible && !exceptionWidgetVisible && !testing.isInPeek && !testing.isPeekVisible && !commentEditorFocused && !commentFocused && !inlineChatVisible && !inlineChatFocused && !inlineChatAffordanceVisible && !chatInAgentSessionProjection && !voiceChatInProgress && !scopedChatSynthesisInProgress && !editorDictation.inProgress && !notificationToastsVisible && !notificationCenterVisible && !notebookEditorFocused && !inSearchEditor && !editorPartModal && !imageCarouselMarkingUp && !modelRouterFormChanged && !sessionWorkspaceEditorColorsVisible && !emptyEditorHintVisible && !inZenMode && !vim.active && !neovim.init"
+      },
+      {
         "key": "ctrl+alt+shift+f19",
         "command": "workbench.action.toggleFullScreen",
         "when": "isFullscreen && !isAuxiliaryWindowFocusedContext"

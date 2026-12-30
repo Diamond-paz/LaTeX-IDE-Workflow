@@ -1,5 +1,6 @@
-/* Esc in the reader leaves the full screen of the editor window, but only if nothing in the reader needs the key. The editor
-   window itself is a stand-in here: the reader reports the key combination of the extension's keybindings to it. */
+/* Esc leaves the full screen of the editor window, but only if nothing else needs the key. In the reader, the reader decides
+   about that. The editor window itself is a stand-in here: the reader reports the key combination of the extension's
+   keybindings to it. While the text editor has the focus, the condition of a keybinding decides. */
 'use strict';
 
 const assert = require('node:assert/strict');
@@ -145,10 +146,54 @@ test('Esc does not leave full screen while something is drawn or dragged', async
 test('the extension has keybindings for what the reader reports, only for full screen', () => {
   const { keybindings } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).contributes;
   const pressed = (r) => ['ctrl', 'alt', 'shift'].filter((m) => r[`${m}Key`]).concat(r.key.toLowerCase()).join('+');
-  assert.deepEqual(keybindings.map((k) => [k.key, k.command, k.when]), [
+  const fsKeys = keybindings.filter((k) => k.key === pressed(FULL_SCREEN) || k.key === pressed(OR_MAXIMIZED));
+  assert.deepEqual(fsKeys.map((k) => [k.key, k.command, k.when]), [
     [pressed(FULL_SCREEN), 'workbench.action.toggleFullScreen', 'isFullscreen && !isAuxiliaryWindowFocusedContext'],
     [pressed(FULL_SCREEN), 'paz-local.exitFullScreenCompact', 'isAuxiliaryWindowFocusedContext'],
     [pressed(OR_MAXIMIZED), 'workbench.action.toggleFullScreen', 'isFullscreen && !isAuxiliaryWindowFocusedContext'],
     [pressed(OR_MAXIMIZED), 'paz-local.exitFullScreenCompact', 'isAuxiliaryWindowFocusedContext && isCompactTitleBar'],
   ]);
+});
+
+test('a press on the page gives the reader the keyboard, also where PDF.js keeps the press to itself', async (t) => {
+  const v = await openViewer(t);
+  if (!v) return;
+  // The browser of the test has one page, which always has the focus. In the editor the text can have it instead.
+  await v.evaluate(`window.focused = 0; window.focus = () => { window.focused++; }; window.hadFocus = false;
+    document.hasFocus = () => window.hadFocus;
+    document.getElementById('viewerContainer').addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); }, true); true`);
+  const presses = () => v.evaluate('window.focused');
+  await v.down(400, 300);
+  assert.equal(await presses(), 1, 'at the start of the press, so that keys during a drag arrive as well');
+  await v.move(400, 260, { buttons: 1 });
+  await v.up(400, 260);
+  assert.equal(await presses(), 1);
+  await v.down(400, 300, { pen: true });
+  await v.up(400, 300, { pen: true });
+  assert.equal(await presses(), 2, 'with a pen');
+  await v.evaluate('window.hadFocus = true');
+  await v.down(400, 300);
+  await v.up(400, 300);
+  assert.equal(await presses(), 2, 'not if it has the focus already');
+  assert.deepEqual(v.errors, []);
+});
+
+test('Esc in the text leaves full screen, unless the text editor has another use for it', () => {
+  const { keybindings } = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')).contributes;
+  const [escape, ...others] = keybindings.filter((k) => /(^|\+)escape$/.test(k.key));
+  assert.deepEqual(others, []);
+  assert.deepEqual([escape.key, escape.command], ['escape', 'workbench.action.toggleFullScreen']);
+  // Only terms that all have to be true, so that a list of the contexts is enough to evaluate the condition
+  assert.match(escape.when, /^!?[\w.]+( && !?[\w.]+)*$/);
+  const applies = (contexts) => escape.when.split(' && ').every((term) => (term[0] === '!' ? !contexts.includes(term.slice(1)) : contexts.includes(term)));
+  const text = ['isFullscreen', 'editorTextFocus'];
+  assert.ok(applies(text));
+  assert.ok(!applies(['editorTextFocus']), 'a normal or maximized window: Esc must not turn full screen on');
+  assert.ok(!applies(['isFullscreen']), 'the focus is somewhere else, such as in the reader, which decides on its own');
+  assert.ok(!applies([...text, 'isAuxiliaryWindowFocusedContext']), 'a floating window: the command would be for that one');
+  for (const use of [
+    'editorHasSelection', 'editorHasMultipleSelections', 'inSnippetMode', 'suggestWidgetVisible', 'inlineSuggestionVisible',
+    'antigravity.customCompletionShown', 'parameterHintsVisible', 'findWidgetVisible', 'renameInputVisible',
+    'codeActionMenuVisible', 'referenceSearchVisible', 'inlineChatVisible', 'notificationToastsVisible', 'inZenMode', 'vim.active',
+  ]) assert.ok(!applies([...text, use]), use);
 });
