@@ -274,9 +274,11 @@ git fetch origin
 git switch main
 git merge --ff-only origin/main
 git merge --no-ff exp/claude-review
-git merge --no-ff iter/templates-macros-ux
+git merge --squash iter/templates-macros-ux
+git commit
 ```
 
+- `exp/claude-review` keeps its commits, because this document refers to them. `iter/templates-macros-ux` goes in as one commit: its intermediate versions are not meant to be published. For Git it is therefore not merged. Go on from `main` on a new branch afterwards, not on that one.
 - Both merges run without conflicts. Because the files of `main` and `8359bf9` are identical, the first one gives exactly the files of `exp/claude-review`. If there is a conflict nevertheless, somebody has added commits in the meantime. Then look at them first instead of choosing a side.
 - **The installed extension needs both branches.** Installing from `exp/claude-review` alone would remove the owner's templates, macros and dictation rules from the editors, installing from `iter/templates-macros-ux` alone the fixes of the fifth batch.
 - **Do not add to a commit:** `scripts/paz-pdf-studio/`, and the task lists `next-iteration.md` and `Workflow Iteration — Templates, Macros.md`. Avoid `git add -A`.
