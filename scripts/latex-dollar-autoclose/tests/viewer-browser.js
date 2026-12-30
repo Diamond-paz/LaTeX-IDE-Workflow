@@ -39,14 +39,17 @@ ${[1, 2, 3, 4, 5].map((n) => `<div class="page" data-page-number="${n}"></div>`)
 const tools = { activeTool: 1, switchTool(t) { this.activeTool = t; } };
 window.PDFViewerApplication = {
   initializedPromise: Promise.resolve(), pdfCursorTools: tools,
-  eventBus: { on() {}, off() {}, dispatch() {} },
+  eventBus: { handlers: {}, on(name, handler) { (this.handlers[name] ||= []).push(handler); }, off() {}, dispatch() {} },
   pdfViewer: { currentScale: 1, currentPageNumber: 1, pagesCount: 5, _pages: [], container: document.getElementById('viewerContainer'), getPageView() { return null; } },
 };
 </script><script type="module" src="/doq-themes.js"></script><script type="module" src="/doq-ink.js"></script>
 <script type="module" src="/doq-stylus.js"></script></body></html>`;
 
-/** Start the page and return input and state helpers. Everything closes with the test. */
-async function openViewer(t) {
+/**
+ * Start the page and return input and state helpers. Everything closes with the test.
+ * With `ink`, the port of an ink server and the uri of a PDF, the page shows and saves the ink of that PDF.
+ */
+async function openViewer(t, { ink } = {}) {
   const exe = findBrowser();
   if (!exe) {
     t.skip('no Chrome or Edge found');
@@ -56,10 +59,10 @@ async function openViewer(t) {
     const name = req.url.split('?')[0].slice(1);
     if (/^doq-[a-z]+\.(js|css)$/.test(name)) {
       let text = fs.readFileSync(path.join(process.env.READER_SRC || THEMES_DIR, name), 'utf8');
-      // Never reach a running ink service: these tests are only about input.
+      // Never reach a running ink service: most tests are only about input.
       if (name === 'doq-ink.js') {
         if (!text.includes(PORT_IN_VIEWER)) throw new Error('ink port line changed');
-        text = text.replace(PORT_IN_VIEWER, 'const INK_WS_PORT = 9');
+        text = text.replace(PORT_IN_VIEWER, `const INK_WS_PORT = ${ink ? ink.port : 9}`);
       }
       res.setHeader('Content-Type', name.endsWith('.js') ? 'text/javascript' : 'text/css');
       res.end(text);
@@ -121,7 +124,8 @@ async function openViewer(t) {
   sessionId = (await send('Target.attachToTarget', { targetId, flatten: true })).sessionId;
   await send('Runtime.enable');
   await send('Page.enable');
-  await send('Page.navigate', { url: `http://127.0.0.1:${web.address().port}/viewer.html` });
+  const file = ink ? `?file=pdf..${Buffer.from(encodeURIComponent(ink.uri)).toString('base64url')}` : '';
+  await send('Page.navigate', { url: `http://127.0.0.1:${web.address().port}/viewer.html${file}` });
 
   const evaluate = async (expression) => {
     const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });

@@ -654,10 +654,20 @@ function drawVectorStrokeOnCtx(ctx, stroke, pageW, pageH) {
   ctx.restore();
 }
 
+/**
+ * Whether PDF.js shows the page or has a picture of it. Any other page gets its ink as soon as PDF.js draws it (pagerendered):
+ * a picture for every page with ink takes gigabytes in a long document.
+ */
+function isPageInUse(pageNum) {
+  const viewer = window.PDFViewerApplication?.pdfViewer;
+  const page = viewer?.getPageView?.(pageNum - 1);
+  return !page || Boolean(page.canvas) || page.renderingState !== 0 || Boolean(viewer._getVisiblePages?.().ids.has(pageNum));
+}
+
 function renderPageInkLayer(pageNum) {
   const pageDiv = findPageDiv(pageNum);
   if (!pageDiv) return;
-  const list = strokesByPage[pageNum];
+  const list = isPageInUse(pageNum) ? strokesByPage[pageNum] : null;
   const oldHl = pageDiv.querySelector(':scope > canvas.doq-ink-hl-canvas');
   const oldPen = pageDiv.querySelector(':scope > canvas.doq-ink-pen-canvas');
 
