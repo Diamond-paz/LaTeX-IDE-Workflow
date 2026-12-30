@@ -158,11 +158,7 @@ Zournal++ answers on the pipe with `shown` or `not-open`. A version without this
 **Esc from the text editor.** Keys go to the part of the window that has the keyboard. `F11` is a key of the editor and works everywhere, so it looked as if the reader had the keyboard. It had not. The Hand tool of PDF.js (`latex-workshop.view.pdf.hand`) suppresses everything else that a click does, also that the page gets the keyboard. So after a click on the PDF, Esc still went to the text editor, which has other uses for it. Now:
 
 1. A press on the PDF gives the reader the keyboard (`window.focus()` in `doq-themes.js`). From then on the reader decides, as described in the fourth batch. The reader can therefore also lose the keyboard while something is drawn, for example when a panel opens. So nothing in it may take a `blur` event for the end of a stroke.
-2. The extension has a keybinding for Esc in its `package.json`. It runs `workbench.action.toggleFullScreen` only if the main window is in full screen, a text editor has the keyboard and nothing else needs Esc: a suggestion, the search, a snippet, a selection, several cursors, an inline chat and so on. It can never turn the full screen on. **No entry in `keybindings.json` is needed.**
-
-Keybindings of an extension are stronger than those of the editor. This is why the condition has to exclude every other use of Esc in a text editor, about 55 of them in VS Code and Antigravity. If a new version of an editor gets another one, add it there.
-
-The keybinding does not cover the file list, the terminal, the panels of other extensions and text editors in floating windows. There is no condition for "a page of another extension has the keyboard". `F11` leaves the full screen from everywhere. In Antigravity, the first Esc may close a suggestion of its assistant.
+2. The extension has a keybinding for Esc in its `package.json` for a text editor that has the keyboard. The sixth batch added the other places.
 
 **Ink on pages in use.** PDF.js keeps the pictures of 64 pages and empties all others, together with the ink on them. The viewer then drew the ink of all pages again. `isPageInUse()` in `doq-ink.js` now draws ink only on pages that PDF.js has drawn or that are visible. The others get their ink together with the page. Measured with 100 pages of 40 strokes, one page visible:
 
@@ -176,12 +172,40 @@ The keybinding does not cover the file list, the terminal, the panels of other e
 
 While scrolling, zooming, jumping and changing the theme, no frame showed a page without its ink.
 
+### Sixth batch: Esc wherever the keyboard is
+
+| Commit | Problem | Solution |
+| :--- | :--- | :--- |
+| `b90a922` | Esc still failed in daily use. | It works in all parts of the window except the terminal now, see below. |
+
+**Why the fifth batch was not enough.** There were two reasons:
+
+1. **It was not installed.** The installer of `iter/templates-macros-ux` ran later and replaced the extension by its own version, which did not have the keybinding. Whoever installs from a branch installs only what that branch contains.
+2. **It covered only the text editor and the PDF page.** Esc did nothing while the keyboard was in the file list, the search, the problems or output, a Markdown preview or a chat. It also did nothing while no part of the window had the keyboard, for example after a click on the title bar or after a panel was closed.
+
+**Who handles Esc now.** The keybindings are in `package.json` of the extension, **no entry in `keybindings.json` is needed**. Each one requires full screen, so Esc can never turn it on.
+
+| Where the keyboard is | What Esc does |
+| :--- | :--- |
+| Text editor in the main window | `workbench.action.toggleFullScreen` |
+| PDF page | The reader decides, as described in the fourth batch |
+| File list, search, problems, output, previews, nowhere | `paz-local.leaveFullScreen` |
+| Chat of Copilot, without an answer in progress | `paz-local.leaveFullScreen` |
+| Chat of Claude or Antigravity | The first press belongs to the chat, a second one within 0.7 seconds leaves full screen |
+| Text editor in a floating window in full screen | `paz-local.leaveFullScreen`, which also ends compact mode |
+| Terminal | Nothing. Esc belongs to the program that runs there |
+
+- **Other uses of Esc come first.** Keybindings of an extension are stronger than those of the editor. This is why the conditions exclude suggestions, the search in a file, snippets, selections, several cursors, peek views, menus, dialogs, notifications and so on, about 55 in a text editor. If a new version of an editor gets another one, add it to the lists. Write them as `!a && !b`: conditions with `||` inside are multiplied out by the editor and quickly get too large.
+- **Three uses of Esc in lists are given up in full screen:** clearing the selection of a list, going one level up in the settings, and clearing the commit message.
+- **One press counts once.** LaTeX Workshop forwards every key of the reader to the editor. The reader therefore reports each Esc that it receives with a key that no keyboard has (`Ctrl+Alt+Shift+F21`, command `paz-local.escIsForReader`), and `leaveFullScreen` ignores the forwarded copy.
+- **Floating windows** have no condition for full screen. The extension keeps that state itself (`paz-local.floatingFullScreen`).
+
 ### Changed behaviour the user may notice
 
 - The key for the pages sidebar is `X`, no longer `C`.
 - `Ctrl+Click` on the PDF no longer jumps; `Alt+Click` does.
 - `Alt+Enter` no longer opens the reader. `Ctrl+Alt+V` opens it.
-- `Esc` leaves the full screen of `F11`, from the reader and from the text editor. If something else is open there, such as a menu, a suggestion or the search, `Esc` closes that first.
+- `Esc` leaves the full screen of `F11` from everywhere but the terminal. If something else is open, such as a menu, a suggestion or the search, `Esc` closes that first. In a chat it takes two presses.
 - After a click on the PDF the keyboard is in the reader. To go on typing, click the text.
 - After a jump to another page, the ink appears together with the page, not a moment before it.
 - An editor window can take over the service from another one. Ink is saved for as long as one window is open.
@@ -204,20 +228,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install-dollar-autoclose.p
 - `npm install` would change `package-lock.json`, because the version in it is older. `npm ci` leaves it as it is.
 - Reload each editor window afterwards (**Developer: Reload Window**).
 - Run the installer again after each update of LaTeX Workshop, because the update replaces the viewer.
-- Last result: **125 of 125 tests passed**, and 176 of 176 together with `iter/templates-macros-ux`. The three older test scripts of the owner, which are not in the repository, pass as well.
+- Last result: **128 of 128 tests passed**, and 179 of 179 together with `iter/templates-macros-ux`. The three older test scripts of the owner, which are not in the repository, pass as well.
 - Some tests measure time, such as those for taps on Button 1. On a very busy computer one of them can fail. Repeat it then.
 - The viewer tests run the real scripts in a browser without a window. The input goes through the browser, including key repeat, hovering and buttons. The PDF.js objects are replaced by small stand-ins. Set `CHROME_PATH` to choose a browser. Set `READER_SRC` to a folder with other versions of the scripts to compare.
-- Alt+Enter, the outline after a jump, Esc and the service were also tested in the real VS Code 1.151 (LaTeX Workshop 10.21.1) and Antigravity (10.13.1), with both branches together, each with a temporary profile on a hidden desktop. Esc was tested with the owner's own settings as well. **All passed in both.** These scripts are not in the repository. The owner has them in `claude-native-tests/vscode`:
+- Alt+Enter, the outline after a jump, Esc and the service were also tested in the real VS Code 1.151 (LaTeX Workshop 10.21.1) and Antigravity (10.13.1), with both branches together, each with a temporary profile on a hidden desktop. Esc was tested with the owner's own settings as well. **All passed in both.** These were temporary scripts, which are not in the repository. They started the editor with `--remote-debugging-port` and sent mouse and keys through it:
 
-| Script | Subject | Checks in each editor |
-| :--- | :--- | ---: |
-| `e2e.js <editor> forward` | Alt+Enter in open viewers only | 13 |
-| `e2e.js <editor> reverse esc window` | Outline after a jump, Esc in the main window and in a floating one | 26 |
-| `e2e.js <editor> focus` | Which part of the window has the keyboard, and what Esc does there | 34 |
-| `e2e.js <editor> real` | The same with a real mouse and real keys | 7 |
-| `strokefocus.js <editor>` | Strokes right after typing, and with the keyboard taken away in the middle (`STEAL=1`) | 12 strokes |
-| `screens.js <editor>` | Full screen on several screens | 12 |
-| `takeover.js <editor> <editor>` | Another window takes over the service, also one of the other editor | 8 |
+| Subject | Checks in each editor |
+| :--- | ---: |
+| Alt+Enter in open viewers only, outline after a jump | 23 |
+| Esc in the main window and in a floating one | 16 |
+| Which part of the window has the keyboard, and what Esc does there | 34 |
+| Esc with the keyboard in each part of the window: it leaves full screen from all but the terminal | 20 places |
+| Esc in a floating window, with the page, the text or nothing in it chosen | 4 |
+| Full screen on several screens | 12 |
+| Another window takes over the service, also one of the other editor | 8 |
 
 ## 5. Open points
 
@@ -228,7 +252,7 @@ The tests send input to a browser, but they cannot replace the pen and the edito
 - Button 1: repeated taps alternate between Pen and Eraser, holding erases temporarily.
 - Space: hold to pan, release returns to the tool.
 - Space with a held button: zoom with a light touch, nothing while the pen hovers.
-- **`F11`, then `Esc`, in both editors**: after typing in the text, after a click on the PDF, with the pen in the hand, and in a floating window on the second screen.
+- **`F11`, then `Esc`, in both editors, with the real pen**: after a stroke on the PDF, and in a floating window on the second screen. Mouse and keyboard were tested in the real editor windows.
 - Whether the outline after `Alt+Click` in Zournal++ stays long enough.
 - No ghost image behind the cursor inside VS Code and Antigravity. This was checked in Chrome only.
 - Whether the cursor changes at once when `E` is pressed while the pen does not move. Browsers may wait for the next movement.
@@ -238,7 +262,8 @@ The tests send input to a browser, but they cannot replace the pen and the edito
 
 - **The reader cannot tell two tablets apart.** A web page does not learn which tablet a pen belongs to, so the pressure curve for older pens exists only in Zournal++. The reader depends less on pressure anyway: it changes the width between 0.68 and 1.32 times, and the thinnest line is still clearly visible.
 - If the reader saves while Zournal++ has changes that are not in the file yet, Zournal++ does not overwrite the file. It marks the tab as unsaved and offers to keep both versions.
-- `Esc` does not leave the full screen while the file list, the terminal or the panel of another extension has the keyboard, or a text editor in a floating window. `F11` does.
+- `Esc` does not leave the full screen from the terminal. In Antigravity, the panel of the agent sometimes takes the keyboard by itself and keeps Esc, so that the editor never gets the key. A page of another extension that keeps Esc for itself does the same. `F11` or a click on the PDF helps in all three cases.
+- **The installers replace what is there.** An installer that runs from a branch without these changes removes them from the editors. After the merge there is only one state to install from.
 
 ### Recommended later
 
@@ -267,7 +292,7 @@ State before the merge, checked on GitHub on 30 December 2026:
 | `main` | `3e06a70` | **The default branch on GitHub and the target of the merge.** |
 | `feat/track2-pdf-reader-fixes` | `8359bf9` | The branch from which the reader came to `main`. **Its files are identical to those of `main`.** `main` only has four merge commits more. It is not a target. |
 | `exp/claude-review` | see `git log` | All the work described here. It starts at `8359bf9` and contains it completely. It is only on the owner's computer. |
-| `iter/templates-macros-ux` | `52969b7` | Work of the owner and another assistant on templates, macros and snippets, extension version 1.5.1. It starts at `aa0e559` of `exp/claude-review` and does not have the later commits. It is only on the owner's computer, too, and is checked out there. |
+| `iter/templates-macros-ux` | `b818526` | Work of the owner and another assistant on templates, macros and snippets, extension version 1.5.2. It starts at `aa0e559` of `exp/claude-review` and does not have the later commits. It is only on the owner's computer, too, and is checked out there. |
 | `feat/track3-pdf-studio-editor` | `7dbaa32` | Zournal PDF Studio, a separate experiment. Leave it alone. |
 
 Merge `exp/claude-review` into `main` first, then `iter/templates-macros-ux`:
@@ -282,8 +307,9 @@ git commit
 ```
 
 - `exp/claude-review` keeps its commits, because this document refers to them. `iter/templates-macros-ux` goes in as one commit: its intermediate versions are not meant to be published. For Git it is therefore not merged. Go on from `main` on a new branch afterwards, not on that one.
+- The to-do list of `iter/templates-macros-ux` still calls Esc in full screen an open error. Take that entry out with the merge.
 - Both merges run without conflicts. Because the files of `main` and `8359bf9` are identical, the first one gives exactly the files of `exp/claude-review`. If there is a conflict nevertheless, somebody has added commits in the meantime. Then look at them first instead of choosing a side.
-- **The installed extension needs both branches.** Installing from `exp/claude-review` alone would remove the owner's templates, macros and dictation rules from the editors, installing from `iter/templates-macros-ux` alone the fixes of the fifth batch.
+- **The installed extension needs both branches.** Installing from `exp/claude-review` alone would remove the owner's templates, macros and dictation rules from the editors, installing from `iter/templates-macros-ux` alone the fixes of the fifth and sixth batch. This has happened once, see the sixth batch.
 - **Do not add to a commit:** `scripts/paz-pdf-studio/`, and the task lists `next-iteration.md` and `Workflow Iteration — Templates, Macros.md`. Avoid `git add -A`.
 - After merging, run the tests and both installers (section 4) and reload the editor windows.
 - Merge the companion project as well. It has no `main`: there the target is `feat/zournal-workflow`. See its handover.

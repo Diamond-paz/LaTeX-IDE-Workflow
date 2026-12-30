@@ -35,7 +35,7 @@
 > **More Documentation:**
 > - **[Interactive Showcase & Template Browser (GitHub Pages)](https://diamond-paz.github.io/LaTeX-IDE-Workflow/)** — Preview IDE PDF themes live & filter all 22 templates.
 > - **[Complete From-Scratch Rebuild Guide](docs/REBUILD_FROM_SCRATCH.md)** — Every binary, TeX package, font, setting, recipe, keybinding, snippet, and PDF.js patch explained step by step.
-> - **[Development Handover](docs/DEVELOPMENT_HANDOVER.md)** — Code overview, recent changes with reasons, tests, undo commands, and open points for further development.
+> - **[Development Handover](docs/DEVELOPMENT_HANDOVER.md)** — Code overview, recent changes with reasons, tests, and open points for further development.
 > - **[Keybindings & Snippets Reference](docs/KEYBINDINGS_AND_SNIPPETS.md)** — Every shortcut, `when`-clause, tab trigger, and built-in math macro.
 > - **[5-Level LaTeX + Keybindings Mastery Plan](LATEX_MASTERY_PLAN.md)** — Progressive training roadmap with drills, books, and communities.
 > - **[Roadmap & Deferred Backlog](TODO.md)** — Deferred Zournal++ items, experimental Zournal PDF Studio backlog, and optional upgrades.
@@ -218,7 +218,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows-setup\register-zou
 | **`X`** / **`C`** / **`B`** | PDF Reader | Pages sidebar / Next color / Next brush size |
 | **Hold `Space`** / **Middle-Drag** / **`Space` + Stylus Btn** | PDF Reader | Zero-delay Hand pan / Smooth continuous zoom |
 | **`F5`** | PDF Reader | Force reload `.xopp` annotations (also live-syncs automatically via file watcher) |
-| **`F11`** / **`Esc`** | Editor, PDF Reader | Full screen + Compact Mode / Leave it, from the text editor and from the PDF Reader (an open menu, suggestion or search closes first) |
+| **`F11`** / **`Esc`** | Editor, PDF Reader | Full screen + Compact Mode / Leave it, from every part of the window except the terminal (an open menu, suggestion or search closes first) |
 | **`>>` → Stylus Settings…** | PDF Reader | Open Stylus & Hotkeys profile modal (live readout listeners attach only while open) |
 
 ### Companion Zournal++ (Primary Annotator)
