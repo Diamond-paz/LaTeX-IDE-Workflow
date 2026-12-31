@@ -8,7 +8,7 @@ Every keyboard shortcut, `when`-clause isolation rule, tab-trigger snippet, and 
 
 | Shortcut | Command | Purpose |
 | :--- | :--- | :--- |
-| **`Ctrl+Alt+N`** | `paz-local.newFromTemplate` | Open the categorized **24-template QuickPick** (strictly separated from in-document snippets). Pressing `Esc` leaves zero stray tabs; `Ctrl+S` saves into any folder. |
+| **`Ctrl+Alt+N`** | `paz-local.newFromTemplate` | Open the categorized **27-template QuickPick** (strictly separated from in-document snippets). Pressing `Esc` leaves zero stray tabs; `Ctrl+S` saves into any folder. |
 | **`Ctrl+Alt+T`** | `workbench.action.toggleLightDarkThemes` | Toggle IDE Light/Dark theme (`Better Selenized Light` ↔ `Catppuccin Macchiato`). The PDF viewer detects this automatically and switches between **Nord Light** and **Nord Dark**. |
 | **`Ctrl+Alt+A`** | `workbench.action.toggleSidebarVisibility` | Toggle the Explorer sidebar everywhere (including inside `.tex` files; `Ctrl+B` is unbound). |
 | **`Ctrl+Alt+G`** | `antigravity.toggleChatFocus` (`"focus"`) | Open and focus the Antigravity chat panel everywhere (including inside `.tex` files). |

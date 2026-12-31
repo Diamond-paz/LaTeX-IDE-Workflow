@@ -6,7 +6,7 @@
   <p>
     <img src="https://img.shields.io/badge/OS-Windows%20(macOS%2FLinux%20manual)-0078D4?style=flat-square" alt="OS: Windows" />
     <img src="https://img.shields.io/badge/IDE-VS%20Code%20%26%20Antigravity%20IDE-6E56CF?style=flat-square" alt="IDE: VS Code & Antigravity IDE" />
-    <img src="https://img.shields.io/badge/Templates-22%20(EN%20%2B%20HE%20RTL)-2E8555?style=flat-square" alt="22 Templates" />
+    <img src="https://img.shields.io/badge/Templates-27%20(EN%20%2B%20HE%20RTL)-2E8555?style=flat-square" alt="27 Templates" />
     <img src="https://img.shields.io/badge/Primary%20Annotator-Zournal%2B%2B%20(Recommended)-2ea043?style=flat-square" alt="Primary Annotator: Zournal++" />
     <img src="https://img.shields.io/badge/License-MIT%20(Zournal%2B%2B%3A%20GPL--2.0%2B)-gray?style=flat-square" alt="License: MIT" />
   </p>
@@ -33,7 +33,7 @@
 > **New here?** Start with the **[End-to-End Walkthrough Tutorial](docs/WORKFLOW_TUTORIAL.md)** to practice the entire workflow from compiling your first template in VS Code to annotating PDFs live across **LaTeX Workshop PDF Reader** and **Zournal++** with clean white `_annotated.pdf` exports.
 >
 > **More Documentation:**
-> - **[Interactive Showcase & Template Browser (GitHub Pages)](https://diamond-paz.github.io/LaTeX-IDE-Workflow/)** — Preview IDE PDF themes live & filter all 22 templates.
+> - **[Interactive Showcase & Template Browser (GitHub Pages)](https://diamond-paz.github.io/LaTeX-IDE-Workflow/)** — Preview IDE PDF themes live, filter all 27 templates & follow the New-PC Migration Checklist.
 > - **[Complete From-Scratch Rebuild Guide](docs/REBUILD_FROM_SCRATCH.md)** — Every binary, TeX package, font, setting, recipe, keybinding, snippet, and PDF.js patch explained step by step.
 > - **[Development Handover](docs/DEVELOPMENT_HANDOVER.md)** — Code overview, recent changes with reasons, tests, and open points for further development.
 > - **[Keybindings & Snippets Reference](docs/KEYBINDINGS_AND_SNIPPETS.md)** — Every shortcut, `when`-clause, tab trigger, and built-in math macro.
@@ -147,8 +147,8 @@ This workflow pairs **LaTeX-IDE-Workflow** (in VS Code / Antigravity IDE) with i
 
 ## Core Highlights
 
-- **One-Key Bilingual Template Launcher (`Ctrl+Alt+N`):** Open an unsaved `.tex` tab from anywhere with a searchable **22-template picker** (English `pdfLaTeX`/`XeLaTeX` + Hebrew RTL `XeLaTeX` + `polyglossia`). Hit `Ctrl+S` to save and auto-compile via per-file `%!LW recipe=...` magic comments.
-- **Smart Math Helper (`paz-local.latex-dollar-autoclose`) + Live `$$...$$` Preview:** Automatic `$` → `$|$` and `$$` → `$$|$$` delimiters, symmetric `Backspace`, **36 context-aware Greek shortcuts** (`lam` → `$\lambda$` in prose vs. `\lambda` in math), **21 math / differential-geometry / blackboard-bold wrappers** (`pard`, `lid`, `nab`, `dcov`, `abs`, `abss`, `norm`, `RR`, …), `F11` Full-Screen + Compact Mode sync, and live `$$...$$` Math Preview.
+- **One-Key Bilingual Template Launcher (`Ctrl+Alt+N`):** Open an unsaved `.tex` tab from anywhere with a categorized **27-template picker** (English `pdfLaTeX`/`XeLaTeX` + Hebrew RTL `XeLaTeX` + `polyglossia`). Hit `Ctrl+S` to save and auto-compile via per-file `%!LW recipe=...` magic comments.
+- **Smart Math Helper (`paz-local.latex-dollar-autoclose` v1.5.2) + Live `$$...$$` Preview:** Automatic `$` → `$|$` and `$$` → `$$|$$` delimiters with parity safety, `Tab`-out / `Shift+Tab`-in delimiter navigation, symmetric `Backspace`, **36 context-aware Greek shortcuts** (`lam` → `$\lambda$` in prose vs. `\lambda` in math), **56 math / set / relation / integral / differential-geometry / blackboard-bold wrappers**, **21 inline snippets**, `F11` Full-Screen + Compact Mode sync (and reliable `Esc` exit), and live `$$...$$` Math Preview.
 - **Enhanced LaTeX Workshop PDF Reader + Lossless Live `.xopp` Sync:** One-shot GPU-baked **6-theme** switcher auto-synced with IDE Light/Dark (`Ctrl+Alt+T`), 64-page RAM cache, true **HiDPI** `devicePixelRatio` ink canvases with **per-segment variable-width** rendering from `.xopp` pressure arrays, Okular-tuned kinetic drag, zero-delay `Space` hold-to-pan, stable Pen/Highlighter/Eraser reticles, independent persisted brush sizes, **adaptive black** default Pen, **yellow** default Highlighter, capture-phase context-menu blocking on the PDF viewport, zero-overhead **Stylus Settings…** modal inside the `>>` Tools menu, **Open in Zournal++** button (flushes strokes, spawns/focuses Zournal++, and closes the matching VS Code PDF tab cleanly), strict `pageno`-based page mapping (ignoring inserted non-PDF pages without shifting), and lossless `<layer name="PDF Reader">` merging into shared `<doc>.xopp` + clean white `<doc>_annotated.pdf`.
 - **Conflict-Free "LaTeX Mode" Shortcuts:** Every LaTeX keybinding is gated by `editorTextFocus && editorLangId == latex`, keeping Python, C++, Markdown, and global shortcuts untouched.
 - **Companion Portable Zournal++ Workflow:** Pair VS Code with **Zournal++** for multi-file tabs, 20 dynamic themes, white graph paper, screen-wide multi-monitor eyedropper, PDF graph grid overlay (`G`), pure-black Windows title bars, embedded LaTeX dialogs (`675 × 415`), and shared `.xopp` + `_annotated.pdf` files.
@@ -179,7 +179,7 @@ cd LaTeX-IDE-Workflow
 # Optional dry-run preview:
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -DryRun
 
-# Install settings, keybindings, 22 templates, fonts, PDF Reader themes/ink & Smart Math Helper:
+# Install settings, keybindings, 27 templates, 21 snippets, fonts, PDF Reader themes/ink & Smart Math Helper v1.5.2:
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1
 
 # Add -IncludeIdePreferences to also apply paired IDE themes & editor UX defaults
@@ -190,15 +190,18 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1
 Templates ship with generic placeholders (`Your Name` / `השם שלך`). On first run, `install-all.ps1` prompts once and saves your details locally to gitignored `config/user.local.json` (see [`config/user.example.json`](config/user.example.json)). Re-run `python scripts\sync-snippets.py` anytime you update it, then run **`Developer: Reload Window`** and press **`Ctrl+Alt+N`**!
 
 ### 4. Launch & Connect Companion Zournal++ (Recommended for Stylus Note-Taking)
-From your cloned **Zournal++** folder (isolated portable build — never touches stock Xournal++):
+From your cloned **Zournal++** folder (default branch **`feat/zournal-workflow`** — isolated portable build, never touches stock Xournal++):
 ```powershell
-# Launch directly:
+git clone -b feat/zournal-workflow https://github.com/Diamond-paz/ZournalPP.git
+cd ZournalPP
+
+# Copy your portable build/ and (optionally) portable-profile/ folder from your old PC, then launch:
 powershell -NoProfile -ExecutionPolicy Bypass -File .\launch-zournal.ps1
 
-# Optional one-time HKCU registration (lets VS Code's "Open in Zournal++" button auto-discover Zournal++.exe):
+# Optional one-time HKCU registration (icon, Open with, and auto-discovery for "Open in Zournal++"):
 powershell -NoProfile -ExecutionPolicy Bypass -File .\windows-setup\register-zournalpp.ps1
 ```
-*(You can also point VS Code explicitly to any portable path via setting `pazLatex.zournalExecutablePath`. The experimental **Zournal PDF Studio** prototype remains isolated on `feat/track3-pdf-studio-editor` and is not bundled into this stable branch.)*
+*(You can also point VS Code explicitly to any portable path via setting `pazLatex.zournalExecutablePath`. For the full New-PC Migration Checklist, see the **[Interactive Showcase](https://diamond-paz.github.io/LaTeX-IDE-Workflow/#migration)**.)*
 
 ---
 
@@ -207,7 +210,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\windows-setup\register-zou
 ### VS Code / Antigravity IDE (`LaTeX-IDE-Workflow`)
 | Shortcut | Scope | Action |
 | :--- | :--- | :--- |
-| **`Ctrl+Alt+N`** | Global | New unsaved `.tex` tab + **22-template picker** |
+| **`Ctrl+Alt+N`** | Global | Categorized **27-template picker** (`Ctrl+S` prompts Save As) |
 | **`Ctrl+Alt+T`** | Global | Toggle IDE Light/Dark (auto-switches PDF **Nord Light ↔ Nord Dark**) |
 | **`Ctrl+S`** / **`Ctrl+Enter`** | `.tex` only | Save & auto-compile / Manual build |
 | **`Ctrl+Alt+V`** | `.tex` only | Open / focus split **LaTeX Workshop PDF Reader** |
@@ -237,10 +240,10 @@ Full reference: **[docs/KEYBINDINGS_AND_SNIPPETS.md](docs/KEYBINDINGS_AND_SNIPPE
 
 ---
 
-## Template Catalog (`Ctrl+Alt+N` — 22 Bilingual Templates + Previews)
+## Template Catalog (`Ctrl+Alt+N` — 27 Bilingual Templates + Previews)
 
 <details>
-<summary><strong>Browse All 24 Templates (Homework, Lecture Notes, Slides, Exams, Summaries &amp; 3-Column Formula Sheets)</strong></summary>
+<summary><strong>Browse All 27 Templates (Homework, Lecture Notes, Slides, Exams, Summaries &amp; 3-Column Formula Sheets)</strong></summary>
 
 Every template has both `.tex` source and a pre-compiled `.pdf` preview in [`templates/`](templates/):
 
@@ -255,16 +258,19 @@ Every template has both `.tex` source and a pre-compiled `.pdf` preview in [`tem
 | **`Homework(Hebrew)-Classic`** | `XeLaTeX` | Hebrew RTL unboxed `David` `שאלה` + bold-slanted `פתרון.`, `tikz-cd`, `\coloneqq` | [`.tex`](templates/Homework(Hebrew)-Classic.tex) · [`.pdf`](templates/Homework(Hebrew)-Classic.pdf) |
 | **`Homework(Hebrew)-Modern`** | `XeLaTeX` | Hebrew RTL `Segoe UI` + dividers + `TikZ`/`pgfplots` graphs | [`.tex`](templates/Homework(Hebrew)-Modern.tex) · [`.pdf`](templates/Homework(Hebrew)-Modern.pdf) |
 
-#### Lecture Notes (7)
+#### Lecture Notes (10)
 | Template | Engine | Style | Files |
 | :--- | :--- | :--- | :--- |
+| **`LectureNotes(English)-Algorithms`** | `XeLaTeX` | `Segoe UI` + Pagella math toggle, TikZ `algobox` pseudocode, graphs & theorems | [`.tex`](templates/LectureNotes(English)-Algorithms.tex) · [`.pdf`](templates/LectureNotes(English)-Algorithms.pdf) |
 | **`LectureNotes(English)-Boxes`** | `latexmk` | Double-rule title + TOC + violet/gray callout boxes | [`.tex`](templates/LectureNotes(English)-Boxes.tex) · [`.pdf`](templates/LectureNotes(English)-Boxes.pdf) |
-| **`LectureNotes(English)-Classic`** | `latexmk` | Classic unboxed academic notes (Title Page, TOC, shared counters) | [`.tex`](templates/LectureNotes(English)-Classic.tex) · [`.pdf`](templates/LectureNotes(English)-Classic.pdf) |
+| **`LectureNotes(English)-Classic`** | `latexmk` | Classic unboxed notes (Title Page, TOC, upright bodies, `\term{}`, `notebox`) | [`.tex`](templates/LectureNotes(English)-Classic.tex) · [`.pdf`](templates/LectureNotes(English)-Classic.pdf) |
 | **`LectureNotes(English)-Modern`** | `latexmk (xelatex)` | Bold sans headings, `Georgia` body, 3D surface + 2D vector-field `pgfplots` | [`.tex`](templates/LectureNotes(English)-Modern.tex) · [`.pdf`](templates/LectureNotes(English)-Modern.pdf) |
 | **`LectureNotes(English)-FloatingCards`** | `latexmk` | Floating white title pills on white & gray boxes, `[1.1]` equation tags | [`.tex`](templates/LectureNotes(English)-FloatingCards.tex) · [`.pdf`](templates/LectureNotes(English)-FloatingCards.pdf) |
+| **`LectureNotes(Hebrew)-Algorithms`** | `XeLaTeX` | Hebrew RTL `Segoe UI` + LTR TikZ `algobox` pseudocode, graphs & theorems | [`.tex`](templates/LectureNotes(Hebrew)-Algorithms.tex) · [`.pdf`](templates/LectureNotes(Hebrew)-Algorithms.pdf) |
 | **`LectureNotes(Hebrew)-Boxes`** | `latexmk (xelatex)` | Hebrew RTL double-rule title + `תוכן העניינים` + violet `keybox` | [`.tex`](templates/LectureNotes(Hebrew)-Boxes.tex) · [`.pdf`](templates/LectureNotes(Hebrew)-Boxes.pdf) |
 | **`LectureNotes(Hebrew)-Modern`** | `latexmk (xelatex)` | Hebrew RTL modern notes with 3D surface & 2D vector-field `pgfplots` | [`.tex`](templates/LectureNotes(Hebrew)-Modern.tex) · [`.pdf`](templates/LectureNotes(Hebrew)-Modern.pdf) |
 | **`LectureNotes(Hebrew)-Classic`** | `latexmk (xelatex)` | Hebrew RTL classic unboxed `David`, centered title page, TOC, shared counters | [`.tex`](templates/LectureNotes(Hebrew)-Classic.tex) · [`.pdf`](templates/LectureNotes(Hebrew)-Classic.pdf) |
+| **`LectureNotes(Hebrew)-FloatingCards`** | `XeLaTeX` | Hebrew RTL `David` + floating white title pills on white & gray boxes, `[1.1]` eqs | [`.tex`](templates/LectureNotes(Hebrew)-FloatingCards.tex) · [`.pdf`](templates/LectureNotes(Hebrew)-FloatingCards.pdf) |
 
 #### Slides (2)
 | Template | Engine | Style | Files |
@@ -306,7 +312,7 @@ See [TODO.md](TODO.md) for the full backlog.
 ├── fonts/                      # Bundled Middle-Earth fonts (Aniron, Elvish Ring NFI, Angerthas, Cirth)
 ├── practice/                   # Hands-on starter exercise (practice/jacobian_exercise/jacobian_exercise.tex)
 ├── scripts/                    # Installer, fonts, snippet sync, PDF Reader themes/ink, xopp-codec & Smart Math Helper
-├── templates/                  # All 24 bilingual .tex templates + 24 pre-compiled preview .pdf files
+├── templates/                  # All 27 bilingual .tex templates + 27 pre-compiled preview .pdf files
 ├── LATEX_MASTERY_PLAN.md       # 5-Level LaTeX + keybindings mastery roadmap
 ├── TODO.md                     # Roadmap & deferred workflow upgrades
 └── README.md                   # You are here

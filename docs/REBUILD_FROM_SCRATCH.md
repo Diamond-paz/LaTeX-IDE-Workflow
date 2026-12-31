@@ -1,6 +1,6 @@
 # Complete From-Scratch Rebuild Guide
 
-This document is the **complete, zero-ambiguity engineering specification** for rebuilding this entire LaTeX environment — toolchain, packages, custom fonts, editor extensions, IDE themes & preferences, custom build recipes, conflict-free keybindings, Smart Math Helper v1.4.4 (`$`/`$$` auto-close, 36 Greek, 19 math/diff-geo/blackboard-bold wrappers, `F11` Full-Screen Compact sync & ink server), `$$...$$` Math Preview patch, all 22 anonymized bilingual templates, inline snippets, and the Okular-parity 64-page GPU-baked PDF.js viewer with pooled GPU `<canvas>` Wacom/mouse ink — on a brand-new machine from scratch.
+This document is the **complete, zero-ambiguity engineering specification** for rebuilding this entire LaTeX environment — toolchain, packages, custom fonts, editor extensions, IDE themes & preferences, custom build recipes, conflict-free keybindings, Smart Math Helper v1.5.2 (`$`/`$$` auto-close, `Tab`-out / `Shift+Tab`-in delimiter nav, 36 Greek, 56 math/set/relation/diff-geo/blackboard-bold wrappers, 21 inline snippets, `F11` Full-Screen Compact sync & shared loopback ink service), `$$...$$` Math Preview patch, all 27 anonymized bilingual templates, and the Okular-parity 64-page GPU-baked PDF.js viewer with pooled GPU `<canvas>` ink & lossless shared `.xopp` sync — on a brand-new machine from scratch.
 
 > **Two ways to use this guide:**
 > - **Automated (Windows, ~5 minutes):** Install MiKTeX + Strawberry Perl + Python + LaTeX Workshop, then run `scripts/install-all.ps1` (add `-IncludeIdePreferences` to also apply editor themes, zoom, italic keywords, and general shortcuts).
@@ -15,11 +15,11 @@ This document is the **complete, zero-ambiguity engineering specification** for 
 │ Layer 7: Okular-Parity 6-Theme GPU-Baked PDF.js Viewer + 64-Page Cache & Ink │
 │          One-shot canvas blend baking + pooled GPU <canvas> ink + pdf-lib    │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ Layer 6: 22 Generic Bilingual Templates + 12 Inline Snippets (templates/)    │
-│          user.local.json -> sync-snippets.py -> TextMate latex.json          │
+│ Layer 6: 27 Generic Bilingual Templates + 21 Inline Snippets (templates/)    │
+│          user.local.json -> sync-snippets.py -> catalog + latex.json         │
 ├──────────────────────────────────────────────────────────────────────────────┤
-│ Layer 5: Conflict-Free Keybindings + Smart Math Helper v1.4.4 + $$ Preview   │
-│          editorLangId==latex + $/$$ + 36 Greek + 19 math wrappers + F11 sync │
+│ Layer 5: Conflict-Free Keybindings + Smart Math Helper v1.5.2 + $$ Preview   │
+│          editorLangId==latex + $/$$ + 36 Greek + 56 wrappers + F11/Esc sync  │
 ├──────────────────────────────────────────────────────────────────────────────┤
 │ Layer 4: Editor Settings, Custom Tools & Recipes (config/settings.*.json)    │
 │          onSave (100 ms), fast single-pass default, per-file %!LW switching  │
@@ -71,34 +71,37 @@ winget install Python.Python.3.12
    initexmf --show-config-value=[MPM]AutoInstall
    ```
 
-### 1.3 Complete Manifest of Required LaTeX Packages (All 20 Packages)
+### 1.3 Complete Manifest of Required LaTeX Packages (All 23 Packages)
 
-Every package used across all 21 templates is tracked in [`config/miktex-packages.txt`](../config/miktex-packages.txt):
+Every package used across all 27 templates (`article` & `beamer` classes) is tracked in [`config/miktex-packages.txt`](../config/miktex-packages.txt):
 
 | Package | Role Across Templates |
 | :--- | :--- |
 | `amsmath` | Core math environments (`align*`, `pmatrix`, `vmatrix`, `\text{}`, `\numberwithin`) |
 | `amssymb` | Blackboard bold (`\mathbb{R}`), `\blacksquare`, `\square`, logic/set symbols |
+| `amsthm` | Theorem environments used by `Algorithms` lecture notes templates |
 | `mathtools` | Extended `amsmath` (`\coloneqq`, `\DeclarePairedDelimiter`, clean alignment tools) |
 | `array` | Custom column specs in exam cover tables and structured tabular layouts |
 | `booktabs` | Publication-grade horizontal rules (`\toprule`, `\midrule`, `\bottomrule`) |
-| `enumitem` | Custom list labels (`label=(\alph*)`, `\AddEnumerateCounter{\hebletter}` for א–י) |
+| `enumitem` | Custom list labels (`label=(\alph*)`, `\AddEnumerateCounter{\hebletter}` for א–ת) |
 | `eulervm` | Calligraphic **AMS Euler** math font used by `Homework(English)-MiddleEarth` |
 | `fancyhdr` | Custom running headers, footers, page numbers, and rule lines |
 | `fontenc` | `T1` font encoding for `pdfLaTeX` templates |
 | `inputenc` | `utf8` source encoding for `pdfLaTeX` templates |
 | `lmodern` | Crisp Latin Modern vector fonts for `pdfLaTeX` templates |
+| `newpxmath` | Optional TeX Gyre Pagella math font toggle in `LectureNotes(English)-Algorithms` |
 | `fontspec` | Native system/OpenType/TrueType font loading for `XeLaTeX` templates |
 | `geometry` | Exact A4 portrait/landscape margins and header heights |
 | `multicol` | 3-column balanced/unbalanced layouts (`multicols*`) for Formula Sheets |
-| `pgfplots` | 2D vector-field plots & 3D surface graphs in `Modern` Homework & Lecture Notes |
+| `pgfplots` | 2D vector-field plots & 3D surface graphs in `Modern` & `Algorithms` templates |
 | `polyglossia` | Native Hebrew RTL + bidirectional English (`\textenglish{...}`) under `XeLaTeX` |
 | `tcolorbox` | Rounded callout boxes, `keybox`, and framed theorem cards |
-| `tikz` | Custom floating-tab cards (`FloatingCards`, `Boxes`, `3Col`), exam grids, Middle-Earth borders |
+| `tikz` | Custom floating-tab cards (`FloatingCards`, `Boxes`, `3Col`), `algobox` pseudocode, exam grids, Middle-Earth borders |
 | `tikz-cd` | Commutative diagrams in `Summary` & `Homework-Classic` (EN & HE) |
+| `titlesec` | Clean section heading styling in `Algorithms` lecture notes templates |
 | `xcolor` | Exact hex color palettes (`\definecolor{...}{HTML}{...}`) |
 
-To pre-install all 20 packages up front (optional when `AutoInstall=1` is active):
+To pre-install all 23 packages up front (optional when `AutoInstall=1` is active):
 ```powershell
 Get-Content config\miktex-packages.txt | Where-Object { $_ -and $_ -notmatch '^#' } | ForEach-Object { mpm --install=$_ }
 ```
@@ -161,7 +164,7 @@ This workflow runs identically in **VS Code** and **Antigravity IDE** (both can 
 | Extension ID | Type | Purpose | Install Method |
 | :--- | :--- | :--- | :--- |
 | `james-yu.latex-workshop` | Marketplace | Compilation engine, recipes, auto-build, PDF.js viewer, bidirectional SyncTeX, env wrapping, aux cleanup | `code --install-extension james-yu.latex-workshop` |
-| `paz-local.latex-dollar-autoclose` | Bundled local (`scripts/latex-dollar-autoclose/`, v1.4.4) | **LaTeX Smart Math Helper:** `$`/`$$` auto-close, symmetric Backspace, 36 context-aware Greek shortcuts, 19 math/diff-geo/blackboard-bold wrappers (`RR`, `PP`, `EE`), `F11` Full-Screen Compact sync & loopback WebSocket ink server | Run `scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1` |
+| `paz-local.latex-dollar-autoclose` | Bundled local (`scripts/latex-dollar-autoclose/`, v1.5.2) | **LaTeX Smart Math Helper:** `$`/`$$` auto-close, `Tab`/`Shift+Tab` delimiter nav, 36 Greek, 56 math/set/relation/integral wrappers, `F11` Full-Screen Compact sync & shared loopback WebSocket `.xopp` ink service | Run `scripts\latex-dollar-autoclose\install-dollar-autoclose.ps1` |
 
 ### 3.2 Recommended Editor Theme Extensions (Auto-Synced with PDF Viewer!)
 
@@ -328,7 +331,7 @@ every LaTeX shortcut overrides conflicting global bindings **only while typing i
 
 See [`config/keybindings.latex.json`](../config/keybindings.latex.json) (core LaTeX) and [`config/keybindings.ide-extras.json`](../config/keybindings.ide-extras.json) (general UX + Antigravity IDE `Ctrl+I` chat bindings), or read the full breakdown with conflict table in [`docs/KEYBINDINGS_AND_SNIPPETS.md`](KEYBINDINGS_AND_SNIPPETS.md).
 
-### 5.3 LaTeX Smart Math Helper (`scripts/latex-dollar-autoclose/`, v1.4.4)
+### 5.3 LaTeX Smart Math Helper (`scripts/latex-dollar-autoclose/`, v1.5.2)
 
 This bundled local extension (`paz-local.latex-dollar-autoclose`, activating cleanly via `onStartupFinished` + `onLanguage:latex`) combines four productivity features into one lightweight package:
 
@@ -340,14 +343,12 @@ This bundled local extension (`paz-local.latex-dollar-autoclose`, activating cle
    - Uses a dedicated LaTeX math-context scanner (`isInMathModeFromText`) tracking `$...$`, `$$...$$`, `\(...\)`, `\[...\]`, 25 math environments (`equation`, `align*`, `cases`, `pmatrix`, …), `%` comments, escaped chars, and nested `\text{...}`/`\textenglish{...}`/`\texthebrew{...}` boxes.
    - **Outside math mode:** auto-wraps in dollar signs (`lam` + `Tab` → `$\lambda$`).
    - **Inside math mode:** inserts the bare LaTeX command (`lam` + `Tab` → `\lambda`), never producing duplicate `$`s.
-3. **19 Context-Aware Math Accent / Derivative / Differential Geometry / Blackboard-Bold Wrappers:**
-   - Accents & fonts: `dot` (`\dot{$1}`), `ddot` (`\ddot{$1}`), `prime` (`{$1}'`), `pprime` (`{$1}''`), `bar` (`\overline{$1}`), `tilde` (`\widetilde{$1}`), `mfr` (`\mathfrak{$1}`).
-   - Differential geometry: `pard` (`\frac{\partial $1}{\partial $2}`), `lid` (`\mathcal{L}_{$1}`), `nab` (`\nabla`), `dcov` (`\nabla_{$1} $2`).
-   - Norms, operators & blackboard bold: `norm` (`\norm{$1}`), `nnorm` (`|||...|||`), `inn` (`\inner{$1}{$2}`), `times` (`\!\cdot\!`), `comp` (`\!\circ\!`), `RR` (`\mathbb{R}`), `PP` (`\mathbb{P}`), `EE` (`\mathbb{E}`).
-   - All 19 auto-wrap in `$...$` outside math mode and stay bare inside math mode.
-4. **Full-Screen + Compact Mode (`F11`) & Loopback Ink Server (`ink-server.js`):**
-   - `F11` toggles both Windows Full Screen (hiding taskbar & title bar via `window.customTitleBarVisibility: "windowed"`) and Compact Mode simultaneously. `Esc` leaves it from every part of the window except the terminal.
-   - Loopback-only WebSocket server (`127.0.0.1:41937`) with local `pdf-lib` persists strokes to `<doc>.ink.json` + `<doc>_annotated.pdf` (auto-cleaning orphaned `.ink.json` if `_annotated.pdf` is deleted) and opens dragged-and-dropped PDFs in a new tab. One service serves all windows of both editors; when the window that runs it closes, another one takes over. Only programs and pages of this computer may connect.
+3. **56 Context-Aware Math, Set, Relation, Integral, Differential Geometry & Blackboard-Bold Wrappers:**
+   - Full table in [`docs/KEYBINDINGS_AND_SNIPPETS.md`](KEYBINDINGS_AND_SNIPPETS.md) — includes `dot`, `ddot`, `prime`, `pprime`, `bar`, `tilde`, `mfr`, `pard`, `lid`, `nab`, `dcov`, `abs`, `abss`, `norm`, `nnorm`, `inn`, `times`, `comp`, `RR`/`NN`/`FF`/`PP`/`EE`, `min`/`Min`/`max`/`Max`, `int`/`Int`, `<=`/`>=`/`prec`/`succ`/`preceq`/`succeq`, `set`/`member`/`!member`/`sub`/`subeq`/`Emb`/`deg`, and `union`/`cap`/`sunion`/`scap`/`punion` (+ uppercase indexed forms).
+   - All 56 auto-wrap in `$...$` outside math mode and stay bare inside math mode.
+4. **Full-Screen + Compact Mode (`F11` / `Esc`) & Shared Loopback `.xopp` Ink Service (`ink-server.js`):**
+   - `F11` toggles both Windows Full Screen (hiding taskbar & title bar via `window.customTitleBarVisibility: "windowed"`) and Compact Mode simultaneously. `Esc` leaves it from every part of the window except the terminal (two presses in chat panels).
+   - Single loopback-only WebSocket service (`127.0.0.1:41937`, automatic ~1 s window takeover) serving all windows of both editors with lossless `xopp-codec.js` AST merging on the `PDF Reader` layer of shared `<doc>.xopp`, plus clean white `<doc>_annotated.pdf` export via local `pdf-lib` (skipped when Zournal++-only elements exist so Zournal++ exports are never overwritten). Only programs and pages of this computer may connect.
 
 #### Automated Install & Maintenance
 ```powershell
@@ -367,20 +368,17 @@ By default, LaTeX Workshop's Math Preview panel/hover recognizes `\[...\]` and `
 
 ---
 
-## Layer 6 — All 22 Templates, 12 Snippets & Automated Sync Pipeline
+## Layer 6 — All 27 Templates, 21 Snippets & Automated Sync Pipeline
 
 ### 6.1 How `scripts/sync-snippets.py` Works
 
-Editing raw JSON strings for 21 multi-hundred-line LaTeX templates by hand is error-prone because VS Code's TextMate snippet parser treats `\` and `$` as special characters (`\\` becomes `\`, `$1` becomes a tabstop, and `$x$` gets corrupted!).
+Editing raw JSON strings for 27 multi-hundred-line LaTeX templates by hand is error-prone because VS Code's TextMate snippet parser treats `\` and `$` as special characters (`\\` becomes `\`, `$1` becomes a tabstop, and `$x$` gets corrupted!).
 
 [`scripts/sync-snippets.py`](../scripts/sync-snippets.py) solves this cleanly:
-1. Reads all **22 standalone `.tex` files** from [`templates/`](../templates/) as the single source of truth.
+1. Reads all **27 standalone `.tex` files** from [`templates/`](../templates/) as the single source of truth.
 2. Optionally personalizes author/email strings using `config/user.local.json` (gitignored; copy from [`config/user.example.json`](../config/user.example.json)) or CLI flags (`--author-en`, `--author-he`, `--email`).
-3. Escapes every `\` → `\\` and `$` → `\$` automatically.
-4. Gives each template a **single clean `prefix`** matching its name and `"isFileTemplate": true` — guaranteeing **zero duplicate entries** in the `Ctrl+Alt+N` dropdown.
-5. Runs a built-in **round-trip TextMate simulator (`simulate_vscode_expand`)** and asserts bit-for-bit equality against the source `.tex` file before writing.
-6. Appends the **12 inline math/structure tab-trigger snippets** (`qbox`, `aln`, `frac`, `pmat`, `vmat`, `env`, `thm`, `def`, `cor`, `claim`, `prop`, `prf`).
-7. Writes the verified `latex.json` to both **VS Code** and **Antigravity IDE** across Windows, macOS, and Linux.
+3. Writes `templates-catalog.json` (all 27 categorized templates) into the installed `paz-local.latex-dollar-autoclose-*` extension folders so `Ctrl+Alt+N` stays strictly separated from in-document snippets.
+4. Writes ONLY the **21 inline math/structure tab-trigger snippets** (`qbox`, `aln`, `frac`, `pmat`, `vmat`, `env`, `thm`, `def`, `cor`, `claim`, `prop`, `prf`, `question`, `solution`, `wlog`, `Wlog`, `Gold`, `elf`, `gelf`, `underline`, `term`) into `User/snippets/latex.json` for both **VS Code** and **Antigravity IDE** across Windows, macOS, and Linux.
 
 #### Usage Examples
 ```powershell
@@ -404,7 +402,7 @@ Or create `config/user.local.json` (automatically ignored by Git):
 ```
 and every future run of `python scripts/sync-snippets.py` will automatically apply your identity!
 
-### 6.2 Complete 24-Template Technical Matrix
+### 6.2 Complete 27-Template Technical Matrix
 
 | # | Template (`Ctrl+Alt+N` Name) | Recipe (`%!LW recipe=`) | Primary Fonts | Key Visual & Structural Features |
 | :-: | :--- | :--- | :--- | :--- |
@@ -415,23 +413,26 @@ and every future run of `python scripts/sync-snippets.py` will automatically app
 | 5 | `Homework(Hebrew)-Boxes` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | Hebrew RTL floating-tab cards + `\hebletter` (א–ת) enumerator |
 | 6 | `Homework(Hebrew)-Classic` | `xelatex (fast)` | `David` (`AutoFakeSlant=0.18`), `Arial`, `LM Roman` | Clean unboxed RTL `שאלה` + bold-slanted `פתרון.`, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, `\colmat`, `\hebletter` |
 | 7 | `Homework(Hebrew)-Modern` | `xelatex (fast)` | `Segoe UI` | Modern Hebrew RTL sans-serif + dividers + `TikZ`/`pgfplots` graphs |
-| 8 | `LectureNotes(English)-Boxes` | `latexmk` | Latin Modern | Double-rule title, TOC, violet/gray `tcolorbox` callouts |
-| 9 | `LectureNotes(English)-Classic` | `latexmk` | Latin Modern | Classic unboxed academic title page, TOC, shared theorem counters |
-| 10 | `LectureNotes(English)-Modern` | `latexmk (xelatex)` | `Segoe UI`, `Georgia` | Bold sans headings, Georgia prose, 3D surface + 2D vector-field `pgfplots` |
-| 11 | `LectureNotes(English)-FloatingCards` | `latexmk` | Latin Modern | Floating white title pills on white & gray boxes, `[1.1]` equation tags, header/footer rules |
-| 12 | `LectureNotes(Hebrew)-Boxes` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Hebrew RTL double-rule title, `תוכן העניינים`, violet `keybox` |
-| 13 | `LectureNotes(Hebrew)-Modern` | `latexmk (xelatex)` | `Segoe UI`, `David` | Modern RTL lecture notes with 3D surface & 2D vector-field `pgfplots` |
-| 14 | `LectureNotes(Hebrew)-Classic` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Classic unboxed RTL title page, TOC, shared Hebrew counters |
-| 15 | `Exam(English)-Modern` | `xelatex (fast)` | `Segoe UI` | Dotted ID/Seat boxes, golden banner, rules, graph-grid answer area |
-| 16 | `Exam(English)-Classic` | *(default: `pdflatex (fast)`)* | Latin Modern | Classic cover table, exam rules, double-ruled framed answer boxes |
-| 17 | `Exam(Hebrew)-Modern` | `xelatex (fast)` | `Segoe UI` | RTL dotted `מס׳ ת.ז.` / `מס׳ נבחן/ת` boxes, banner, graph-grid answer area |
-| 18 | `Exam(Hebrew)-Classic` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL `David` cover table, `בהצלחה!!!`, double-ruled answer boxes |
-| 19 | `Summary(English)` | *(default: `pdflatex (fast)`)* | Latin Modern | Per-section theorem/def/prop/example/remark list, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox` framing, slanted remarks |
-| 20 | `Summary(Hebrew)` | `xelatex (fast)` | `David` (`AutoFakeSlant=0.18`), `Arial`, `LM Roman` | Dense RTL theorem/def/prop/example/remark list, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, fake-slanted `David` remarks |
-| 21 | `FormulaSheet(English)-3Col` | *(default: `pdflatex (fast)`)* | Latin Modern | A4 landscape 3-col (`multicols*`) checkerboard Gray/White floating-header cards |
-| 22 | `FormulaSheet(Hebrew)-3Col` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL A4 landscape 3-col checkerboard Gray/White floating-header cards |
-| 23 | `Slides(English)` | `pdflatex (fast)` | Latin Modern Sans | Clean 16:9 Beamer slides, navy/teal/amber bars, `questionbox`, `watchout` |
-| 24 | `Slides(Hebrew)` | `xelatex (fast)` | `Segoe UI` | Hebrew RTL 16:9 Beamer slides, navy/teal/amber bars, `questionbox`, `watchout` |
+| 8 | `LectureNotes(English)-Algorithms` | `xelatex (fast)` | `Segoe UI`, `TeX Gyre Pagella` math toggle | Built-in TikZ `algobox` pseudocode boxes, graphs, trees, complexity plots & theorems |
+| 9 | `LectureNotes(English)-Boxes` | `latexmk` | Latin Modern | Double-rule title, TOC, violet/gray `tcolorbox` callouts |
+| 10 | `LectureNotes(English)-Classic` | `latexmk` | Latin Modern | Classic unboxed academic title page, TOC, upright bodies, `\term{}`, symmetric `notebox` |
+| 11 | `LectureNotes(English)-Modern` | `latexmk (xelatex)` | `Segoe UI`, `Georgia` | Bold sans headings, Georgia prose, 3D surface + 2D vector-field `pgfplots` |
+| 12 | `LectureNotes(English)-FloatingCards` | `latexmk` | Latin Modern | Floating white title pills on white & gray boxes, `[1.1]` equation tags, header/footer rules |
+| 13 | `LectureNotes(Hebrew)-Algorithms` | `xelatex (fast)` | `Segoe UI` | Hebrew RTL sans-serif + LTR TikZ `algobox` pseudocode, graphs & Hebrew theorems |
+| 14 | `LectureNotes(Hebrew)-Boxes` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Hebrew RTL double-rule title, `תוכן העניינים`, violet `keybox` |
+| 15 | `LectureNotes(Hebrew)-Modern` | `latexmk (xelatex)` | `Segoe UI`, `David` | Modern RTL lecture notes with 3D surface & 2D vector-field `pgfplots` |
+| 16 | `LectureNotes(Hebrew)-Classic` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Classic unboxed RTL title page, TOC, shared Hebrew counters |
+| 17 | `LectureNotes(Hebrew)-FloatingCards` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | Hebrew RTL floating white title pills on white & gray boxes, `[1.1]` equation tags |
+| 18 | `Exam(English)-Modern` | `xelatex (fast)` | `Segoe UI` | Dotted ID/Seat boxes, golden banner, rules, graph-grid answer area |
+| 19 | `Exam(English)-Classic` | *(default: `pdflatex (fast)`)* | Latin Modern | Classic cover table, exam rules, double-ruled framed answer boxes |
+| 20 | `Exam(Hebrew)-Modern` | `xelatex (fast)` | `Segoe UI` | RTL dotted `מס׳ ת.ז.` / `מס׳ נבחן/ת` boxes, banner, graph-grid answer area |
+| 21 | `Exam(Hebrew)-Classic` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL `David` cover table, `בהצלחה!!!`, double-ruled answer boxes |
+| 22 | `Summary(English)` | *(default: `pdflatex (fast)`)* | Latin Modern | Per-section theorem/def/prop/example/remark list, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox` framing, slanted remarks |
+| 23 | `Summary(Hebrew)` | `xelatex (fast)` | `David` (`AutoFakeSlant=0.18`), `Arial`, `LM Roman` | Dense RTL theorem/def/prop/example/remark list, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, fake-slanted `David` remarks |
+| 24 | `FormulaSheet(English)-3Col` | *(default: `pdflatex (fast)`)* | Latin Modern | A4 landscape 3-col (`multicols*`) checkerboard Gray/White floating-header cards |
+| 25 | `FormulaSheet(Hebrew)-3Col` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL A4 landscape 3-col checkerboard Gray/White floating-header cards |
+| 26 | `Slides(English)` | `pdflatex (fast)` | Latin Modern Sans | Clean 16:9 Beamer slides, navy/teal/amber bars, `questionbox`, `watchout` |
+| 27 | `Slides(Hebrew)` | `xelatex (fast)` | `Segoe UI` | Hebrew RTL 16:9 Beamer slides, navy/teal/amber bars, `questionbox`, `watchout` |
 
 ### 6.3 Critical Hebrew RTL Rules (When Editing Hebrew Templates)
 1. **Load `polyglossia` LAST** in the preamble — strictly after `amsmath`, `tcolorbox`, `tikz`, `geometry`, `fancyhdr`, and (if enabled) `hyperref`, because `polyglossia` loads `bidi`, which patches other packages.
@@ -498,7 +499,7 @@ What it does:
 
 After rebuilding on a fresh machine, run all 10 checks:
 
-1. **Global Template Launcher:** From a non-`.tex` tab, press **`Ctrl+Alt+N`**. Confirm an unsaved LaTeX tab opens and shows exactly **22** templates with zero duplicates.
+1. **Global Template Launcher:** From a non-`.tex` tab, press **`Ctrl+Alt+N`**. Confirm the categorized QuickPick shows exactly **27** templates with zero duplicates.
 2. **Fast English Compile:** Choose `Homework(English)-Boxes`, press **`Ctrl+S`**, save as `test_en.tex`, and confirm `pdflatex (fast)` builds in ~1 second.
 3. **Live Preview & HiDPI:** Press **`Ctrl+Alt+V`**. Confirm the split PDF renders razor-sharp with the hover-open theme button in the top-right toolbar.
 4. **6 PDF Themes & IDE Sync:** Hover the toolbar icon and cycle all 6 themes. Then press **`Ctrl+Alt+T`** and confirm the PDF auto-switches between **Nord Light** and **Nord Dark**.
