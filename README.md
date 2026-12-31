@@ -38,7 +38,7 @@
 > - **[Development Handover](docs/DEVELOPMENT_HANDOVER.md)** — Code overview, recent changes with reasons, tests, and open points for further development.
 > - **[Keybindings & Snippets Reference](docs/KEYBINDINGS_AND_SNIPPETS.md)** — Every shortcut, `when`-clause, tab trigger, and built-in math macro.
 > - **[5-Level LaTeX + Keybindings Mastery Plan](LATEX_MASTERY_PLAN.md)** — Progressive training roadmap with drills, books, and communities.
-> - **[Roadmap & Deferred Backlog](TODO.md)** — Deferred Zournal++ items, experimental Zournal PDF Studio backlog, and optional upgrades.
+> - **[Roadmap & Deferred Backlog](TODO.md)** — Deferred Zournal++ items, PDF Reader polish, and optional upgrades.
 
 ---
 
@@ -130,18 +130,18 @@
 
 This workflow pairs **LaTeX-IDE-Workflow** (in VS Code / Antigravity IDE) with its companion portable desktop app **Zournal++** (fork of Xournal++ `v1.3.8`). Both active tools share the **exact same `<doc>.xopp` + clean white `<doc>_annotated.pdf`** pair and connect via the one-click **Open in Zournal++** toolbar button:
 
-> **Recommendation:** Use **Zournal++** as your **primary, recommended tool** for daily stylus note-taking, heavy PDF annotation, and active ongoing development. Use the enhanced **LaTeX Workshop PDF Reader** right inside VS Code for instant compile previews, bidirectional SyncTeX, quick inline markup, and one-click handoff to Zournal++. **Zournal PDF Studio** is **experimental / deprecated for now**.
+> **Recommendation:** Use **Zournal++** as your **primary, recommended tool** for daily stylus note-taking, heavy PDF annotation, and active ongoing development. Use the enhanced **LaTeX Workshop PDF Reader** right inside VS Code for instant compile previews, bidirectional SyncTeX, quick inline markup, and one-click handoff to Zournal++.
 
-| Capability | **Zournal++** *(Companion Desktop App — Primary)* | **LaTeX Workshop PDF Reader** *(This Repo — Stable)* | **Zournal PDF Studio** *(Separate Branch — Experimental)* |
-| :--- | :--- | :--- | :--- |
-| **Status** | **Primary & Recommended** (active development focus) | **Stable** (built into the VS Code LaTeX loop) | **Experimental / Deprecated for Now** (isolated on `feat/track3-pdf-studio-editor`) |
-| **Best For** | Full stylus note-taking, multi-PDF tabs, scratchpad math, deep annotation | Side-by-side live LaTeX editing, bidirectional SyncTeX, fast quick markup + **Open in Zournal++** | Webview prototype of Zournal++ inside VS Code |
-| **Engine** | Native C++20 / GTK3 / Cairo / Poppler / QPDF | Patched PDF.js viewer + pooled GPU `<canvas>` ink | Standalone VS Code Custom Editor (`pdfjs-dist` + `pdf-lib`) |
-| **Themes** | **20 dynamic themes** (incl. **Sky Blue**) + 6 drag-and-drop quick slots + dynamic `.gpl` palettes | **6 GPU-baked themes** auto-synced with IDE Light/Dark (`Ctrl+Alt+T`) | 19 themes + drag-and-drop quick slots |
-| **Stylus & Cursors** | Native WinInk pressure ink, 0 ms Button 1 tap/hold Eraser, immediate Button 2 hold **Select Region** (also while the mouse is on another monitor), `Space`+Button Zoom, three pressure modes per tablet incl. an editable **Bézier Curve**, smooth tablet dial, screen-wide Eyedropper | Native single-image tool cursors, smooth Hand drag, independent Pen/Eraser/Highlighter sizes, yellow Highlighter, **Stylus Settings…** in `>>` Tools menu | Mass-spring canvas ink + reticle cursors |
-| **Navigation & Chrome** | Okular kinetic drag + 50% horizontal overscroll, Hold `Space` / Tap `Space` & `Backspace`, Hold `Z` Eyeglass, PDF Grid (`G`), dark Win32 title bars, OS Full View (`Ctrl+Shift+F`), Okular multi-tab close prompt | Okular 105% drag, Hold `Space`, Middle-Drag zoom, 64-page RAM cache, page counter, `F11` Full-Screen Compact Mode (`Esc` leaves it) | Okular kinetic drag, Hold `Space`, GPU zoom, PDF Grid (`G`), `Ctrl+Shift+F` Full View |
-| **Saved Files & Live Sync** | `<doc>.xopp` + clean white `<doc>_annotated.pdf` (immediate `.xopp`, debounced QPDF, auto-reload on source `.pdf` LaTeX compile, manual `F5` for external `.xopp` edits) | `<doc>.xopp` + clean white `<doc>_annotated.pdf` (live `.xopp` watcher → zero-flicker canvas overlay push; **Open in Zournal++** closes the PDF tab & focuses Zournal++) | `<doc>.xopp` + `<doc>_annotated.pdf` |
-| **SyncTeX** | Bidirectional: **`Alt+Enter`** in the editor shows the line in the open PDF, **`Alt+Click`** jumps back to the `.tex` line | Native bidirectional SyncTeX (`Alt+Enter` / `Alt+Click`) | Not built-in |
+| Capability | **Zournal++** *(Companion Desktop App — Primary)* | **LaTeX Workshop PDF Reader** *(This Repo — Stable)* |
+| :--- | :--- | :--- |
+| **Status** | **Primary & Recommended** (active development focus) | **Stable** (built into the VS Code LaTeX loop) |
+| **Best For** | Full stylus note-taking, multi-PDF tabs, scratchpad math, deep annotation | Side-by-side live LaTeX editing, bidirectional SyncTeX, fast quick markup + **Open in Zournal++** |
+| **Engine** | Native C++20 / GTK3 / Cairo / Poppler / QPDF | Patched PDF.js viewer + pooled GPU `<canvas>` ink |
+| **Themes** | **20 dynamic themes** (incl. **Sky Blue**) + 6 drag-and-drop quick slots + dynamic `.gpl` palettes | **6 GPU-baked themes** auto-synced with IDE Light/Dark (`Ctrl+Alt+T`) |
+| **Stylus & Cursors** | Native WinInk pressure ink, 0 ms Button 1 tap/hold Eraser, immediate Button 2 hold **Select Region** (also while the mouse is on another monitor), `Space`+Button Zoom, three pressure modes per tablet incl. an editable **Bézier Curve**, smooth tablet dial, screen-wide Eyedropper | Native single-image tool cursors, smooth Hand drag, independent Pen/Eraser/Highlighter sizes, yellow Highlighter, **Stylus Settings…** in `>>` Tools menu |
+| **Navigation & Chrome** | Okular kinetic drag + 50% horizontal overscroll, Hold `Space` / Tap `Space` & `Backspace`, Hold `Z` Eyeglass, PDF Grid (`G`), dark Win32 title bars, OS Full View (`Ctrl+Shift+F`), Okular multi-tab close prompt | Okular 105% drag, Hold `Space`, Middle-Drag zoom, 64-page RAM cache, page counter, `F11` Full-Screen Compact Mode (`Esc` leaves it) |
+| **Saved Files & Live Sync** | `<doc>.xopp` + clean white `<doc>_annotated.pdf` (immediate `.xopp`, debounced QPDF, auto-reload on source `.pdf` LaTeX compile, manual `F5` for external `.xopp` edits) | `<doc>.xopp` + clean white `<doc>_annotated.pdf` (live `.xopp` watcher → zero-flicker canvas overlay push; **Open in Zournal++** closes the PDF tab & focuses Zournal++) |
+| **SyncTeX** | Bidirectional: **`Alt+Enter`** in the editor shows the line in the open PDF, **`Alt+Click`** jumps back to the `.tex` line | Native bidirectional SyncTeX (`Alt+Enter` / `Alt+Click`) |
 
 ---
 
@@ -298,7 +298,6 @@ Every template has both `.tex` source and a pre-compiled `.pdf` preview in [`tem
 
 1. **Primary Focus — Zournal++:** Ongoing stability, stylus polish, and PDF text/region copy directly inside the native **Zournal++** desktop fork.
 2. **Native VS Code ↔ Zournal++ Auto-Compile Integration:** Build on the live `.xopp` sync + one-click **Open in Zournal++** button so LaTeX Workshop can optionally open and auto-reload compiled PDFs straight inside **Zournal++** on every compile while preserving annotations.
-3. **Zournal PDF Studio (Experimental / Deprecated for Now):** Kept isolated on `feat/track3-pdf-studio-editor`; active engineering focus remains on **Zournal++** and **LaTeX Workshop PDF Reader**.
 
 See [TODO.md](TODO.md) for the full backlog.
 
@@ -350,7 +349,7 @@ This ecosystem is made possible by outstanding open-source software, themes, and
 ### Libraries, TeX Ecosystem & Native Build Toolchain
 | Library / Tool | Role | License |
 | :--- | :--- | :--- |
-| **[PDF.js](https://mozilla.github.io/pdf.js/)** ([mozilla/pdf.js](https://github.com/mozilla/pdf.js)) | Web-standards PDF rendering engine powering LaTeX Workshop's viewer and experimental Zournal PDF Studio | Apache-2.0 |
+| **[PDF.js](https://mozilla.github.io/pdf.js/)** ([mozilla/pdf.js](https://github.com/mozilla/pdf.js)) | Web-standards PDF rendering engine powering LaTeX Workshop's viewer | Apache-2.0 |
 | **[pdf-lib](https://pdf-lib.js.org/)** ([Hopding/pdf-lib](https://github.com/Hopding/pdf-lib)) | Vector stroke embedding for clean white `<doc>_annotated.pdf` exports in Node.js | MIT |
 | **[MiKTeX](https://github.com/MiKTeX/miktex)**, **[Strawberry Perl](https://github.com/StrawberryPerl/Perl-Dist-Strawberry)**, **[latexmk](https://ctan.org/pkg/latexmk)** *(John Collins)* | Local `pdfLaTeX` / `XeLaTeX` engines and multi-pass compilation toolchain | MiKTeX / GPL / Artistic |
 | **[GTK 3](https://www.gtk.org/)**, **[GLib](https://gitlab.gnome.org/GNOME/glib)**, **[Cairo](https://www.cairographics.org/)**, **[Poppler](https://poppler.freedesktop.org/)**, **[QPDF](https://github.com/qpdf/qpdf)**, **[GtkSourceView 4](https://gitlab.gnome.org/GNOME/gtksourceview)**, **[Fontconfig](https://gitlab.freedesktop.org/fontconfig/fontconfig)** | Native desktop UI, 2D vector ink, RAM-backed PDF rendering, QPDF export, and portable font discovery in **Zournal++** | LGPL-2.1 / MPL-1.1 / GPL-2.0+ / Apache-2.0 / MIT |

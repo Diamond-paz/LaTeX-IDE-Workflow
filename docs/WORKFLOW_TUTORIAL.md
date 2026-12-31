@@ -155,4 +155,3 @@ Complete this 3-minute round-trip to see how VS Code and Zournal++ interoperate 
 | LaTeX Workshop updated and reset PDF themes / `$$` preview | Re-run `scripts\pdf-themes\install-pdf-themes.bat` and `python scripts\patch-math-preview.py`, then reload VS Code. |
 | Template shows `Your Name` instead of your name | Edit `config\user.local.json` and run `python scripts\sync-snippets.py`. |
 | Middle-Earth template reports missing `Aniron` font | Run `powershell -ExecutionPolicy Bypass -File scripts\install-fonts.ps1`. |
-| Want to try or remove experimental Zournal PDF Studio | Switch to the separate experimental `feat/track3-pdf-studio-editor` branch and run `scripts\paz-pdf-studio\install-pdf-studio.ps1` (or `-Uninstall`); it never alters LaTeX Workshop's PDF viewer. |
