@@ -6,7 +6,7 @@
   },
   {
     "key": "alt+enter",
-    "command": "latex-workshop.synctex",
+    "command": "paz-local.synctexForward",
     "when": "editorTextFocus && editorLangId == latex"
   },
   {

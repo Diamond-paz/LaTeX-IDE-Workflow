@@ -416,6 +416,7 @@ html[data-doq-theme="inverted-bw"] #thumbnailsView .thumbnailImageContainer {
    textLayer spans and lets cursor inherit instantaneously from #viewerContainer. */
 html.doq-space-panning #viewerContainer {
   cursor: grab !important;
+  touch-action: none; /* or the browser scrolls with the pen itself and cancels the pan */
   user-select: none !important;
 }
 
@@ -425,6 +426,7 @@ html.doq-space-panning #viewerContainer .pdfViewer {
 
 html.doq-hand-grabbing #viewerContainer {
   cursor: grabbing !important;
+  touch-action: none;
   user-select: none !important;
 }
 

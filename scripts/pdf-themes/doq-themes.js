@@ -24,7 +24,6 @@ const SEAMLESS_KEY = 'doq-pdf-seamless-v1';
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 10.0;
 const ZOOM_DRAW_DELAY_MS = 110;
-const PAGE_CACHE_MIN_SIZE = 64;
 const DRAG_SENSITIVITY = 1.05; // Tuned -20% from 1.31 for crisp, controlled Okular-style drag
 
 let isInteracting = false; // Suppresses background pre-renders during active drag/scroll/coast!
@@ -284,21 +283,7 @@ function configurePdfJsOptions() {
     for (const pv of (app.pdfViewer._pages || [])) {
       pv.pageColors = null;
     }
-    expandPageCacheBuffer(app.pdfViewer);
   }
-}
-
-function expandPageCacheBuffer(pdfViewer) {
-  const buf = pdfViewer?._buffer;
-  if (!buf || buf.__doqExpanded) return;
-  try {
-    const origResize = buf.resize.bind(buf);
-    buf.resize = function (newSize, idsToKeep = null) {
-      return origResize(Math.max(PAGE_CACHE_MIN_SIZE, newSize || 0), idsToKeep);
-    };
-    buf.resize(PAGE_CACHE_MIN_SIZE);
-    buf.__doqExpanded = true;
-  } catch (_) { /* ignore */ }
 }
 
 let preRenderTimer = null;
@@ -394,6 +379,12 @@ function applyThemeInstant(themeId, persist = true) {
   document.dispatchEvent(new CustomEvent('doq:theme-changed', { detail: { themeId } }));
 }
 
+/** Page and text color of the active theme */
+globalThis.__doqThemeColors = () => ({
+  bg: THEMES[activeTheme].bg || '#FFFFFF',
+  fg: THEMES[activeTheme].fg || '#000000',
+});
+
 function cycleTheme(step = 1) {
   const idx = THEME_IDS.indexOf(activeTheme);
   const next = THEME_IDS[(idx + step + THEME_IDS.length) % THEME_IDS.length];
@@ -411,6 +402,10 @@ async function fetchLiveIdeMode() {
       }
     }
   } catch (_) { /* ignore */ }
+  return null; // Not known, for example while the editor's server restarts
+}
+
+function systemMode() {
   try {
     if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
       return 'dark';
@@ -419,10 +414,9 @@ async function fetchLiveIdeMode() {
   return 'light';
 }
 
+/** Only a real change of the editor between light and dark replaces the theme that was chosen here. */
 async function syncWithIdeTheme(isInitial = false) {
-  const ideMode = await fetchLiveIdeMode();
-  const modeDefault = ideMode === 'dark' ? 'nord-dark' : 'nord-light';
-
+  let ideMode = await fetchLiveIdeMode();
   if (isInitial) {
     let savedMode = null;
     let savedTheme = null;
@@ -430,6 +424,8 @@ async function syncWithIdeTheme(isInitial = false) {
       savedMode = localStorage.getItem(IDE_MODE_KEY);
       savedTheme = localStorage.getItem(STORAGE_KEY);
     } catch (_) { /* ignore */ }
+    ideMode = ideMode || savedMode || systemMode();
+    const modeDefault = ideMode === 'dark' ? 'nord-dark' : 'nord-light';
 
     lastKnownIdeMode = ideMode;
     try { localStorage.setItem(IDE_MODE_KEY, ideMode); } catch (_) { /* ignore */ }
@@ -442,10 +438,10 @@ async function syncWithIdeTheme(isInitial = false) {
     return;
   }
 
-  if (lastKnownIdeMode !== null && ideMode !== lastKnownIdeMode) {
+  if (ideMode !== null && lastKnownIdeMode !== null && ideMode !== lastKnownIdeMode) {
     lastKnownIdeMode = ideMode;
     try { localStorage.setItem(IDE_MODE_KEY, ideMode); } catch (_) { /* ignore */ }
-    applyThemeInstant(modeDefault, true);
+    applyThemeInstant(ideMode === 'dark' ? 'nord-dark' : 'nord-light', true);
   }
 }
 
@@ -933,8 +929,8 @@ function mountDragDropProtection() {
    ========================================================================== */
 function enhanceButtonTooltips() {
   const map = [
-    ['viewsManagerToggleButton', 'Pages Sidebar (C)'],
-    ['sidebarToggle', 'Pages Sidebar (C)'],
+    ['viewsManagerToggleButton', 'Pages Sidebar (X)'],
+    ['sidebarToggle', 'Pages Sidebar (X)'],
     ['doqThemeButton', 'PDF Reading Theme (T)'],
     ['doqPenButton', 'Pen Tool (P) — Highlighter (L), Eraser (E)'],
     ['doqScrollSeamless', 'Seamless Scrolling (M)'],
@@ -1245,13 +1241,20 @@ function mountOkularUX() {
   let spaceHeld = false;
   let spaceShiftAtDown = false;
   let spaceDownTs = 0;
-  let spacePanned = false;
+  let spacePanned = false; // This hold was used for something, so its release is not a tap
+  let spaceHoverStart = null;
+  const SPACE_TAP_SLOP_PX = 8;
 
-  function engageSpacePanImmediate(shiftKey) {
+  const isSpaceKey = (e) => e.code === 'Space' || e.key === ' ' || e.keyCode === 32;
+  const isInkStrokeActive = () => Boolean(window.__doqInkApi?.isDrawing?.());
+
+  function engageSpacePanImmediate(shiftKey, canTap) {
+    stopKineticCoast();
     spaceHeld = true;
     spaceShiftAtDown = shiftKey;
     spaceDownTs = performance.now();
-    spacePanned = false;
+    spacePanned = !canTap || handActive || midActive || isInkStrokeActive();
+    spaceHoverStart = null;
     // Set attributes synchronously on keydown frame 0 so ink/select NEVER steal drags!
     document.documentElement.setAttribute('data-doq-space-pan', 'true');
     document.documentElement.classList.add('doq-space-panning');
@@ -1264,6 +1267,8 @@ function mountOkularUX() {
     const shiftHeld = spaceShiftAtDown;
     spaceHeld = false;
     spacePanned = false;
+    // The pan belongs to the key: stop here even if the button or pen tip is still down
+    if (handActive && handFromSpace) endHandPan({ coast: false });
     document.documentElement.removeAttribute('data-doq-space-pan');
     document.documentElement.classList.remove('doq-space-panning');
     document.dispatchEvent(new CustomEvent('doq:cursor-refresh'));
@@ -1273,25 +1278,45 @@ function mountOkularUX() {
     }
   }
 
+  // By key, position and key code: pen drivers send 'E' without a position, and
+  // other keyboard layouts report a different character for the same key.
+  const isEraserKey = (e) => e.key?.toLowerCase() === 'e' || e.code === 'KeyE' || e.keyCode === 69;
+
+  // Stylus buttons that drivers report apart from the pen: Button 1 as the key 'E',
+  // Button 2 as the right button of a mouse. They act together with the tip of the pen.
+  let button1Held = false;
+  let button2Held = false;
+  let lastPenTs = -Infinity;
+  const PEN_IN_USE_MS = 1500;
+  const isZoomButtonHeld = () => button2Held || (spaceHeld && button1Held);
+
   window.addEventListener('keyup', (e) => {
-    if (e.code === 'Space' && spaceHeld) {
+    if (isSpaceKey(e) && spaceHeld) {
       e.preventDefault();
       e.stopImmediatePropagation();
       releaseSpacePanImmediate(true);
       return;
     }
-    if (e.key && e.key.toLowerCase() === 'e' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    // Whatever modifiers are down by now, the release must end the temporary eraser
+    if (isEraserKey(e)) {
+      button1Held = false;
       document.dispatchEvent(new CustomEvent('doq:eraser-key-up'));
     }
   }, { capture: true });
 
+  window.addEventListener('pointerup', (e) => {
+    if (e.button === 2 && e.pointerType === 'mouse') button2Held = false;
+  }, { capture: true, passive: true });
+
   window.addEventListener('blur', () => {
+    button1Held = false;
+    button2Held = false;
     if (spaceHeld) releaseSpacePanImmediate(false);
   });
 
   // --- E. Keyboard Navigation & Shortcuts ---
   document.addEventListener('keydown', (e) => {
-    if (isEditableTarget(e.target)) return;
+    if (isEditableTarget(e.target) || e.target?.closest?.('dialog, #doqStylusModal')) return;
     const app = window.PDFViewerApplication;
     if (app?.pdfViewer?.isInPresentationMode || app?.overlayManager?.active) return;
 
@@ -1308,12 +1333,11 @@ function mountOkularUX() {
     }
 
     // Spacebar: instant 0 ms Hand pan on down; short tap (< 220 ms) scrolls on up
-    if (e.code === 'Space' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    if (isSpaceKey(e) && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!spaceHeld && !e.repeat) {
-        engageSpacePanImmediate(e.shiftKey);
-      }
+      // A repeat without a hold means focus came back while the key stayed down
+      if (!spaceHeld) engageSpacePanImmediate(e.shiftKey, !e.repeat);
       return;
     }
 
@@ -1361,10 +1385,13 @@ function mountOkularUX() {
       document.dispatchEvent(new CustomEvent('doq:highlighter-hotkey'));
       return;
     }
-    if (keyLower === 'e' && !e.shiftKey) {
+    if (isEraserKey(e) && !e.shiftKey) {
       e.preventDefault();
       e.stopImmediatePropagation();
-      if (!e.repeat) {
+      button1Held = true;
+      if (spaceHeld) {
+        spacePanned = true; // Space + Button 1 is the Magnifying Glass, once the tip touches
+      } else if (!e.repeat) {
         document.dispatchEvent(new CustomEvent('doq:eraser-key-down'));
       }
       return;
@@ -1387,10 +1414,22 @@ function mountOkularUX() {
       cycleTheme(e.shiftKey ? -1 : 1);
       return;
     }
-    if (keyLower === 'c' && !e.shiftKey) {
+    if (keyLower === 'x' && !e.shiftKey) {
       e.preventDefault();
       e.stopImmediatePropagation();
       togglePagesSidebar();
+      return;
+    }
+    if (keyLower === 'c' && !e.shiftKey) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      document.dispatchEvent(new CustomEvent('doq:cycle-color'));
+      return;
+    }
+    if (keyLower === 'b' && !e.shiftKey) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      document.dispatchEvent(new CustomEvent('doq:cycle-brush'));
       return;
     }
     if (keyLower === 'm' && !e.shiftKey) {
@@ -1423,6 +1462,7 @@ function mountOkularUX() {
   // Active Hand-Pan state (Sub-pixel float accumulator + RAF coalescing = zero jitter!)
   let handActive = false;
   let handPointerId = -1;
+  let handFromSpace = false;
   let handMoved = false;
   let handLastX = 0;
   let handLastY = 0;
@@ -1444,15 +1484,16 @@ function mountOkularUX() {
     container.scrollTop = dragAccY;
   }
 
-  function endHandPan() {
+  function endHandPan({ coast = true } = {}) {
     if (!handActive) return;
     if (dragFlushRaf) {
       cancelAnimationFrame(dragFlushRaf);
       flushPendingDragScroll();
     }
-    const wasMoved = handMoved;
+    const wasMoved = handMoved && coast;
     const pid = handPointerId;
     handActive = false;
+    handFromSpace = false;
     handMoved = false;
     handPointerId = -1;
     isInteracting = false;
@@ -1498,10 +1539,42 @@ function mountOkularUX() {
     }
   }
 
+  function startHandPan(e, fromSpace) {
+    e.preventDefault();
+    e.stopPropagation();
+    cancelPreRenderNeighbors();
+    isInteracting = true;
+    handActive = true;
+    handPointerId = e.pointerId;
+    handFromSpace = fromSpace;
+    handMoved = false;
+    handLastX = e.clientX;
+    handLastY = e.clientY;
+    handLastTs = performance.now();
+    handEmaSpeed = 0;
+    handSamples = [];
+    dragAccX = container.scrollLeft;
+    dragAccY = container.scrollTop;
+    dragMaxX = Math.max(0, container.scrollWidth - container.clientWidth);
+    dragMaxY = Math.max(0, container.scrollHeight - container.clientHeight);
+    dragDirty = false;
+    document.documentElement.classList.add('doq-hand-grabbing');
+    try { container.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+    window.addEventListener('pointermove', onHandPointerMove, true);
+    window.addEventListener('pointerup', onHandPointerUp, true);
+    window.addEventListener('pointercancel', endHandPan, true);
+    window.addEventListener('blur', endHandPan);
+  }
+
   function onHandPointerMove(e) {
     if (!handActive || e.pointerId !== handPointerId) return;
     if ((e.buttons & 1) === 0) {
       endHandPan();
+      return;
+    }
+    if (e.pointerType === 'pen' && isZoomButtonHeld()) {
+      endHandPan({ coast: false });
+      startMiddleZoom(e, 1);
       return;
     }
     const now = performance.now();
@@ -1577,8 +1650,10 @@ function mountOkularUX() {
   function onMiddleMove(e) {
     if (!midActive) return;
     if (midPointerId !== -1 && e.pointerId !== midPointerId) return;
-    if ((e.buttons & midButtonMask) === 0) {
+    const tipOnly = midButtonMask === 1; // The tip zooms for as long as a stylus button is held
+    if ((e.buttons & midButtonMask) === 0 || (tipOnly && !isZoomButtonHeld())) {
       endMiddleZoom();
+      if (tipOnly && spaceHeld && (e.buttons & 1) !== 0) startHandPan(e, true);
       return;
     }
     if (!midDragged) {
@@ -1609,6 +1684,7 @@ function mountOkularUX() {
   }
 
   function startMiddleZoom(e, buttonMask) {
+    if (spaceHeld) spacePanned = true;
     stopKineticCoast();
     stopSmoothScroll();
     e.preventDefault();
@@ -1642,11 +1718,17 @@ function mountOkularUX() {
     stopKineticCoast();
     stopSmoothScroll();
 
+    const isPen = e.pointerType === 'pen';
+    if (isPen) lastPenTs = performance.now();
+    else if (e.button === 2 && performance.now() - lastPenTs < PEN_IN_USE_MS) button2Held = true;
+
     // Middle mouse button (button===1) OR Stylus Button 2 (middle=1 or Huion factory right-click=2 on pen) -> Continuous Zoom!
-    const isStylusBtn2Zoom = e.pointerType === 'pen' && e.button === 2;
-    if (e.button === 1 || isStylusBtn2Zoom) {
+    // A pen gets here when its tip touches, never while it hovers. Its pressure does not matter.
+    const isStylusBtn2Zoom = isPen && e.button === 2;
+    const isTipZoom = isPen && e.button === 0 && isZoomButtonHeld();
+    if (e.button === 1 || isStylusBtn2Zoom || isTipZoom) {
       if (isInteractiveElement(e.target)) return;
-      startMiddleZoom(e, isStylusBtn2Zoom ? 2 : 4);
+      startMiddleZoom(e, isTipZoom ? 1 : isStylusBtn2Zoom ? 2 : 4);
       return;
     }
 
@@ -1655,40 +1737,21 @@ function mountOkularUX() {
       if (isInteractiveElement(e.target)) return;
       if (!isInsideViewerClientArea(container, e.clientX, e.clientY)) return;
 
-      const isSpaceOverride = spaceHeld;
-      if (isSpaceOverride) {
-        spacePanned = true;
-      } else {
-        if (e.shiftKey) return;
-        if (e.pointerType === 'pen') return; // Wacom / Huion stylus draws directly
-        if (document.documentElement.getAttribute('data-doq-ink-active') === 'true') return;
-        const app = window.PDFViewerApplication;
-        if (app?.pdfCursorTools?.activeTool !== 1) return;
+      if (handActive && e.pointerId !== handPointerId) {
+        // A palm or second pointer must not take over a running pan
+        e.preventDefault();
+        e.stopPropagation();
+        return;
       }
 
-      e.preventDefault();
-      e.stopPropagation();
-      cancelPreRenderNeighbors();
-      isInteracting = true;
-      handActive = true;
-      handPointerId = e.pointerId;
-      handMoved = false;
-      handLastX = e.clientX;
-      handLastY = e.clientY;
-      handLastTs = performance.now();
-      handEmaSpeed = 0;
-      handSamples = [];
-      dragAccX = container.scrollLeft;
-      dragAccY = container.scrollTop;
-      dragMaxX = Math.max(0, container.scrollWidth - container.clientWidth);
-      dragMaxY = Math.max(0, container.scrollHeight - container.clientHeight);
-      dragDirty = false;
-      document.documentElement.classList.add('doq-hand-grabbing');
-      try { container.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
-      window.addEventListener('pointermove', onHandPointerMove, true);
-      window.addEventListener('pointerup', onHandPointerUp, true);
-      window.addEventListener('pointercancel', endHandPan, true);
-      window.addEventListener('blur', endHandPan);
+      const handToolPans =
+        !e.shiftKey &&
+        e.pointerType !== 'pen' && // Wacom / Huion stylus draws directly
+        document.documentElement.getAttribute('data-doq-ink-active') !== 'true' &&
+        window.PDFViewerApplication?.pdfCursorTools?.activeTool === 1;
+      if (spaceHeld) spacePanned = true;
+      else if (!handToolPans) return;
+      startHandPan(e, !handToolPans);
     }
   }, { capture: true });
 
@@ -1705,15 +1768,104 @@ function mountOkularUX() {
     showToast: (msg, ms) => showHudToast(msg, ms),
   };
 
-  // Also support Stylus Button 2 hover-drag zoom (holding barrel button while hovering without touching tip!)
   document.addEventListener('pointermove', (e) => {
-    if (midActive || e.pointerType !== 'pen') return;
-    if (!container.contains(e.target) || isInteractiveElement(e.target)) return;
-    // Tip NOT touching (buttons & 1 === 0), while Button 2 (middle=4 or Huion right=2) IS held
-    if ((e.buttons & 1) === 0 && ((e.buttons & 4) !== 0 || (e.buttons & 2) !== 0)) {
-      const mask = (e.buttons & 4) !== 0 ? 4 : 2;
-      startMiddleZoom(e, mask);
+    if (spaceHeld && !spacePanned) {
+      // Reaching for the page with Space down is the start of a pan, not a tap
+      if (!spaceHoverStart) spaceHoverStart = [e.clientX, e.clientY];
+      else if (Math.hypot(e.clientX - spaceHoverStart[0], e.clientY - spaceHoverStart[1]) > SPACE_TAP_SLOP_PX) spacePanned = true;
     }
+    if (e.pointerType === 'pen') lastPenTs = performance.now();
+  }, { capture: true });
+
+  // --- F. Alt+Click: jump to the LaTeX source ---
+  // LaTeX Workshop listens on each page for Ctrl+Click (or a double click). Alt+Click matches Alt+Enter,
+  // the jump the other way, so it is passed on as the click that LaTeX Workshop expects.
+  const JUMP_CLICK_SLOP_PX = 5;
+  let pressedAt = null;
+  document.addEventListener('pointerdown', (e) => { pressedAt = [e.clientX, e.clientY]; }, { capture: true, passive: true });
+  document.addEventListener('click', (e) => {
+    const page = e.isTrusted && e.button === 0 && container.contains(e.target) && e.target.closest?.('.pdfViewer .page');
+    if (!page || !(e.altKey || e.ctrlKey || e.metaKey)) return;
+
+    if (e.ctrlKey || e.metaKey) {
+      // Links keep their own use of Ctrl+Click
+      const link = e.target.closest('a[href]');
+      if (link) link.addEventListener('click', (ev) => ev.stopPropagation(), { once: true });
+      else e.stopImmediatePropagation();
+      return;
+    }
+    // Without this the browser would download the target of a link
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.shiftKey) return;
+    if (pressedAt && Math.hypot(e.clientX - pressedAt[0], e.clientY - pressedAt[1]) > JUMP_CLICK_SLOP_PX) return;
+    page.dispatchEvent(new MouseEvent(page.ondblclick && !page.onclick ? 'dblclick' : 'click', {
+      ctrlKey: true, clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY, cancelable: true, view: window,
+    }));
+  }, { capture: true });
+  // The viewer passes keys on to the editor window, but not their release. After a jump to the editor, the release of
+  // Alt would then open the menu bar there.
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Alt') e.stopImmediatePropagation();
+  }, { capture: true });
+
+  // A press on the page gives the reader the keyboard focus. In the Hand mode of PDF.js the browser does not do that, because
+  // the press is not passed on to it. The keys would still go to where the cursor was before, such as the text editor.
+  window.addEventListener('pointerdown', () => {
+    if (!document.hasFocus()) window.focus();
+  }, { capture: true, passive: true });
+
+  // Esc leaves full screen. F11 turns it on in the editor window, which has no key of its own to leave it: Esc gets there and
+  // means nothing. A keybinding for Esc would also work while something in the reader needs the key, and only the reader knows
+  // about that. So the reader reports it as a key combination that no keyboard has, for which the extension has keybindings:
+  // with F19 the window is in full screen for sure, with F20 it may also be maximized, on a screen without a taskbar.
+  // The extension also has keybindings for Esc itself, for when the keyboard is somewhere else in the window. LaTeX Workshop
+  // passes on each key of the reader, so they would apply to this one, too. F21 announces an Esc on which the reader decides.
+  const pressedPointers = new Set();
+  window.addEventListener('pointerdown', (e) => {
+    if (e.isPrimary) pressedPointers.clear();
+    pressedPointers.add(e.pointerId);
+  }, { capture: true, passive: true });
+  for (const type of ['pointerup', 'pointercancel']) {
+    window.addEventListener(type, (e) => pressedPointers.delete(e.pointerId), { capture: true, passive: true });
+  }
+  window.addEventListener('blur', () => pressedPointers.clear());
+
+  /** An open menu, dialog or search, or something that is being drawn or dragged */
+  function hasOtherUseForEsc() {
+    const app = window.PDFViewerApplication;
+    return Boolean(
+      pressedPointers.size || spaceHeld || button1Held || button2Held || window.__doqInkApi?.isDrawing() ||
+      document.documentElement.getAttribute('data-doq-pen-popover-open') === 'true' ||
+      document.querySelector('dialog[open], #doqThemePopover:not([hidden]), #doqStylusModal:not([hidden])') ||
+      app?.findBar?.opened || app?.secondaryToolbar?.isOpen || app?.overlayManager?.active ||
+      app?.pdfViewer?.isInPresentationMode || app?.pdfViewer?.annotationEditorMode > 0
+    );
+  }
+
+  /** Sizes may be rounded if the screen is scaled */
+  const coversScreen = () =>
+    Math.abs(window.outerWidth - screen.width) <= 2 && Math.abs(window.outerHeight - screen.height) <= 2;
+
+  const reportKey = (key, keyCode) => window.parent.postMessage({
+    type: 'keyboard_event',
+    event: { key, code: key, keyCode, ctrlKey: true, altKey: true, shiftKey: true },
+  }, '*');
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.ctrlKey || e.altKey || e.shiftKey || e.metaKey || window.parent === window) return;
+    const editing = isEditableTarget(e.target);
+    // On a busy computer a page learns late that its window has changed. If nothing here needs the key, the editor decides.
+    if (!e.repeat && !e.isComposing && !editing && !hasOtherUseForEsc() && !coversScreen()) return;
+    reportKey('F21', 132);
+    if (e.repeat || e.isComposing || !coversScreen() || hasOtherUseForEsc()) return;
+    if (editing) {
+      e.target.blur(); // Such as the page number: the next Esc is for the window
+      return;
+    }
+    const hasTaskbar = screen.availWidth < screen.width || screen.availHeight < screen.height;
+    if (hasTaskbar) reportKey('F19', 130);
+    else reportKey('F20', 131);
   }, { capture: true });
 
   // Prevent PDF.js's built-in GrabToPan (mousedown) from double-panning AND suppress middle auto-scroll
@@ -1723,6 +1875,12 @@ function mountOkularUX() {
     if (e.button === 1) {
       if (isInteractiveElement(e.target)) return;
       e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+
+    // The Hand of PDF.js would cover the page as soon as the pointer moves, and take the click from it
+    if (e.button === 0 && e.altKey && !isInteractiveElement(e.target)) {
       e.stopPropagation();
       return;
     }

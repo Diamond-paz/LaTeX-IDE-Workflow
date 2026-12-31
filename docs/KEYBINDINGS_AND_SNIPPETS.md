@@ -13,6 +13,7 @@ Every keyboard shortcut, `when`-clause isolation rule, tab-trigger snippet, and 
 | **`Ctrl+Alt+A`** | `workbench.action.toggleSidebarVisibility` | Toggle the Explorer sidebar (outside `.tex` files; `Ctrl+B` is unbound). |
 | **`Ctrl+Shift+A`** | `workbench.action.toggleActivityBarVisibility` | Toggle the Activity Bar for distraction-free writing. |
 | **`F11`** *(floating window)* | `paz-local.enterFullScreenCompact` / `exitFullScreenCompact` | Toggle **both** Windows-taskbar-hiding Full Screen (with title bar hidden via `window.customTitleBarVisibility: "windowed"`) and Compact Mode simultaneously in popped-out PDF windows. |
+| **`Esc`** *(in full screen)* | From the bundled extension, no entry needed | Leave the full screen of `F11`, in the main window and in popped-out windows, wherever the keyboard is: PDF Reader, text, file list, search, panels, previews. An open menu, dialog, suggestion or search, a selection, or a stroke in progress comes first; the next `Esc` then leaves full screen. In a chat press it twice. In the terminal use `F11`. |
 
 ---
 
@@ -25,8 +26,8 @@ All entries below are placed at the **bottom** of `keybindings.json` and gated b
 | **`Ctrl+S`** | Save & auto-compile (300 ms debounce + auto SyncTeX) | Built-in Save + `autoBuild.run: "onSave"` | Normal save |
 | **`Ctrl+Enter`** | Manual build (active recipe) | `latex-workshop.build` | Untouched |
 | **`Ctrl+Alt+V`** | Open / focus split PDF preview | `latex-workshop.view` | Untouched |
-| **`Alt+Enter`** | Forward SyncTeX (`.tex` cursor → PDF line) | `latex-workshop.synctex` | Untouched |
-| **`Ctrl+Click`** *(in PDF)* | Inverse SyncTeX (PDF equation → `.tex` line) | LaTeX Workshop built-in | — |
+| **`Alt+Enter`** | Forward SyncTeX (`.tex` cursor → PDF line) in the viewers that are open: PDF Reader, Zournal++ or both. It does not open a viewer | `paz-local.synctexForward` | Untouched |
+| **`Alt+Click`** *(in PDF)* | Inverse SyncTeX (PDF equation → `.tex` line) | PDF Reader and Zournal++ | — |
 | **`Ctrl+Alt+C`** | Clean aux clutter (`.aux`, `.log`, `.fls`, `.fdb_latexmk`, …) | `latex-workshop.clean` | Toggles Copilot (VS Code) |
 | **`Ctrl+E`** | Wrap selection in `\begin{...}...\end{...}` | `latex-workshop.wrap-env` | Untouched |
 | **`Ctrl+Shift+M`** | Insert or wrap selection in inline math `$ ... $` | `\$ ${1:${TM_SELECTED_TEXT}} \$$0` | Untouched |
@@ -149,11 +150,12 @@ Hovering over any PDF viewer button displays its name and shortcut:
 
 | Shortcut / Action | Behavior |
 | :--- | :--- |
-| **`C`** | Toggle the dynamic, shrinkable left **Pages Sidebar** |
+| **`X`** | Toggle the dynamic, shrinkable left **Pages Sidebar** |
+| **`C`** / **`B`** | Next **color** (black, red, blue, yellow) / next **brush size** of the current tool |
 | **`T`** / **`Shift+T`** | Cycle **PDF Reading Theme** forward / backward (6 GPU themes) |
 | **`P`** / **`L`** / **`E`** | Open vertical **Pen Menu** on **Pen / Highlighter / Eraser** and immediately focus Brushes — use **Arrow keys** to pick brush, color, or tool; press the same key again or **`Esc`** to close menu & stay in tool |
 | **Pen & Highlighter Engine** | Pooled GPU `<canvas>` ink engine with `getCoalescedEvents()` sub-frame capture & velocity-adaptive smoothing (mouse + Wacom stylus ready); Highlighter sizes: **Small** (subscripts), **Medium** (body text), **Large** (headlines) |
-| **Eraser (`E`)** | Whole-stroke eraser with dashed hollow circle cursor, sized by the 3 brush presets |
+| **Eraser (`E`)** | Whole-stroke eraser with a round cursor in the colors of the theme, sized by the 3 brush presets |
 | **Hold `Shift`** *(while drawing)* | Draw a clean **straight line** between start and end points |
 | **Hold `Space`** | **Zero-delay** temporary **Hand Tool** drag (locks out pen immediately on keydown; releasing returns instantaneously to Pen / Highlighter / Eraser) |
 | **Hand Drag** | Zero-deadzone RAF-coalesced smooth dragging tuned to 105% responsiveness with smooth velocity glide |

@@ -346,8 +346,8 @@ This bundled local extension (`paz-local.latex-dollar-autoclose`, activating cle
    - Norms, operators & blackboard bold: `norm` (`\norm{$1}`), `nnorm` (`|||...|||`), `inn` (`\inner{$1}{$2}`), `times` (`\!\cdot\!`), `comp` (`\!\circ\!`), `RR` (`\mathbb{R}`), `PP` (`\mathbb{P}`), `EE` (`\mathbb{E}`).
    - All 19 auto-wrap in `$...$` outside math mode and stay bare inside math mode.
 4. **Full-Screen + Compact Mode (`F11`) & Loopback Ink Server (`ink-server.js`):**
-   - `F11` toggles both Windows Full Screen (hiding taskbar & title bar via `window.customTitleBarVisibility: "windowed"`) and Compact Mode simultaneously.
-   - Loopback-only WebSocket server (`127.0.0.1:41937`) with local `pdf-lib` persists strokes to `<doc>.ink.json` + `<doc>_annotated.pdf` (auto-cleaning orphaned `.ink.json` if `_annotated.pdf` is deleted) and opens dragged-and-dropped PDFs in a new tab.
+   - `F11` toggles both Windows Full Screen (hiding taskbar & title bar via `window.customTitleBarVisibility: "windowed"`) and Compact Mode simultaneously. `Esc` leaves it from every part of the window except the terminal.
+   - Loopback-only WebSocket server (`127.0.0.1:41937`) with local `pdf-lib` persists strokes to `<doc>.ink.json` + `<doc>_annotated.pdf` (auto-cleaning orphaned `.ink.json` if `_annotated.pdf` is deleted) and opens dragged-and-dropped PDFs in a new tab. One service serves all windows of both editors; when the window that runs it closes, another one takes over. Only programs and pages of this computer may connect.
 
 #### Automated Install & Maintenance
 ```powershell
@@ -500,7 +500,7 @@ After rebuilding on a fresh machine, run all 10 checks:
 2. **Fast English Compile:** Choose `Homework(English)-Boxes`, press **`Ctrl+S`**, save as `test_en.tex`, and confirm `pdflatex (fast)` builds in ~1 second.
 3. **Live Preview & HiDPI:** Press **`Ctrl+Alt+V`**. Confirm the split PDF renders razor-sharp with the hover-open theme button in the top-right toolbar.
 4. **6 PDF Themes & IDE Sync:** Hover the toolbar icon and cycle all 6 themes. Then press **`Ctrl+Alt+T`** and confirm the PDF auto-switches between **Nord Light** and **Nord Dark**.
-5. **Bidirectional SyncTeX:** Press **`Alt+Enter`** in `.tex` (PDF scrolls to line without red flash), then **`Ctrl+Click`** in the PDF (cursor jumps back to `.tex`).
+5. **Bidirectional SyncTeX:** Press **`Alt+Enter`** in `.tex` (PDF scrolls to line without red flash), then **`Alt+Click`** in the PDF (cursor jumps back to `.tex`).
 6. **Hebrew RTL Auto-Switching:** Press **`Ctrl+Alt+N`** → `Homework(Hebrew)-Boxes` → save as `test_he.tex` → confirm `xelatex (fast)` compiles crisp RTL `David` typography automatically.
 7. **Multi-Pass Lecture Notes TOC:** Press **`Ctrl+Alt+N`** → `LectureNotes(English)-Shiri` → save → confirm `latexmk` resolves the Table of Contents automatically.
 8. **Middle-Earth Custom Fonts:** Press **`Ctrl+Alt+N`** → `Homework(English)-MiddleEarth` → save → confirm Aniron prose, Elvish italics, AMS Euler math, and Angerthas runes render cleanly.

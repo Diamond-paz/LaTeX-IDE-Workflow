@@ -2,7 +2,7 @@ const path = require('path');
 const fs = require('fs');
 const { execFile, spawn } = require('child_process');
 const vscode = require('vscode');
-const { startInkServer, saveInkFiles } = require('./ink-server');
+const { startInkServer, saveInkFiles, requestZournalForwardSearch, isPdfReaderOpen } = require('./ink-server');
 
 // ============================================================================
 // Context-Aware Greek Letter Shortcuts (36 total)
@@ -410,24 +410,103 @@ function activate(context) {
   // --------------------------------------------------------------------------
   // Part 3: Full Screen (Hide Windows Taskbar) + Compact Mode Sync
   // --------------------------------------------------------------------------
+  let floatingFullScreen = false;
+  function setFloatingFullScreen(on) {
+    floatingFullScreen = on;
+    vscode.commands.executeCommand('setContext', 'paz-local.floatingFullScreen', on);
+  }
+  // The window may have been closed while it was in full screen
+  const groupsClosed = vscode.window.tabGroups.onDidChangeTabGroups((e) => {
+    if (e.closed.length && floatingFullScreen) setFloatingFullScreen(false);
+  });
+
   const enterFsCompact = vscode.commands.registerCommand('paz-local.enterFullScreenCompact', async () => {
     try {
       await vscode.commands.executeCommand('workbench.action.enableCompactAuxiliaryWindow');
     } catch (_) { /* ignore on older builds */ }
     await vscode.commands.executeCommand('workbench.action.toggleFullScreen');
+    setFloatingFullScreen(!floatingFullScreen); // If it was on, this has turned it off
   });
 
   const exitFsCompact = vscode.commands.registerCommand('paz-local.exitFullScreenCompact', async () => {
+    setFloatingFullScreen(false);
     try {
       await vscode.commands.executeCommand('workbench.action.disableCompactAuxiliaryWindow');
     } catch (_) { /* ignore on older builds */ }
     await vscode.commands.executeCommand('workbench.action.toggleFullScreen');
   });
 
+  // Esc in full screen, while neither the text nor the reader has the keyboard: the file list, a panel, or nothing at all, as
+  // after a part of the window was closed. The conditions in package.json leave out everything that needs Esc itself.
+  // LaTeX Workshop reports each key that the reader gets to the editor as well. The reader decides about Esc on its own, so
+  // it announces that key, and the copy that follows is ignored.
+  let readerHasEsc = 0;
+  let leftAt = 0;
+  let firstEscAt = 0;
+  const escIsForReader = vscode.commands.registerCommand('paz-local.escIsForReader', () => { readerHasEsc = Date.now(); });
+  const leaveFullScreen = vscode.commands.registerCommand('paz-local.leaveFullScreen', (how) => {
+    const now = Date.now();
+    const copy = now - readerHasEsc < 1000;
+    readerHasEsc = 0;
+    // A key that is held comes again before the window has changed, and would turn full screen on
+    if (copy || now - leftAt < 800) return undefined;
+    // In a chat, Esc stops the answer. So it has to be pressed twice there.
+    if (how === 'twice' && now - firstEscAt > 700) {
+      firstEscAt = now;
+      return undefined;
+    }
+    leftAt = now;
+    return vscode.commands.executeCommand(how === 'floating' ? 'paz-local.exitFullScreenCompact' : 'workbench.action.toggleFullScreen');
+  });
+  context.subscriptions.push(groupsClosed, escIsForReader, leaveFullScreen);
+
   // --------------------------------------------------------------------------
   // Part 4: Loopback WebSocket Ink Bridge (Wacom / Stylus PDF Annotations,
   //         Unsaved Close Prompt & Dropped-PDF Tab Opener)
   // --------------------------------------------------------------------------
+  let removeJumpOutline = () => {};
+  /**
+   * Outlines a line after a jump from Zournal++, like LaTeX Workshop after one from its reader. That outline goes away after
+   * half a second. Here the user still has to look over from the other window, so it stays until this one has the focus.
+   */
+  function outlineJumpTarget(editor, line) {
+    removeJumpOutline();
+    const outline = vscode.window.createTextEditorDecorationType({
+      borderWidth: '1px',
+      borderStyle: 'solid',
+      light: { borderColor: 'red' },
+      dark: { borderColor: 'white' },
+    });
+    editor.setDecorations(outline, [new vscode.Range(line, 0, line, 65535)]);
+    let timer;
+    const remove = () => {
+      clearTimeout(timer);
+      focusChange.dispose();
+      outline.dispose();
+      if (removeJumpOutline === remove) removeJumpOutline = () => {};
+    };
+    const removeIn = (ms) => {
+      clearTimeout(timer);
+      timer = setTimeout(remove, ms);
+    };
+    const focusChange = vscode.window.onDidChangeWindowState((state) => {
+      if (state.focused) removeIn(800);
+    });
+    removeIn(vscode.window.state.focused ? 800 : 2500);
+    removeJumpOutline = remove;
+  }
+
+  /** Where a source file is shown: in the tab it already has, else next to the text, so that it does not cover the PDF */
+  function findTextColumn(uri) {
+    const tabs = vscode.window.tabGroups.all
+      .flatMap((group) => group.tabs)
+      .filter((tab) => tab.input instanceof vscode.TabInputText && tab.input.uri.toString() === uri.toString());
+    const tab = tabs.find((t) => t.isActive) || tabs[0];
+    if (tab) return tab.group.viewColumn;
+    const text = vscode.window.visibleTextEditors.find((editor) => editor.viewColumn !== undefined);
+    return text ? text.viewColumn : vscode.ViewColumn.Active;
+  }
+
   const inkBridge = startInkServer(undefined, {
     getWorkspaceDirs() {
       return (vscode.workspace.workspaceFolders || []).map((f) => f.uri.fsPath);
@@ -471,11 +550,13 @@ function activate(context) {
         const pos = new vscode.Position(lineIdx, colIdx);
         const range = new vscode.Range(pos, pos);
         const editor = await vscode.window.showTextDocument(doc, {
+          viewColumn: findTextColumn(doc.uri),
           selection: range,
           preview: false,
           preserveFocus: false,
         });
         editor.revealRange(range, vscode.TextEditorRevealType.InCenter);
+        outlineJumpTarget(editor, lineIdx);
         return true;
       } catch (_) {
         return false;
@@ -494,9 +575,13 @@ function activate(context) {
         args.push(`--page=${page}`);
       }
       args.push(pdfPath);
+      const kind = vscode.window.activeColorTheme && vscode.window.activeColorTheme.kind;
+      const isDark = kind === vscode.ColorThemeKind.Dark || kind === vscode.ColorThemeKind.HighContrast;
       try {
         const child = spawn(exePath, args, {
           cwd: path.dirname(exePath),
+          // Zournal++ changes to its dark theme when a dark editor opens a file. A reload never does that.
+          env: { ...process.env, ZOURNAL_EDITOR_THEME: isDark ? 'dark' : 'light' },
           detached: true,
           stdio: 'ignore',
           windowsHide: false,
@@ -536,7 +621,7 @@ function activate(context) {
             } else if (inp && typeof inp.viewType === 'string') {
               const vt = inp.viewType.toLowerCase();
               const lbl = String(tab.label || '').toLowerCase();
-              if (vt.includes('latex-workshop-pdf') && (lbl === targetBase || lbl.endsWith(targetBase))) {
+              if (vt.includes('latex-workshop-pdf') && lbl === targetBase) {
                 tabsToClose.push(tab);
               }
             }
@@ -553,16 +638,46 @@ function activate(context) {
         return false;
       }
     },
-    async onUnsavedClose(pdfPath, strokesByPage) {
+    async onUnsavedClose(pdfPath, strokesByPage, viewer) {
       // Silently flush any stroke made within the last 800 ms autosave window on close
       try {
-        const res = await saveInkFiles(pdfPath, strokesByPage, true);
+        const res = await saveInkFiles(pdfPath, strokesByPage, true, viewer);
         if (res.exportedFile) {
           vscode.window.setStatusBarMessage(`Autosaved ${res.exportedFile}`, 2500);
         }
-      } catch (_) { /* ignore */ }
+      } catch (err) {
+        vscode.window.showWarningMessage(
+          `The last ink on ${path.basename(pdfPath)} could not be saved (${err.message || err}). Reopen the PDF to get it back and try again.`
+        );
+        throw err;
+      }
     },
   });
+
+  // --------------------------------------------------------------------------
+  // Part 4b: Forward SyncTeX (Alt+Enter) in the viewers that are open: LaTeX Workshop PDF Reader, Zournal++ or both
+  // --------------------------------------------------------------------------
+  context.subscriptions.push(vscode.commands.registerCommand('paz-local.synctexForward', async () => {
+    const editor = vscode.window.activeTextEditor;
+    // LaTeX Workshop would open its reader for the jump
+    const readerOpen = isPdfReaderOpen(vscode);
+    if (readerOpen) void vscode.commands.executeCommand('latex-workshop.synctex');
+    if (editor && editor.document.uri.scheme === 'file') {
+      const { document, selection } = editor;
+      // Like LaTeX Workshop: an empty last line belongs to the line above
+      const last = document.lineCount - 1;
+      const atEmptyEnd = selection.active.line === last && last > 0 && document.lineAt(last).text === '';
+      const line = selection.active.line + (atEmptyEnd ? 0 : 1);
+      const column = selection.active.character + 1;
+      const shown = await requestZournalForwardSearch({ file: document.uri.fsPath, line, column });
+      if (!shown && !readerOpen) {
+        vscode.window.setStatusBarMessage(
+          `No open PDF viewer shows ${path.basename(document.uri.fsPath)}. Ctrl+Alt+V opens the LaTeX Workshop PDF Reader.`,
+          5000
+        );
+      }
+    }
+  }));
 
   // --------------------------------------------------------------------------
   // Part 5: Auto-Heal Guard when LaTeX Workshop Auto-Updates to a New Version

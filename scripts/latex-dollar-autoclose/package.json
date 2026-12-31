@@ -17,6 +17,9 @@
     "onCommand:paz-local.exitFullScreenCompact"
   ],
   "main": "./extension.js",
+  "scripts": {
+    "test": "node --test --test-timeout=30000 \"tests/*.test.js\""
+  },
   "contributes": {
     "configuration": {
       "title": "LaTeX Smart Math & Zournal++ Bridge",
@@ -30,6 +33,11 @@
     },
     "commands": [
       {
+        "command": "paz-local.synctexForward",
+        "title": "Jump to This Line in the Open PDF Viewers (LaTeX Workshop PDF Reader, Zournal++)",
+        "category": "LaTeX"
+      },
+      {
         "command": "paz-local.enterFullScreenCompact",
         "title": "Turn On Full Screen + Compact Mode",
         "category": "PDF Viewer",
@@ -40,6 +48,70 @@
         "title": "Turn Off Full Screen + Compact Mode",
         "category": "PDF Viewer",
         "icon": "$(screen-normal)"
+      }
+    ],
+    "keybindings": [
+      {
+        "key": "escape",
+        "command": "workbench.action.toggleFullScreen",
+        "when": "isFullscreen && !isAuxiliaryWindowFocusedContext && editorTextFocus && !inChatInput && !editorHasSelection && !editorHasMultipleSelections && !selectionAnchorSet && !inSnippetMode && !LinkedEditingInputVisible && !suggestWidgetVisible && !inlineSuggestionVisible && !inlineEditIsVisible && !antigravity.customCompletionShown && !inInlineEditsPreviewEditor && !parameterHintsVisible && !editorHoverVisible && !findWidgetVisible && !renameInputVisible && !codeActionMenuVisible && !messageVisible && !cancellableOperation && !hasSymbols && !markersNavigationVisible && !referenceSearchVisible && !inReferenceSearchEditor && !callHierarchyVisible && !typeHierarchyVisible && !dirtyDiffVisible && !comparingMovedCode && !dropWidgetVisible && !pasteWidgetVisible && !standaloneColorPickerVisible && !isReadingLineWithInlayHints && !breakpointWidgetVisible && !exceptionWidgetVisible && !testing.isInPeek && !testing.isPeekVisible && !commentEditorFocused && !commentFocused && !inlineChatVisible && !inlineChatFocused && !inlineChatAffordanceVisible && !chatInAgentSessionProjection && !voiceChatInProgress && !scopedChatSynthesisInProgress && !editorDictation.inProgress && !notificationToastsVisible && !notificationCenterVisible && !notebookEditorFocused && !inSearchEditor && !editorPartModal && !imageCarouselMarkingUp && !modelRouterFormChanged && !sessionWorkspaceEditorColorsVisible && !emptyEditorHintVisible && !inZenMode && !vim.active && !neovim.init"
+      },
+      {
+        "key": "escape",
+        "command": "paz-local.leaveFullScreen",
+        "when": "isFullscreen && !isAuxiliaryWindowFocusedContext && !(focusedView =~ /claude|antigravity/i) && !(activeWebviewPanelId =~ /claude/i) && !editorTextFocus && !inputFocus && !terminalFocusInAny && !terminalFocus && !terminalChatFocus && !inQuickInput && !inQuickOpen && !inChat && !inChatInput && !antigravity.agentRunning && !treeFindOpen && !explorerResourceCut && !searchState && !webviewFindWidgetVisible && !browserFindWidgetVisible && !browserElementSelectionMode && !inSettingsSearch && !inKeybindingsSearch && !inModelsSearch && !whenFocus && !inWelcome && !isNotebookMultiSelect && !statusBarFocused && !bannerFocused && !breadcrumbsActive && !stickyScrollFocused && !terminalDictationInProgress && !appearanceCustomizationHexInputFocus && !editorHasSelection && !editorHasMultipleSelections && !selectionAnchorSet && !inSnippetMode && !LinkedEditingInputVisible && !suggestWidgetVisible && !inlineSuggestionVisible && !inlineEditIsVisible && !antigravity.customCompletionShown && !inInlineEditsPreviewEditor && !parameterHintsVisible && !editorHoverVisible && !findWidgetVisible && !renameInputVisible && !codeActionMenuVisible && !messageVisible && !cancellableOperation && !hasSymbols && !markersNavigationVisible && !referenceSearchVisible && !inReferenceSearchEditor && !callHierarchyVisible && !typeHierarchyVisible && !dirtyDiffVisible && !comparingMovedCode && !dropWidgetVisible && !pasteWidgetVisible && !standaloneColorPickerVisible && !isReadingLineWithInlayHints && !breakpointWidgetVisible && !exceptionWidgetVisible && !testing.isInPeek && !testing.isPeekVisible && !commentEditorFocused && !commentFocused && !inlineChatVisible && !inlineChatFocused && !inlineChatAffordanceVisible && !chatInAgentSessionProjection && !voiceChatInProgress && !scopedChatSynthesisInProgress && !editorDictation.inProgress && !notificationToastsVisible && !notificationCenterVisible && !notebookEditorFocused && !inSearchEditor && !editorPartModal && !imageCarouselMarkingUp && !modelRouterFormChanged && !sessionWorkspaceEditorColorsVisible && !emptyEditorHintVisible && !inZenMode && !vim.active && !neovim.init"
+      },
+      {
+        "key": "escape",
+        "command": "paz-local.leaveFullScreen",
+        "when": "isFullscreen && !isAuxiliaryWindowFocusedContext && !(focusedView =~ /claude|antigravity/i) && !(activeWebviewPanelId =~ /claude/i) && !editorTextFocus && searchInputBoxFocus && !terminalFocusInAny && !terminalFocus && !terminalChatFocus && !inQuickInput && !inQuickOpen && !inChat && !inChatInput && !antigravity.agentRunning && !treeFindOpen && !explorerResourceCut && !searchState && !webviewFindWidgetVisible && !browserFindWidgetVisible && !browserElementSelectionMode && !inSettingsSearch && !inKeybindingsSearch && !inModelsSearch && !whenFocus && !inWelcome && !isNotebookMultiSelect && !statusBarFocused && !bannerFocused && !breadcrumbsActive && !stickyScrollFocused && !terminalDictationInProgress && !appearanceCustomizationHexInputFocus && !editorHasSelection && !editorHasMultipleSelections && !selectionAnchorSet && !inSnippetMode && !LinkedEditingInputVisible && !suggestWidgetVisible && !inlineSuggestionVisible && !inlineEditIsVisible && !antigravity.customCompletionShown && !inInlineEditsPreviewEditor && !parameterHintsVisible && !editorHoverVisible && !findWidgetVisible && !renameInputVisible && !codeActionMenuVisible && !messageVisible && !cancellableOperation && !hasSymbols && !markersNavigationVisible && !referenceSearchVisible && !inReferenceSearchEditor && !callHierarchyVisible && !typeHierarchyVisible && !dirtyDiffVisible && !comparingMovedCode && !dropWidgetVisible && !pasteWidgetVisible && !standaloneColorPickerVisible && !isReadingLineWithInlayHints && !breakpointWidgetVisible && !exceptionWidgetVisible && !testing.isInPeek && !testing.isPeekVisible && !commentEditorFocused && !commentFocused && !inlineChatVisible && !inlineChatFocused && !inlineChatAffordanceVisible && !chatInAgentSessionProjection && !voiceChatInProgress && !scopedChatSynthesisInProgress && !editorDictation.inProgress && !notificationToastsVisible && !notificationCenterVisible && !notebookEditorFocused && !inSearchEditor && !editorPartModal && !imageCarouselMarkingUp && !modelRouterFormChanged && !sessionWorkspaceEditorColorsVisible && !emptyEditorHintVisible && !inZenMode && !vim.active && !neovim.init"
+      },
+      {
+        "key": "escape",
+        "command": "paz-local.leaveFullScreen",
+        "when": "isFullscreen && !isAuxiliaryWindowFocusedContext && inChatInput && !chatSessionHasActiveRequest && !chatSessionHasSuggestedRequest && !chatSessionCurrentlyEditing && !chatSessionCurrentlyEditingInput && !chatSpeechToTextRecording && !agentsVoiceConnected && !agentsVoiceConnecting && !inQuickInput && !inQuickOpen && !inlineChatFocused && !editorHasSelection && !editorHasMultipleSelections && !editorHoverVisible && !suggestWidgetVisible && !inlineSuggestionVisible && !inlineEditIsVisible && !cancellableOperation && !voiceChatInProgress && !notificationToastsVisible && !notificationCenterVisible"
+      },
+      {
+        "key": "escape",
+        "command": "paz-local.leaveFullScreen",
+        "args": "twice",
+        "when": "isFullscreen && !isAuxiliaryWindowFocusedContext && (focusedView =~ /claude|antigravity/i || activeWebviewPanelId =~ /claude/i) && !editorTextFocus && !inputFocus && !terminalFocusInAny && !terminalFocus && !terminalChatFocus && !inQuickInput && !inQuickOpen && !inChat && !inChatInput && !antigravity.agentRunning && !treeFindOpen && !explorerResourceCut && !searchState && !webviewFindWidgetVisible && !browserFindWidgetVisible && !browserElementSelectionMode && !inSettingsSearch && !inKeybindingsSearch && !inModelsSearch && !whenFocus && !inWelcome && !isNotebookMultiSelect && !statusBarFocused && !bannerFocused && !breadcrumbsActive && !stickyScrollFocused && !terminalDictationInProgress && !appearanceCustomizationHexInputFocus && !editorHasSelection && !editorHasMultipleSelections && !selectionAnchorSet && !inSnippetMode && !LinkedEditingInputVisible && !suggestWidgetVisible && !inlineSuggestionVisible && !inlineEditIsVisible && !antigravity.customCompletionShown && !inInlineEditsPreviewEditor && !parameterHintsVisible && !editorHoverVisible && !findWidgetVisible && !renameInputVisible && !codeActionMenuVisible && !messageVisible && !cancellableOperation && !hasSymbols && !markersNavigationVisible && !referenceSearchVisible && !inReferenceSearchEditor && !callHierarchyVisible && !typeHierarchyVisible && !dirtyDiffVisible && !comparingMovedCode && !dropWidgetVisible && !pasteWidgetVisible && !standaloneColorPickerVisible && !isReadingLineWithInlayHints && !breakpointWidgetVisible && !exceptionWidgetVisible && !testing.isInPeek && !testing.isPeekVisible && !commentEditorFocused && !commentFocused && !inlineChatVisible && !inlineChatFocused && !inlineChatAffordanceVisible && !chatInAgentSessionProjection && !voiceChatInProgress && !scopedChatSynthesisInProgress && !editorDictation.inProgress && !notificationToastsVisible && !notificationCenterVisible && !notebookEditorFocused && !inSearchEditor && !editorPartModal && !imageCarouselMarkingUp && !modelRouterFormChanged && !sessionWorkspaceEditorColorsVisible && !emptyEditorHintVisible && !inZenMode && !vim.active && !neovim.init"
+      },
+      {
+        "key": "escape",
+        "command": "paz-local.leaveFullScreen",
+        "args": "floating",
+        "when": "isAuxiliaryWindowFocusedContext && isCompactTitleBar && paz-local.floatingFullScreen && editorTextFocus && !inChatInput && !editorHasSelection && !editorHasMultipleSelections && !selectionAnchorSet && !inSnippetMode && !LinkedEditingInputVisible && !suggestWidgetVisible && !inlineSuggestionVisible && !inlineEditIsVisible && !antigravity.customCompletionShown && !inInlineEditsPreviewEditor && !parameterHintsVisible && !editorHoverVisible && !findWidgetVisible && !renameInputVisible && !codeActionMenuVisible && !messageVisible && !cancellableOperation && !hasSymbols && !markersNavigationVisible && !referenceSearchVisible && !inReferenceSearchEditor && !callHierarchyVisible && !typeHierarchyVisible && !dirtyDiffVisible && !comparingMovedCode && !dropWidgetVisible && !pasteWidgetVisible && !standaloneColorPickerVisible && !isReadingLineWithInlayHints && !breakpointWidgetVisible && !exceptionWidgetVisible && !testing.isInPeek && !testing.isPeekVisible && !commentEditorFocused && !commentFocused && !inlineChatVisible && !inlineChatFocused && !inlineChatAffordanceVisible && !chatInAgentSessionProjection && !voiceChatInProgress && !scopedChatSynthesisInProgress && !editorDictation.inProgress && !notificationToastsVisible && !notificationCenterVisible && !notebookEditorFocused && !inSearchEditor && !editorPartModal && !imageCarouselMarkingUp && !modelRouterFormChanged && !sessionWorkspaceEditorColorsVisible && !emptyEditorHintVisible && !inZenMode && !vim.active && !neovim.init"
+      },
+      {
+        "key": "escape",
+        "command": "paz-local.leaveFullScreen",
+        "args": "floating",
+        "when": "isAuxiliaryWindowFocusedContext && paz-local.floatingFullScreen && !(focusedView =~ /claude|antigravity/i) && !(activeWebviewPanelId =~ /claude/i) && !editorTextFocus && !inputFocus && !terminalFocusInAny && !terminalFocus && !terminalChatFocus && !inQuickInput && !inQuickOpen && !inChat && !inChatInput && !antigravity.agentRunning && !treeFindOpen && !explorerResourceCut && !searchState && !webviewFindWidgetVisible && !browserFindWidgetVisible && !browserElementSelectionMode && !inSettingsSearch && !inKeybindingsSearch && !inModelsSearch && !whenFocus && !inWelcome && !isNotebookMultiSelect && !statusBarFocused && !bannerFocused && !breadcrumbsActive && !stickyScrollFocused && !terminalDictationInProgress && !appearanceCustomizationHexInputFocus && !editorHasSelection && !editorHasMultipleSelections && !selectionAnchorSet && !inSnippetMode && !LinkedEditingInputVisible && !suggestWidgetVisible && !inlineSuggestionVisible && !inlineEditIsVisible && !antigravity.customCompletionShown && !inInlineEditsPreviewEditor && !parameterHintsVisible && !editorHoverVisible && !findWidgetVisible && !renameInputVisible && !codeActionMenuVisible && !messageVisible && !cancellableOperation && !hasSymbols && !markersNavigationVisible && !referenceSearchVisible && !inReferenceSearchEditor && !callHierarchyVisible && !typeHierarchyVisible && !dirtyDiffVisible && !comparingMovedCode && !dropWidgetVisible && !pasteWidgetVisible && !standaloneColorPickerVisible && !isReadingLineWithInlayHints && !breakpointWidgetVisible && !exceptionWidgetVisible && !testing.isInPeek && !testing.isPeekVisible && !commentEditorFocused && !commentFocused && !inlineChatVisible && !inlineChatFocused && !inlineChatAffordanceVisible && !chatInAgentSessionProjection && !voiceChatInProgress && !scopedChatSynthesisInProgress && !editorDictation.inProgress && !notificationToastsVisible && !notificationCenterVisible && !notebookEditorFocused && !inSearchEditor && !editorPartModal && !imageCarouselMarkingUp && !modelRouterFormChanged && !sessionWorkspaceEditorColorsVisible && !emptyEditorHintVisible && !inZenMode && !vim.active && !neovim.init"
+      },
+      {
+        "key": "ctrl+alt+shift+f21",
+        "command": "paz-local.escIsForReader"
+      },
+      {
+        "key": "ctrl+alt+shift+f19",
+        "command": "workbench.action.toggleFullScreen",
+        "when": "isFullscreen && !isAuxiliaryWindowFocusedContext"
+      },
+      {
+        "key": "ctrl+alt+shift+f19",
+        "command": "paz-local.exitFullScreenCompact",
+        "when": "isAuxiliaryWindowFocusedContext"
+      },
+      {
+        "key": "ctrl+alt+shift+f20",
+        "command": "workbench.action.toggleFullScreen",
+        "when": "isFullscreen && !isAuxiliaryWindowFocusedContext"
+      },
+      {
+        "key": "ctrl+alt+shift+f20",
+        "command": "paz-local.exitFullScreenCompact",
+        "when": "isAuxiliaryWindowFocusedContext && isCompactTitleBar"
       }
     ],
     "menus": {

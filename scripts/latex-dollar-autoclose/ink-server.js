@@ -11,13 +11,13 @@
    ========================================================================== */
 
 const http = require('http');
+const net = require('net');
 const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { fileURLToPath } = require('url');
 const {
-  computeBufferHash,
   parseXoppBufferToStrokes,
   mergePdfReaderStrokesIntoXopp,
   getXoppPath,
@@ -25,6 +25,9 @@ const {
 
 const INK_WS_PORT = 41937;
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+// Largest message accepted from a viewer. A 40 MB dropped PDF is the biggest
+// legitimate one: base64 makes it about 54 MB of text.
+const MAX_WS_MESSAGE_BYTES = 64 * 1024 * 1024;
 
 let pdfLibCache = null;
 function getPdfLib() {
@@ -91,8 +94,40 @@ function getInkJsonPath(pdfPath) {
 }
 
 const pageDimsCache = new Map();
-const lastSelfWriteHashByXopp = new Map();
 const writeQueues = new Map();
+
+// Revision name used while <doc>.xopp does not exist.
+const NO_FILE_REV = 'DELETED';
+// Reader stroke ids in each file revision that was sent to a viewer. A save names
+// the revision it is based on, so ink added to the file since then can be told
+// apart from ink the viewer erased.
+const readerIdsByRev = new Map();
+const MAX_REMEMBERED_REVS = 64;
+
+function readerStrokeIds(strokesByPage) {
+  return Object.values(strokesByPage || {}).flat().filter((s) => s.origin !== 'zournal').map((s) => s.id);
+}
+
+function rememberRev(rev, strokesByPage) {
+  readerIdsByRev.delete(rev);
+  readerIdsByRev.set(rev, readerStrokeIds(strokesByPage));
+  if (readerIdsByRev.size > MAX_REMEMBERED_REVS) {
+    readerIdsByRev.delete(readerIdsByRev.keys().next().value);
+  }
+}
+
+/**
+ * Reader stroke ids a viewer knows about: those in the revision it loaded, plus
+ * its own saved strokes. A viewer is { baseRev, ownIds }; baseRev is null when
+ * loading failed. Returns null when unknown, which means that the viewer's list
+ * is taken as complete.
+ */
+function knownReaderIds(viewer) {
+  if (!viewer || viewer.baseRev === undefined) return null;
+  const isEmptyBase = viewer.baseRev === null || viewer.baseRev === NO_FILE_REV;
+  const base = isEmptyBase ? [] : readerIdsByRev.get(viewer.baseRev);
+  return base ? new Set([...base, ...viewer.ownIds]) : null;
+}
 
 function normKey(p) {
   return process.platform === 'win32' ? path.resolve(p).toLowerCase() : path.resolve(p);
@@ -252,25 +287,19 @@ function extractPdfReaderOnlyStrokes(strokesByPage) {
   return out;
 }
 
-function mergeDiskAndPdfReaderDraft(diskStrokesByPage, draftStrokesByPage) {
-  const merged = Object.create(null);
-  const allPages = new Set([
-    ...Object.keys(diskStrokesByPage || {}).map(Number),
-    ...Object.keys(draftStrokesByPage || {}).map(Number),
-  ]);
-  for (const pNo of allPages) {
-    if (!Number.isInteger(pNo) || pNo < 1) continue;
-    const zournalPart = ((diskStrokesByPage && diskStrokesByPage[pNo]) || []).filter((s) => s && s.origin === 'zournal');
-    const readerPart = ((draftStrokesByPage && draftStrokesByPage[pNo]) || []).filter((s) => s && s.origin !== 'zournal');
-    const combined = [...zournalPart, ...readerPart];
-    if (combined.length > 0) {
-      merged[pNo] = combined;
-    }
-  }
-  return merged;
+/** What the file would contain once the draft is saved into it. */
+function applyDraft(rawBuf, pdfPath, dims, draft) {
+  const merged = mergePdfReaderStrokesIntoXopp(
+    rawBuf,
+    pdfPath,
+    dims,
+    extractPdfReaderOnlyStrokes(draft.strokesByPage),
+    knownReaderIds(draft.viewer)
+  );
+  return parseXoppBufferToStrokes(merged.buffer, { pdfPageCount: dims.length }).strokesByPage;
 }
 
-async function saveInkFilesUnlocked(pdfPath, clientStrokesByPage, exportPdf = true) {
+async function saveInkFilesUnlocked(pdfPath, clientStrokesByPage, exportPdf, viewer) {
   const xoppPath = getXoppPath(pdfPath);
   const inkJsonPath = getInkJsonPath(pdfPath);
   const annPdfPath = getAnnotatedPdfPath(pdfPath);
@@ -279,24 +308,28 @@ async function saveInkFilesUnlocked(pdfPath, clientStrokesByPage, exportPdf = tr
   // ALWAYS re-read latest .xopp from disk right before merging so Zournal++ strokes are never clobbered!
   const current = await readXoppWithRetry(xoppPath, dims.length);
   const pdfReaderOnly = extractPdfReaderOnlyStrokes(clientStrokesByPage);
+  const known = knownReaderIds(viewer);
+  // The file changed since this viewer last heard of it, so it needs the result.
+  const diskRev = current.exists ? current.parsed.revHash : NO_FILE_REV;
+  const refresh = known !== null && viewer.baseRev !== diskRev;
 
   const mergedResult = mergePdfReaderStrokesIntoXopp(
     current.exists ? current.rawBuf : null,
     pdfPath,
     dims,
-    pdfReaderOnly
+    pdfReaderOnly,
+    known
   );
 
   if (!mergedResult.hasAnyContent && !current.parsed.hasNonPdfPages && !current.parsed.hasZournalContent) {
-    lastSelfWriteHashByXopp.set(normKey(xoppPath), 'DELETED');
     if (fs.existsSync(xoppPath)) await fs.promises.unlink(xoppPath);
     if (fs.existsSync(inkJsonPath)) await fs.promises.unlink(inkJsonPath);
     if (fs.existsSync(annPdfPath)) await fs.promises.unlink(annPdfPath);
-    return { annotatedPages: [], exportedFile: 'Annotations cleared', mergedStrokesByPage: Object.create(null), revHash: 'DELETED' };
+    return { annotatedPages: [], exportedFile: 'Annotations cleared', mergedStrokesByPage: Object.create(null), revHash: NO_FILE_REV, refresh, addedReaderIds: [], exportSkipped: false };
   }
 
-  lastSelfWriteHashByXopp.set(normKey(xoppPath), mergedResult.revHash);
   await atomicWriteFile(xoppPath, mergedResult.buffer);
+  if (viewer) for (const id of mergedResult.viewerIds) viewer.ownIds.add(id);
 
   // Clean up legacy .ink.json only after successful .xopp creation
   if (fs.existsSync(inkJsonPath)) {
@@ -304,26 +337,38 @@ async function saveInkFilesUnlocked(pdfPath, clientStrokesByPage, exportPdf = tr
   }
 
   const finalParsed = parseXoppBufferToStrokes(mergedResult.buffer, { pdfPageCount: dims.length });
+  rememberRev(mergedResult.revHash, finalParsed.strokesByPage);
+  const fromViewer = new Set(mergedResult.viewerIds);
+  const addedReaderIds = known === null ? [] : readerStrokeIds(finalParsed.strokesByPage)
+    .filter((id) => !known.has(id) && !fromViewer.has(id));
   const annotatedPages = Object.keys(finalParsed.strokesByPage || {})
     .filter((k) => Array.isArray(finalParsed.strokesByPage[k]) && finalParsed.strokesByPage[k].length > 0)
     .map(Number)
     .sort((a, b) => a - b);
 
   let exportedFile = null;
-  if (exportPdf) {
+  const exportSkipped = exportPdf && finalParsed.needsZournalExport;
+  if (exportSkipped) {
+    // The reader would drop text, images or extra pages from Zournal++'s export.
+    exportedFile = `${path.basename(xoppPath)} (Zournal++ updates ${path.basename(annPdfPath)})`;
+  } else if (exportPdf) {
     const outPath = await exportAnnotatedPdf(pdfPath, finalParsed.strokesByPage);
     exportedFile = path.basename(outPath);
   }
   return {
     annotatedPages,
     exportedFile,
+    exportSkipped,
     mergedStrokesByPage: finalParsed.strokesByPage,
     revHash: mergedResult.revHash,
+    refresh,
+    addedReaderIds,
   };
 }
 
-function saveInkFiles(pdfPath, strokesByPage, exportPdf = true) {
-  return enqueuePdfWrite(pdfPath, () => saveInkFilesUnlocked(pdfPath, strokesByPage, exportPdf));
+/** viewer: { baseRev, ownIds } of the viewer that drew the strokes, see knownReaderIds. */
+function saveInkFiles(pdfPath, strokesByPage, exportPdf = true, viewer = null) {
+  return enqueuePdfWrite(pdfPath, () => saveInkFilesUnlocked(pdfPath, strokesByPage, exportPdf, viewer));
 }
 
 function normalizeCandidatePath(raw) {
@@ -480,6 +525,10 @@ function encodeWsTextFrame(str) {
   return Buffer.concat([header, payload]);
 }
 
+function encodeWsCloseFrame(code) {
+  return Buffer.from([0x88, 0x02, code >> 8, code & 0xff]);
+}
+
 function encodeWsPongFrame(payload) {
   const len = Math.min(125, payload.length);
   const header = Buffer.alloc(2);
@@ -488,21 +537,129 @@ function encodeWsPongFrame(payload) {
   return Buffer.concat([header, payload.subarray(0, len)]);
 }
 
+/**
+ * Incremental RFC 6455 reader for client frames. Returns a function that takes
+ * raw socket chunks. Browsers split large messages into a text frame plus
+ * continuation frames, with control frames allowed in between, so a message is
+ * delivered only once its final fragment has arrived.
+ * After onClose or onError all further input is ignored.
+ */
+function createWsFrameReader({ onText, onPing, onClose, onError, maxMessageBytes = MAX_WS_MESSAGE_BYTES }) {
+  let chunks = [];
+  let buffered = 0;
+  let needed = 2;
+  let fragments = null; // payloads of the unfinished message, or null
+  let fragmentBytes = 0;
+  let done = false;
+
+  const fail = (code, reason) => {
+    done = true;
+    chunks = [];
+    fragments = null;
+    onError(code, reason);
+  };
+
+  return function push(chunk) {
+    if (done) return;
+    chunks.push(chunk);
+    buffered += chunk.length;
+    if (buffered < needed) return;
+    let buf = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks, buffered);
+
+    // Parse every complete frame, then keep the rest and how much more is needed.
+    needed = 2;
+    while (buf.length >= needed) {
+      const fin = (buf[0] & 0x80) !== 0;
+      const opcode = buf[0] & 0x0f;
+      const isControl = opcode >= 0x8;
+      let len = buf[1] & 0x7f;
+
+      if ((buf[0] & 0x70) !== 0) return fail(1002, 'Unsupported frame flags');
+      if ((buf[1] & 0x80) === 0) return fail(1002, 'Unmasked client frame');
+      if (isControl && (!fin || len > 125)) return fail(1002, 'Invalid control frame');
+
+      let offset = 2;
+      if (len === 126) offset = 4;
+      else if (len === 127) offset = 10;
+      if (buf.length < offset) {
+        needed = offset;
+        break;
+      }
+      if (offset === 4) len = buf.readUInt16BE(2);
+      else if (offset === 10) len = Number(buf.readBigUInt64BE(2));
+
+      if (!isControl) {
+        if (opcode > 0x2) return fail(1002, 'Unknown frame type');
+        if (opcode === 0x2) return fail(1003, 'Binary messages are not supported');
+        if ((opcode === 0x0) !== (fragments !== null)) return fail(1002, 'Unexpected message fragment');
+        if (fragmentBytes + len > maxMessageBytes) return fail(1009, 'Message is too large');
+      }
+
+      const frameEnd = offset + 4 + len;
+      if (buf.length < frameEnd) {
+        needed = frameEnd;
+        break;
+      }
+      const payload = Buffer.from(buf.subarray(offset + 4, frameEnd));
+      for (let i = 0; i < len; i++) payload[i] ^= buf[offset + (i & 3)];
+      buf = buf.subarray(frameEnd);
+
+      if (opcode === 0x8) {
+        done = true;
+        chunks = [];
+        onClose();
+        return;
+      }
+      if (opcode === 0x9) {
+        onPing(payload);
+      } else if (!isControl) {
+        if (!fragments) fragments = [];
+        fragments.push(payload);
+        fragmentBytes += len;
+        if (fin) {
+          const text = Buffer.concat(fragments, fragmentBytes).toString('utf8');
+          fragments = null;
+          fragmentBytes = 0;
+          onText(text);
+        }
+      }
+    }
+    chunks = [buf];
+    buffered = buf.length;
+  };
+}
+
+/**
+ * Browsers let any page connect to a WebSocket on this computer, but they tell the server which page it is. Only the viewer may:
+ * it comes from a web server on this computer, too. Zournal++ is no browser and names no page.
+ */
+function isAllowedOrigin(origin) {
+  if (origin === undefined) return true;
+  try {
+    return ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(origin).hostname);
+  } catch (_) {
+    return false; // "null", for example a page from a file
+  }
+}
+
 function startInkServer(port = INK_WS_PORT, hooks = {}) {
-  /** @type {Map<string, { strokesByPage: object, dirty: boolean }>} */
+  /** Newest unsaved ink per PDF. @type {Map<string, { strokesByPage: object, viewer: { baseRev: any, ownIds: Set<string> } }>} */
   const ramDrafts = new Map();
-  /** @type {Map<string, Set<object>>} */
+  /** Connections per PDF. @type {Map<string, Set<{ socket: object, pdfPath: string, lastRev: any, ownIds: Set<string> }>>} */
   const socketsByPdf = new Map();
   /** @type {Map<string, NodeJS.Timeout>} */
   const closeTimers = new Map();
-  /** @type {Map<string, { watcher: fs.FSWatcher, timer: NodeJS.Timeout|null, xoppNameLower: string, lastBroadcastHash: string }>} */
+  /** @type {Map<string, { watcher: fs.FSWatcher, timer: NodeJS.Timeout|null, xoppNameLower: string }>} */
   const xoppWatchersByPdf = new Map();
 
-  async function processExternalXoppChange(pdfPath, entry) {
+  /** Forget a draft once it is on disk, but keep a newer one that arrived meanwhile. */
+  function dropDraft(pdfPath, draft) {
+    if (ramDrafts.get(pdfPath) === draft) ramDrafts.delete(pdfPath);
+  }
+
+  async function processExternalXoppChange(pdfPath) {
     const xoppPath = getXoppPath(pdfPath);
-    const xKey = normKey(xoppPath);
-    const socks = socketsByPdf.get(pdfPath);
-    if (!socks || socks.size === 0) return;
+    if (!socketsByPdf.has(pdfPath)) return;
 
     await flushPdfQueue(pdfPath);
 
@@ -519,32 +676,18 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
       return;
     }
 
-    const revHash = loaded.exists ? loaded.parsed.revHash : 'DELETED';
-    const selfHash = lastSelfWriteHashByXopp.get(xKey);
-    if (selfHash && revHash === selfHash) {
-      return;
-    }
-    if (entry.lastBroadcastHash === revHash) {
-      return;
-    }
-    entry.lastBroadcastHash = revHash;
-
-    // Preserve any unsaved local PDF Reader strokes on top of fresh Zournal++ layers
-    const draft = ramDrafts.get(pdfPath);
-    const outStrokes = (draft && draft.dirty)
-      ? mergeDiskAndPdfReaderDraft(loaded.parsed.strokesByPage, draft.strokesByPage)
-      : (loaded.parsed.strokesByPage || Object.create(null));
-
-    const frame = encodeWsTextFrame(JSON.stringify({
-      type: 'external_ink_updated',
-      strokesByPage: outStrokes,
-      revHash,
-      isDirtyDraft: Boolean(draft && draft.dirty),
-    }));
-    for (const s of socks) {
-      if (!s.destroyed) {
-        try { s.write(frame); } catch (_) { /* ignore */ }
-      }
+    const revHash = loaded.exists ? loaded.parsed.revHash : NO_FILE_REV;
+    const { strokesByPage } = loaded.parsed;
+    if (loaded.exists) rememberRev(revHash, strokesByPage);
+    for (const meta of socketsByPdf.get(pdfPath) || []) {
+      // A viewer that saved this revision itself already has it.
+      if (meta.lastRev === revHash || !meta.socket.writable) continue;
+      const known = knownReaderIds({ baseRev: meta.lastRev, ownIds: meta.ownIds });
+      const addedReaderIds = readerStrokeIds(strokesByPage).filter((id) => !known || !known.has(id));
+      meta.lastRev = revHash;
+      meta.socket.write(encodeWsTextFrame(JSON.stringify({
+        type: 'external_ink_updated', strokesByPage, revHash, addedReaderIds,
+      })));
     }
   }
 
@@ -554,7 +697,7 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
     const xoppPath = getXoppPath(pdfPath);
     const xoppNameLower = path.basename(xoppPath).toLowerCase();
     try {
-      const entry = { watcher: null, timer: null, xoppNameLower, lastBroadcastHash: '' };
+      const entry = { watcher: null, timer: null, xoppNameLower };
       entry.watcher = fs.watch(dir, (_eventType, filename) => {
         if (!filename) return;
         if (String(filename).toLowerCase() !== xoppNameLower) return;
@@ -562,7 +705,7 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
         if (entry.timer) clearTimeout(entry.timer);
         entry.timer = setTimeout(() => {
           entry.timer = null;
-          void processExternalXoppChange(pdfPath, entry);
+          void processExternalXoppChange(pdfPath);
         }, 180);
       });
       entry.watcher.on('error', () => { /* ignore */ });
@@ -578,7 +721,7 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
     try { entry.watcher.close(); } catch (_) { /* ignore */ }
   }
 
-  async function handleMessage(msg, socket, sockMeta) {
+  async function handleMessage(msg, sockMeta) {
     if (msg.type === 'synctex_goto') {
       const targetFile = typeof msg.file === 'string' ? msg.file.trim() : '';
       const targetLine = Math.max(1, Number(msg.line) || 1);
@@ -644,11 +787,13 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
 
     if (sockMeta.pdfPath !== pdfPath) {
       if (sockMeta.pdfPath && socketsByPdf.has(sockMeta.pdfPath)) {
-        socketsByPdf.get(sockMeta.pdfPath).delete(socket);
+        socketsByPdf.get(sockMeta.pdfPath).delete(sockMeta);
       }
       sockMeta.pdfPath = pdfPath;
+      sockMeta.lastRev = null;
+      sockMeta.ownIds = new Set();
       if (!socketsByPdf.has(pdfPath)) socketsByPdf.set(pdfPath, new Set());
-      socketsByPdf.get(pdfPath).add(socket);
+      socketsByPdf.get(pdfPath).add(sockMeta);
       ensureXoppWatcher(pdfPath);
     }
     if (closeTimers.has(pdfPath)) {
@@ -659,9 +804,9 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
     if (msg.type === 'open_in_zournal') {
       await flushPdfQueue(pdfPath);
       const draft = ramDrafts.get(pdfPath);
-      if (draft && draft.dirty) {
-        await saveInkFiles(pdfPath, draft.strokesByPage, true);
-        ramDrafts.delete(pdfPath);
+      if (draft) {
+        await saveInkFiles(pdfPath, draft.strokesByPage, true, draft.viewer);
+        dropDraft(pdfPath, draft);
       }
       if (typeof hooks.onOpenInZournal === 'function') {
         const ok = await hooks.onOpenInZournal(pdfPath, Number(msg.page) || 1);
@@ -681,45 +826,38 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
       const annPdfPath = getAnnotatedPdfPath(pdfPath);
 
       const draft = ramDrafts.get(pdfPath);
-      if (fs.existsSync(xoppPath)) {
-        try {
-          const loaded = await readXoppWithRetry(xoppPath, dims.length);
-          const watcherEntry = xoppWatchersByPdf.get(pdfPath);
-          if (watcherEntry && loaded.parsed.revHash) {
-            watcherEntry.lastBroadcastHash = loaded.parsed.revHash;
-          }
-          if (!msg.forceDisk && draft && draft.dirty) {
-            return {
-              type: 'loaded_ink',
-              strokesByPage: mergeDiskAndPdfReaderDraft(loaded.parsed.strokesByPage, draft.strokesByPage),
-              isDirtyDraft: true,
-              revHash: loaded.parsed.revHash,
-            };
-          }
-          ramDrafts.delete(pdfPath);
-          return {
-            type: 'loaded_ink',
-            strokesByPage: loaded.parsed.strokesByPage || {},
-            isDirtyDraft: false,
-            revHash: loaded.parsed.revHash,
-          };
-        } catch (_) {
-          if (draft && draft.dirty) {
-            return { type: 'loaded_ink', strokesByPage: draft.strokesByPage, isDirtyDraft: true };
-          }
-          return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false };
+      let loaded;
+      try {
+        loaded = await readXoppWithRetry(xoppPath, dims.length);
+      } catch (_) {
+        // Never report this as "no ink": the viewer would later save over the file.
+        if (draft) {
+          return { type: 'loaded_ink', strokesByPage: draft.strokesByPage, isDirtyDraft: true, revHash: draft.viewer.baseRev };
         }
+        return { type: 'error', message: `Could not read ${path.basename(xoppPath)}. Its ink is safe; press F5 to load it again.` };
       }
 
-      if (!msg.forceDisk && draft && draft.dirty) {
-        return { type: 'loaded_ink', strokesByPage: draft.strokesByPage, isDirtyDraft: true };
+      const revHash = loaded.exists ? loaded.parsed.revHash : NO_FILE_REV;
+      sockMeta.lastRev = revHash;
+      if (loaded.exists) {
+        rememberRev(revHash, loaded.parsed.strokesByPage);
+        return {
+          type: 'loaded_ink',
+          strokesByPage: draft ? applyDraft(loaded.rawBuf, pdfPath, dims, draft) : loaded.parsed.strokesByPage,
+          isDirtyDraft: Boolean(draft),
+          revHash,
+        };
+      }
+
+      if (draft) {
+        return { type: 'loaded_ink', strokesByPage: draft.strokesByPage, isDirtyDraft: true, revHash };
       }
 
       // One-time legacy .ink.json fallback ONLY when <doc>.xopp does NOT exist
       if (fs.existsSync(inkJsonPath)) {
         if (!fs.existsSync(annPdfPath)) {
           try { await fs.promises.unlink(inkJsonPath); } catch (_) { /* ignore */ }
-          return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false };
+          return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false, revHash };
         }
         try {
           const parsed = JSON.parse(await fs.promises.readFile(inkJsonPath, 'utf8'));
@@ -728,36 +866,38 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
             if (!Array.isArray(list)) continue;
             migrated[k] = list.map((s) => ({ ...s, origin: 'pdf-reader' }));
           }
-          return { type: 'loaded_ink', strokesByPage: migrated, isDirtyDraft: false };
+          return { type: 'loaded_ink', strokesByPage: migrated, isDirtyDraft: false, revHash };
         } catch (_) {
-          return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false };
+          return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false, revHash };
         }
       }
-      return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false };
+      return { type: 'loaded_ink', strokesByPage: {}, isDirtyDraft: false, revHash };
     }
 
+    const viewer = { baseRev: msg.baseRev, ownIds: sockMeta.ownIds };
+
     if (msg.type === 'sync_draft') {
-      ramDrafts.set(pdfPath, {
-        strokesByPage: msg.strokesByPage || {},
-        dirty: Boolean(msg.dirty),
-      });
+      if (msg.dirty) ramDrafts.set(pdfPath, { strokesByPage: msg.strokesByPage || {}, viewer });
+      else ramDrafts.delete(pdfPath);
       return null;
     }
 
     if (msg.type === 'save_ink') {
-      const strokesByPage = msg.strokesByPage || {};
-      const res = await saveInkFiles(pdfPath, strokesByPage, msg.exportPdf !== false);
-      const watcherEntry = xoppWatchersByPdf.get(pdfPath);
-      if (watcherEntry && res.revHash) {
-        watcherEntry.lastBroadcastHash = res.revHash;
-      }
-      ramDrafts.delete(pdfPath);
+      // Kept as the draft until it is on disk, so a failed save loses nothing.
+      const draft = { strokesByPage: msg.strokesByPage || {}, viewer };
+      ramDrafts.set(pdfPath, draft);
+      const res = await saveInkFiles(pdfPath, draft.strokesByPage, msg.exportPdf !== false, viewer);
+      dropDraft(pdfPath, draft);
+      sockMeta.lastRev = res.revHash;
       return {
         type: 'saved_ink',
         annotatedPages: res.annotatedPages,
         exportedFile: msg.notify ? res.exportedFile : null,
         strokesByPage: res.mergedStrokesByPage,
         revHash: res.revHash,
+        refresh: res.refresh,
+        addedReaderIds: res.addedReaderIds,
+        editSeq: msg.editSeq,
       };
     }
 
@@ -777,6 +917,11 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
       socket.destroy();
       return;
     }
+    if (!isAllowedOrigin(req.headers.origin)) {
+      socket.on('error', () => { /* the browser may close first */ });
+      socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n');
+      return;
+    }
     const accept = crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
     socket.write(
       'HTTP/1.1 101 Switching Protocols\r\n' +
@@ -786,75 +931,34 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
     );
 
     allSockets.add(socket);
-    const sockMeta = { pdfPath: null };
-    let buffer = Buffer.alloc(0);
+    const sockMeta = { socket, pdfPath: null, lastRev: null, ownIds: new Set() };
+    const sendJson = (obj) => {
+      if (socket.writable) socket.write(encodeWsTextFrame(JSON.stringify(obj)));
+    };
 
-    socket.on('data', (chunk) => {
-      buffer = Buffer.concat([buffer, chunk]);
-      while (buffer.length >= 2) {
-        const b0 = buffer[0];
-        const b1 = buffer[1];
-        const opcode = b0 & 0x0f;
-        const masked = (b1 & 0x80) !== 0;
-        let payloadLen = b1 & 0x7f;
-        let offset = 2;
-
-        if (payloadLen === 126) {
-          if (buffer.length < 4) return;
-          payloadLen = buffer.readUInt16BE(2);
-          offset = 4;
-        } else if (payloadLen === 127) {
-          if (buffer.length < 10) return;
-          payloadLen = Number(buffer.readBigUInt64BE(2));
-          offset = 10;
-        }
-
-        const totalLen = offset + (masked ? 4 : 0) + payloadLen;
-        if (buffer.length < totalLen) return;
-
-        let maskKey = null;
-        if (masked) {
-          maskKey = buffer.subarray(offset, offset + 4);
-          offset += 4;
-        }
-        const rawPayload = Buffer.from(buffer.subarray(offset, offset + payloadLen));
-        buffer = buffer.subarray(totalLen);
-
-        if (masked && maskKey) {
-          for (let i = 0; i < rawPayload.length; i++) {
-            rawPayload[i] ^= maskKey[i & 3];
-          }
-        }
-
-        if (opcode === 0x8) {
-          socket.end();
+    socket.on('data', createWsFrameReader({
+      onText(text) {
+        let parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch (_) {
           return;
         }
-        if (opcode === 0x9) {
-          socket.write(encodeWsPongFrame(rawPayload));
-          continue;
-        }
-        if (opcode === 0x1) {
-          let parsed;
-          try {
-            parsed = JSON.parse(rawPayload.toString('utf8'));
-          } catch (_) {
-            continue;
-          }
-          handleMessage(parsed, socket, sockMeta)
-            .then((reply) => {
-              if (reply && !socket.destroyed) {
-                socket.write(encodeWsTextFrame(JSON.stringify(reply)));
-              }
-            })
-            .catch((err) => {
-              if (!socket.destroyed) {
-                socket.write(encodeWsTextFrame(JSON.stringify({ type: 'error', message: String(err.message || err) })));
-              }
-            });
-        }
-      }
-    });
+        handleMessage(parsed, sockMeta)
+          .then((reply) => { if (reply) sendJson(reply); })
+          .catch((err) => sendJson({ type: 'error', message: String(err.message || err) }));
+      },
+      onPing(payload) {
+        if (socket.writable) socket.write(encodeWsPongFrame(payload));
+      },
+      onClose() {
+        socket.end(encodeWsCloseFrame(1000));
+      },
+      onError(code, reason) {
+        sendJson({ type: 'error', message: `Ink connection closed: ${reason}` });
+        socket.end(encodeWsCloseFrame(code));
+      },
+    }));
 
     const cleanup = () => {
       allSockets.delete(socket);
@@ -862,19 +966,19 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
       if (!pdfPath) return;
       const set = socketsByPdf.get(pdfPath);
       if (set) {
-        set.delete(socket);
+        set.delete(sockMeta);
         if (set.size === 0) {
           socketsByPdf.delete(pdfPath);
           releaseXoppWatcher(pdfPath);
-          const draft = ramDrafts.get(pdfPath);
-          if (draft && draft.dirty && typeof hooks.onUnsavedClose === 'function') {
-            const timer = setTimeout(() => {
+          if (ramDrafts.has(pdfPath) && typeof hooks.onUnsavedClose === 'function') {
+            const timer = setTimeout(async () => {
               closeTimers.delete(pdfPath);
-              if (socketsByPdf.has(pdfPath)) return;
-              const latest = ramDrafts.get(pdfPath);
-              if (!latest || !latest.dirty) return;
-              ramDrafts.delete(pdfPath);
-              void hooks.onUnsavedClose(pdfPath, latest.strokesByPage);
+              const draft = ramDrafts.get(pdfPath);
+              if (!draft || socketsByPdf.has(pdfPath)) return;
+              try {
+                await hooks.onUnsavedClose(pdfPath, draft.strokesByPage, draft.viewer);
+                dropDraft(pdfPath, draft);
+              } catch (_) { /* the draft stays, so reopening the PDF restores it */ }
             }, 450);
             closeTimers.set(pdfPath, timer);
           }
@@ -883,10 +987,39 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
     };
     socket.on('close', cleanup);
     socket.on('error', cleanup);
+    // A viewer that crashes sends no close frame. HTTP sockets stay half-open then,
+    // and without this its last ink would never be saved.
+    socket.on('end', () => socket.end());
   });
 
+  // The port belongs to the editor window that was opened first, and the viewers of all windows connect to it. When it is closed,
+  // another window has to take over: without that, ink in their viewers would no longer be saved. This connection to it tells when.
+  let disposed = false;
+  let currentOwner = null;
+  let takeOverTimer = null;
+  let takeOverDelay = 0;
+
+  function waitForPort() {
+    const since = Date.now();
+    currentOwner = net.connect(port, '127.0.0.1', () => {
+      currentOwner.write(
+        'GET / HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n' +
+        `Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\n\r\n`
+      );
+    });
+    currentOwner.resume();
+    currentOwner.on('error', () => { /* followed by close */ });
+    currentOwner.once('close', () => {
+      currentOwner = null;
+      if (disposed) return;
+      // Another program that has the port may close the connection at once
+      takeOverDelay = Date.now() - since > 5000 ? 250 : Math.min(Math.max(250, takeOverDelay * 2), 60000);
+      takeOverTimer = setTimeout(() => server.listen(port, '127.0.0.1'), takeOverDelay);
+    });
+  }
+
   server.on('error', (err) => {
-    if (err && err.code === 'EADDRINUSE') return;
+    if (err && err.code === 'EADDRINUSE' && !disposed) waitForPort();
   });
 
   server.listen(port, '127.0.0.1');
@@ -894,6 +1027,9 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
   return {
     server,
     dispose() {
+      disposed = true;
+      clearTimeout(takeOverTimer);
+      if (currentOwner) currentOwner.destroy();
       for (const t of closeTimers.values()) clearTimeout(t);
       closeTimers.clear();
       for (const pdfPath of Array.from(xoppWatchersByPdf.keys())) releaseXoppWatcher(pdfPath);
@@ -906,12 +1042,80 @@ function startInkServer(port = INK_WS_PORT, hooks = {}) {
   };
 }
 
+/** Zournal++ listens here for the current Windows user (SyncTexClient::listenForEditor) */
+function zournalPipeName() {
+  return `\\\\.\\pipe\\zournalpp-editor-${os.userInfo().username}`;
+}
+
+/**
+ * Asks a running Zournal++ to show the place of a source line in the open PDF. Line and column count from 1. Resolves to
+ * false if Zournal++ is not running, or has no tab with a PDF that was made from this file; that is no error.
+ */
+function requestZournalForwardSearch({ file, line, column }, pipeName = zournalPipeName()) {
+  if (process.platform !== 'win32' || !path.isAbsolute(file || '') || /[\r\n]/.test(file)) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const socket = net.connect(pipeName);
+    let connected = false;
+    let answer = '';
+    const finish = (shown) => {
+      clearTimeout(timer);
+      socket.destroy();
+      resolve(shown);
+    };
+    // An older Zournal++ closes the connection without an answer
+    const timer = setTimeout(() => finish(connected), 4000);
+    socket.on('error', () => finish(connected));
+    socket.once('close', () => finish(connected));
+    socket.on('data', (chunk) => {
+      answer += chunk;
+      if (answer.includes('\n')) finish(!answer.startsWith('not-open'));
+    });
+    socket.once('connect', () => {
+      connected = true;
+      socket.write(`synctex-forward\t${line}\t${column}\t${file}\n`);
+    });
+  });
+}
+
+/**
+ * True if the LaTeX Workshop PDF Reader shows the PDF of the current document: in a tab, a window of its own or a browser.
+ * LaTeX Workshop has no command that tells, and its jump opens the reader if it is closed. So this looks at the same list of
+ * open readers as that jump, and at the tabs: one that was restored but not shown yet is not in the list.
+ */
+function isPdfReaderOpen(vscode, modules = require.cache) {
+  const extension = vscode.extensions.getExtension('James-Yu.latex-workshop');
+  if (!extension) return false;
+  const viewer = vscode.workspace.getConfiguration('latex-workshop').get('view.pdf.viewer');
+  if (viewer === 'external') return true; // Another program: whether it is open is not known here
+  const tabs = vscode.window.tabGroups.all
+    .flatMap((group) => group.tabs)
+    .filter((tab) => String(tab.input?.viewType).includes('latex-workshop-pdf'));
+  const loaded = (name) => {
+    const file = path.join(extension.extensionPath, 'out', 'src', name).toLowerCase();
+    return modules[Object.keys(modules).find((key) => key.toLowerCase() === file)].exports;
+  };
+  try {
+    const { lw } = loaded('lw.js');
+    const pdf = lw.file.toUri(lw.file.getPdfPath(lw.root.file.path));
+    if (loaded('preview/viewer/pdfviewermanager.js').getClients(pdf)?.size > 0) return true;
+    const same = (uri) => uri.toString(true).toLowerCase() === pdf.toString(true).toLowerCase();
+    return tabs.some((tab) => (tab.input.uri ? same(tab.input.uri) : tab.label === path.basename(pdf.fsPath)));
+  } catch (_) {
+    // Not loaded yet, or a version that is built differently
+    return tabs.length > 0 || viewer === 'browser';
+  }
+}
+
 module.exports = {
   INK_WS_PORT,
+  MAX_WS_MESSAGE_BYTES,
+  createWsFrameReader,
   startInkServer,
   exportAnnotatedPdf,
   saveInkFiles,
   flushPdfQueue,
   pdfUriToLocalPath,
   resolveDroppedPdfPath,
+  requestZournalForwardSearch,
+  isPdfReaderOpen,
 };

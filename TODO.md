@@ -14,8 +14,8 @@ This document tracks the active roadmap and optional backlog for **LaTeX-IDE-Wor
 
 - [ ] **`.xopp` file-association icon:** Decide whether `.xopp` files on Windows should display the new **Zournal++** icon or keep the classic Xournal++ icon.
 - [ ] **Dynamically sized Eraser tool:** Add live dynamic eraser sizing (e.g., pressure-adaptive or drag-resizable eraser radius).
-- [ ] **PDF content selection & copy tool:** Add a dedicated PDF text/region selection & copy tool (distinct from stroke Lasso Select) so underlying PDF formulas or figures can be copied and pasted onto inserted blank/graph pages.
-- [ ] **Full dynamic color remapping across themes:** Dynamically remap every stroke/palette color (beyond adaptive black/white ink) to harmonize cleanly with the active PDF theme.
+- [ ] **PDF content selection & copy tool:** Copy a region of the PDF itself (formulas, figures, text) and paste it onto an inserted page. This is separate from selecting strokes. Copying plain text works already with the **Select PDF Text** tools; what is missing is the region as an image or vector graphic.
+- [ ] **Expandable color sidebar with full theme remapping:** Let the sidebar expand to more colors than the four core slots (black, red, blue, yellow) and remap all of them, and the strokes drawn with them, with the active theme. The four core slots follow the theme already.
 
 ---
 
@@ -26,12 +26,13 @@ This document tracks the active roadmap and optional backlog for **LaTeX-IDE-Wor
 - [ ] **Slow startup / long open time:** Optimize initial webview boot, `pdfjs-dist` worker startup, and large PDF opening latency.
 - [ ] **Titlebar theme icons visual leak / clipping:** Fix toolbar/titlebar theme swatch icons clipping or bleeding past container bounds.
 - [ ] **Default Highlighter color should be yellow:** Update the default Highlighter color to yellow (already applied as the global default across **Zournal++** and **LaTeX Workshop PDF Reader**).
-- [ ] **Hand-mode inverse SyncTeX (`Ctrl+Left Click`):** Support `Ctrl+Left Click` on PDF text in Hand mode to jump back to the corresponding `.tex` line, matching **LaTeX Workshop PDF Reader**.
+- [ ] **Hand-mode inverse SyncTeX (`Alt+Left Click`):** Support `Alt+Left Click` on PDF text in Hand mode to jump back to the corresponding `.tex` line, matching **LaTeX Workshop PDF Reader**.
 
 ---
 
 ## 3. LaTeX Workshop PDF Reader Polish
 
+- [ ] **Eraser tool shape:** Offer the eraser cursor shapes of **Zournal++** (round and square) in the reader as well. The cursor is always round here.
 - [ ] **Pen handwriting & partial-eraser refinements:** Further reduce rapid-writing micro-jitter in `doq-ink.js` and optionally revisit partial segment erasing and live `Alt+Drag` eraser resizing.
 - [ ] **Auto-heal verification across extension updates:** Keep the startup guard and re-install scripts resilient whenever `james-yu.latex-workshop` ships upstream viewer updates.
 
