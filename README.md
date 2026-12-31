@@ -242,7 +242,7 @@ Full reference: **[docs/KEYBINDINGS_AND_SNIPPETS.md](docs/KEYBINDINGS_AND_SNIPPE
 
 ## Template Catalog (`Ctrl+Alt+N` — 27 Bilingual Templates + Previews)
 
-<details>
+<details open>
 <summary><strong>Browse All 27 Templates (Homework, Lecture Notes, Slides, Exams, Summaries &amp; 3-Column Formula Sheets)</strong></summary>
 
 Every template has both `.tex` source and a pre-compiled `.pdf` preview in [`templates/`](templates/):
@@ -363,3 +363,17 @@ This ecosystem is made possible by outstanding open-source software, themes, and
 - **LaTeX-IDE-Workflow** (this repository) is released under the **[MIT License](LICENSE)**.
 - The companion **Zournal++** desktop fork preserves upstream Xournal++ licensing under the **GNU General Public License v2.0 or later (GPL-2.0-or-later)**.
 - Bundled Tolkien fan fonts in [`fonts/`](fonts/) remain subject to their respective original creators' freeware / non-commercial licenses.
+
+---
+
+## Official Credentials
+
+<p align="center">
+  <em>To close things off on a scientifically rigorous note &mdash; peer-reviewed, compiler-warning-ignored, and certified ready to migrate to the next machine (where it will definitely work too, probably).</em>
+</p>
+
+<p align="center">
+  <img src="docs/assets/certified-vibe-coder.jpg" alt="Harvard School of Vibe Coding &amp; Intuitive Computation — Certifide Vibe Coder diploma conferred on Diamond Paz" width="760" />
+  <br />
+  <sub><em>Specialization: No Tests, Just Vibes &bull; Minor: Copy-Pasting from Stack Overflow &bull; Verified with 100% unearned confidence (and 179 passing tests, don&rsquo;t tell the Dean).</em></sub>
+</p>
