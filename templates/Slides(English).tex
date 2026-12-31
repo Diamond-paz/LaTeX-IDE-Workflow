@@ -1,0 +1,275 @@
+%!LW recipe=pdflatex (fast)
+\documentclass[aspectratio=169, 11pt]{beamer}
+
+% =============================================================================
+% Template: Slides(English)
+% Style: Clean 16:9 academic lecture slides (navy/teal/amber palette)
+%   - Minimalist white canvas with full-width teal underline under frame titles
+%   - Solid teal header bars for Definition / Theorem / Claim / Key idea blocks
+%   - Solid amber header bar for Watch out / alert blocks
+%   - Compact teal-bordered Question callout box for worked examples
+%   - Minimalist footline (Course / Lecture / Section | Slide N / Total)
+% Engine: pdfLaTeX (pdflatex fast default; compile twice for total pages)
+% =============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, mathtools}
+\AtBeginDocument{%
+  \renewcommand{\coloneqq}{\mathrel{\vcenter{\baselineskip0.5ex \lineskiplimit0pt
+    \hbox{\scriptsize.}\hbox{\scriptsize.}}\mkern-1.2mu=}}%
+}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{tikz-cd}
+
+% --- Color Palette ---
+\definecolor{slideNavy}{HTML}{143144}
+\definecolor{slideTeal}{HTML}{007F86}
+\definecolor{slideDeepTeal}{HTML}{005F65}
+\definecolor{slideTint}{HTML}{EAF4F3}
+\definecolor{slideBorder}{HTML}{99CCCF}
+\definecolor{slideMuted}{HTML}{576976}
+\definecolor{slideAmber}{HTML}{B96B26}
+\definecolor{slideAmberTint}{HTML}{F9F3EE}
+
+% --- Metadata (customize for your course) ---
+\newcommand{\courseTitle}{Course Title}
+\newcommand{\lectureKicker}{LECTURE 1}
+\newcommand{\lectureFootLabel}{Lecture 1}
+\newcommand{\slideMainTitle}{Expectations, Transforms, and Bounds}
+\newcommand{\slideSubtitle}{Key definitions, core theorems, and worked examples}
+\newcommand{\authorName}{Your Name}
+\newcommand{\departmentLine}{Department of Mathematics}
+\newcommand{\institutionLine}{University Name}
+\newcommand{\scheduleLine}{Term, Academic Year}
+
+% --- Beamer Theme Setup ---
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=0.8cm, text margin right=0.8cm}
+
+\setbeamercolor{normal text}{fg=slideNavy, bg=white}
+\setbeamercolor{structure}{fg=slideTeal}
+\setbeamercolor{frametitle}{fg=slideNavy, bg=white}
+\setbeamercolor{itemize item}{fg=slideTeal}
+\setbeamercolor{itemize subitem}{fg=slideTeal}
+\setbeamercolor{enumerate item}{fg=slideTeal}
+\setbeamercolor{block title}{fg=white, bg=slideTeal}
+\setbeamercolor{block body}{fg=slideNavy, bg=slideTint}
+\setbeamercolor{block title alerted}{fg=white, bg=slideAmber}
+\setbeamercolor{block body alerted}{fg=slideNavy, bg=slideAmberTint}
+\setbeamercolor{block title example}{fg=white, bg=slideDeepTeal}
+\setbeamercolor{block body example}{fg=slideNavy, bg=slideTint}
+\setbeamercolor{footline}{fg=slideMuted, bg=white}
+
+\setbeamerfont{frametitle}{size=\Large, series=\bfseries}
+\setbeamerfont{block title}{size=\normalsize, series=\bfseries}
+\setbeamerfont{block title alerted}{size=\normalsize, series=\bfseries}
+\setbeamerfont{footline}{size=\scriptsize}
+
+% --- Crisp Full-Width Frame Title + Teal Rule ---
+\setbeamertemplate{frametitle}{%
+  \vspace*{0.28cm}%
+  \begin{beamercolorbox}[wd=\textwidth, sep=0pt]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle\par
+    \vspace{0.08cm}%
+    {\color{slideTeal}\rule{\textwidth}{0.85pt}}%
+  \end{beamercolorbox}%
+  \vspace{0.12cm}%
+}
+
+% --- Clean Block Styling (Flat Rectangular Bars, No Drop Shadow) ---
+\setbeamertemplate{block begin}{%
+  \par\vskip 0.45em%
+  \begin{beamercolorbox}[colsep*=0.45ex, dp=0.35ex, wd=\textwidth]{block title}%
+    \usebeamerfont*{block title}\hspace*{0.25em}\insertblocktitle
+  \end{beamercolorbox}%
+  {\parskip0pt\par}%
+  \begin{beamercolorbox}[colsep*=0.45ex, vmode, wd=\textwidth]{block body}%
+    \hspace*{0.25em}\begin{minipage}{\dimexpr\textwidth-0.75em\relax}\vspace{0.22em}%
+}
+\setbeamertemplate{block end}{%
+    \vspace{0.28em}\end{minipage}\end{beamercolorbox}\vskip 0.45em%
+}
+
+\setbeamertemplate{block alerted begin}{%
+  \par\vskip 0.45em%
+  \begin{beamercolorbox}[colsep*=0.45ex, dp=0.35ex, wd=\textwidth]{block title alerted}%
+    \usebeamerfont*{block title alerted}\hspace*{0.25em}\insertblocktitle
+  \end{beamercolorbox}%
+  {\parskip0pt\par}%
+  \begin{beamercolorbox}[colsep*=0.45ex, vmode, wd=\textwidth]{block body alerted}%
+    \hspace*{0.25em}\begin{minipage}{\dimexpr\textwidth-0.75em\relax}\vspace{0.22em}%
+}
+\setbeamertemplate{block alerted end}{%
+    \vspace{0.28em}\end{minipage}\end{beamercolorbox}\vskip 0.45em%
+}
+
+% --- Minimalist Footline ---
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=0.78\paperwidth, ht=2.6ex, dp=1.4ex, leftskip=0.8cm]{footline}%
+      \usebeamerfont{footline}\courseTitle\enspace/\enspace\lectureFootLabel%
+      \ifx\insertsectionhead\empty\else\enspace/\enspace\insertsectionhead\fi
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=0.22\paperwidth, ht=2.6ex, dp=1.4ex, rightskip=0.8cm, right]{footline}%
+      \usebeamerfont{footline}\insertframenumber{} / \inserttotalframenumber
+    \end{beamercolorbox}%
+  }%
+  \vskip0pt%
+}
+
+% --- Helper Environments ---
+\newenvironment{slideblock}[1]{\begin{block}{#1}}{\end{block}}
+\newenvironment{watchout}[1][Watch out]{\begin{alertblock}{#1}}{\end{alertblock}}
+
+\newsavebox{\slideqboxsave}
+\newenvironment{questionbox}[1][Question]{%
+  \par\vspace{0.35em}\noindent
+  \begin{lrbox}{\slideqboxsave}%
+  \begin{minipage}{\dimexpr\textwidth-1.1em\relax}\small
+    {\color{slideDeepTeal}\bfseries #1}\quad\ignorespaces
+}{%
+  \end{minipage}%
+  \end{lrbox}%
+  \setlength{\fboxrule}{0.6pt}%
+  \setlength{\fboxsep}{5pt}%
+  \fcolorbox{slideBorder}{slideTint}{\usebox{\slideqboxsave}}%
+  \par\vspace{0.4em}%
+}
+
+\renewenvironment{proof}[1][Proof]{%
+  \par\vspace{0.35em}\noindent{\color{slideNavy}\bfseries #1.}\quad\ignorespaces
+}{%
+  \hfill{\color{slideNavy}$\square$}\par\vspace{0.35em}%
+}
+
+\newcommand{\sectiondivider}[3]{%
+  \section{#2}%
+  \begin{frame}{#1}
+    \vspace{0.55cm}%
+    {\color{slideTeal}\Huge\bfseries #2}\par
+    \vspace{0.4cm}%
+    {\color{slideNavy}\large #3}\par
+    \vspace{0.7cm}%
+    {\color{slideNavy}\bfseries Today}\par
+    \vspace{0.2em}%
+  \end{frame}%
+}
+
+% --- Shared Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\term}[1]{\textcolor{slideTeal}{#1}}
+
+\begin{document}
+
+% --- Slide 1: Title Slide ---
+\begin{frame}[plain]
+  \vspace*{0.25cm}
+  {\color{slideTeal}\large\bfseries \courseTitle}\par
+  \vspace{0.08cm}
+  {\color{slideTeal}\rule{\textwidth}{0.9pt}}\par
+  \vspace{1.05cm}
+  {\color{slideMuted}\normalsize \lectureKicker}\par
+  \vspace{0.25cm}
+  {\color{slideNavy}\huge\bfseries \slideMainTitle}\par
+  \vspace{0.28cm}
+  {\color{slideNavy}\large \slideSubtitle}\par
+  \vspace{1.05cm}
+  {\color{slideNavy}\normalsize \authorName}\par
+  \vspace{0.12cm}
+  {\color{slideNavy}\small \departmentLine}\par
+  {\color{slideNavy}\small \institutionLine}\par
+  \vspace{0.5cm}
+  {\color{slideMuted}\small \scheduleLine}\par
+\end{frame}
+
+% --- Slide 2: Section Divider ---
+\section{Part I}
+\begin{frame}{Part I}
+  \vspace{0.35cm}
+  {\color{slideTeal}\LARGE\bfseries Moments and Inequalities}\par
+  \vspace{0.35cm}
+  {\color{slideNavy}Use \term{expectation} and \term{variance} to summarize distributions and derive tail bounds.}\par
+  \vspace{0.55cm}
+  {\color{slideNavy}\bfseries Today}\par
+  \vspace{0.18em}
+  \begin{enumerate}
+    \item[I.] Expectation and linearity
+    \item[II.] Variance and mean squared error
+    \item[III.] Worked example and summary
+  \end{enumerate}
+\end{frame}
+
+% --- Slide 3: Definition + Watch Out with Progressive Reveal ---
+\begin{frame}{The moment-generating function}
+  \begin{slideblock}{Definition}
+    The \term{moment-generating function} (MGF) of a random variable $X$ is
+    \[
+      M_X(t) \coloneqq \E[e^{tX}],
+    \]
+    for real $t$ where this expectation is finite.
+  \end{slideblock}
+  \pause
+  \vspace{0.25em}
+  Always $M_X(0) = 1$. We say an MGF exists near zero when it is finite on $(-\delta, \delta)$ for some $\delta > 0$.
+  \pause
+  \begin{watchout}
+    Being finite only at $t = 0$ is not enough to differentiate under the expectation sign.
+  \end{watchout}
+\end{frame}
+
+% --- Slide 4: Theorem + Proof ---
+\begin{frame}{Cauchy--Schwarz inequality}
+  \begin{slideblock}{Theorem}
+    For any real random variables $X, Y$ with $\E[X^2] < \infty$ and $\E[Y^2] < \infty$,
+    \[
+      \abs{\E[XY]} \le \sqrt{\E[X^2]\,\E[Y^2]}.
+    \]
+  \end{slideblock}
+  \pause
+  \begin{proof}
+    For every $t \in \R$, non-negativity gives
+    \[
+      0 \le \E[(X - tY)^2] = \E[X^2] - 2t\,\E[XY] + t^2\,\E[Y^2].
+    \]
+    The discriminant of this quadratic in $t$ is therefore non-positive, yielding $\E[XY]^2 \le \E[X^2]\E[Y^2]$.
+  \end{proof}
+\end{frame}
+
+% --- Slide 5: Worked Example with Question Callout ---
+\begin{frame}{Variance of a Bernoulli variable}
+  \begin{questionbox}
+    Let $X \sim \mathrm{Bern}(p)$ with $p \in [0, 1]$. Compute $\Var(X)$ and determine the value of $p$ that maximizes it.
+  \end{questionbox}
+  {\color{slideTeal}\bfseries Solution}\par
+  \vspace{0.2em}
+  Since $X$ takes only the values $0$ and $1$, we have $X^2 = X$. Therefore
+  \[
+    \E[X^2] = \E[X] = p,
+    \qquad
+    \Var(X) = \E[X^2] - (\E[X])^2 = p - p^2 = p(1 - p).
+  \]
+  \pause
+  \begin{slideblock}{Key idea}
+    Writing $p(1 - p) = \frac{1}{4} - \left(p - \frac{1}{2}\right)^2$ shows the maximum is $\frac{1}{4}$ at $p = \frac{1}{2}$.
+  \end{slideblock}
+\end{frame}
+
+\end{document}

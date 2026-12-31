@@ -1,0 +1,252 @@
+%!LW recipe=xelatex (fast)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: LectureNotes(English)-Algorithms
+%   - Clean modern sans-serif headings (Segoe UI) + TeX Gyre Pagella math toggle
+%   - Built-in TikZ pseudocode boxes (algobox + algblock) matching algorithm2e
+%   - Full TikZ + pgfplots support for graphs, trees, and complexity plots
+%   - Lecture environments: definition, theorem, lemma, claim, corollary,
+%     proposition, remark, example, proof, and notebox
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+% --- Font Toggles ---
+% Math: set \usepagellamathfalse to revert to default math
+\newif\ifusepagellamath
+\usepagellamathtrue
+% Body text: set \usepagellatexttrue to switch body text to TeX Gyre Pagella (false = Segoe UI)
+\newif\ifusepagellatext
+\usepagellatextfalse
+
+\ifusepagellamath
+  \usepackage{amsmath, mathtools}
+\else
+  \usepackage{amsmath, amssymb, mathtools}
+\fi
+\usepackage{amsthm}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[a4paper, margin=2.1cm, headheight=28pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+% --- Algorithm Box Styling (matches algorithm2e [boxed, vlined] without extra packages) ---
+\newenvironment{algobox}[1]{%
+  \par\vspace{0.35em}\noindent
+  \begin{tikzpicture}
+    \node[draw=black, line width=0.45pt, inner sep=0pt, anchor=north west] (box) \bgroup
+      \begin{minipage}{\dimexpr\linewidth-1.2em\relax}
+        \vspace{4pt}
+        \hspace{6pt}#1\par\vspace{3pt}
+        \hrule height 0.45pt\vspace{5pt}
+        \hspace*{6pt}\begin{minipage}{\dimexpr\linewidth-12pt\relax}
+}{%
+        \end{minipage}\vspace{5pt}
+      \end{minipage}
+    \egroup;
+  \end{tikzpicture}\par\vspace{0.35em}
+}
+\newcommand{\algblock}[1]{%
+  \par\vspace{2pt}\noindent
+  \begin{tikzpicture}[baseline=(content.north)]
+    \node[inner sep=0pt, outer sep=0pt, anchor=north west] (content) at (0.9em, 0) {%
+      \begin{minipage}{\dimexpr\linewidth-1.2em\relax}#1\end{minipage}%
+    };
+    \draw[line width=0.45pt] (0.25em, 0.2em) |- ([xshift=-0.35em, yshift=-0.15em]content.south west);
+  \end{tikzpicture}\par\vspace{2pt}%
+}
+
+% --- Modern Typography & Math Font ---
+\ifusepagellamath
+  \usepackage{newpxmath}
+  \usepackage{fontspec}
+  \setmathrm{TeX Gyre Pagella}
+  \AtBeginDocument{%
+    \SetSymbolFont{operators}{normal}{TU}{TeXGyrePagella(0)}{m}{n}%
+    \SetSymbolFont{operators}{bold}{TU}{TeXGyrePagella(0)}{b}{n}%
+  }
+\else
+  \usepackage{fontspec}
+\fi
+\ifusepagellatext
+  \setmainfont{TeX Gyre Pagella}
+\else
+  \setmainfont{Segoe UI}
+\fi
+\setsansfont{Segoe UI}
+
+% --- Accent Colors ---
+\definecolor{modernInk}{HTML}{1A1D23}
+\definecolor{modernMuted}{HTML}{555B66}
+\definecolor{modernRule}{HTML}{D0D5DD}
+\definecolor{modernBlue}{HTML}{1F5AA6}
+\definecolor{modernTint}{HTML}{F4F6F9}
+
+% --- Metadata ---
+\newcommand{\lectureNum}{1}
+\newcommand{\courseTitle}{Course Title}
+\newcommand{\institution}{Department / Institution}
+\newcommand{\lectureTitle}{Graph Representation \& Linear-Time Algorithms}
+\newcommand{\lecturerName}{Instructor Name}
+\newcommand{\authorName}{Your Name}
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\footnotesize\color{modernMuted}\textbf{\color{modernInk}\courseTitle}\\\institution}
+\rhead{\footnotesize\color{modernMuted}\textbf{\color{modernInk}\today}\\Lecture \lectureNum}
+\lfoot{\footnotesize\color{modernMuted}\authorName}
+\cfoot{\footnotesize\color{modernMuted}Page \thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{{\color{modernRule}\hrule width\headwidth height\headrulewidth \vskip-\headrulewidth}}
+\renewcommand{\footrulewidth}{0pt}
+
+% --- Clean Section Styling & Horizontal Divider ---
+\titleformat{\section}{\large\bfseries\color{modernInk}}{\thesection}{0.7em}{}[\vspace{2pt}{\color{modernRule}\titlerule[0.5pt]}]
+\titleformat{\subsection}{\normalsize\bfseries\color{modernBlue}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.1em}{0.5em}
+\titlespacing*{\subsection}{0pt}{0.8em}{0.35em}
+
+\newcommand{\topicdivider}{%
+  \par\vspace{0.8em}\noindent
+  {\color{modernRule}\rule{\linewidth}{0.5pt}}%
+  \par\vspace{0.8em}%
+}
+
+% --- Lecture Theorem & Callout Environments ---
+\newtheoremstyle{algplain}{6pt}{6pt}{\normalfont}{}{\bfseries\color{modernInk}}{.}{0.5em}{\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+\newtheoremstyle{algaccent}{6pt}{6pt}{\normalfont}{}{\bfseries\color{modernBlue}}{.}{0.5em}{\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+
+\theoremstyle{algaccent}
+\newtheorem{definition}{Definition}[section]
+\newtheorem{theorem}[definition]{Theorem}
+\newtheorem{lemma}[definition]{Lemma}
+\newtheorem{proposition}[definition]{Proposition}
+\newtheorem{corollary}[definition]{Corollary}
+\newtheorem{claim}[definition]{Claim}
+
+\theoremstyle{algplain}
+\newtheorem{example}[definition]{Example}
+\newtheorem{remark}[definition]{Remark}
+
+\renewcommand{\qedsymbol}{$\blacksquare$}
+
+\newenvironment{notebox}[1][Note]{%
+  \par\vspace{0.4em}\noindent
+  \begin{tikzpicture}
+    \node[fill=modernTint, draw=modernRule, line width=0.5pt, rounded corners=2pt, inner sep=7pt, anchor=north west] \bgroup
+      \begin{minipage}{\dimexpr\linewidth-16pt\relax}
+        \textbf{\color{modernBlue}#1.}\quad\ignorespaces
+}{%
+      \end{minipage}
+    \egroup;
+  \end{tikzpicture}\par\vspace{0.4em}
+}
+
+% --- List & Paragraph Styling ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist[enumerate]{itemsep=0.25em, topsep=0.35em}
+\setlist[enumerate,1]{label=\textbf{(\arabic*)}}
+\setlist[itemize]{itemsep=0.25em, topsep=0.35em}
+\setlist[itemize,1]{label=\textbullet}
+
+% --- Math & Highlighting Macros ---
+\newcommand{\term}[1]{\textcolor{modernBlue}{#1}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+
+% =============================================================================
+\begin{document}
+\color{modernInk}
+
+% --- Modern Left-Aligned Lecture Title Block ---
+\noindent{\LARGE\bfseries Lecture \lectureNum: \lectureTitle}\par\vspace{0.35em}
+\noindent{\normalsize\color{modernMuted}\textbf{\color{modernInk}Course:} \courseTitle \qquad \textbf{\color{modernInk}Lecturer:} \lecturerName \qquad \textbf{\color{modernInk}Scribe:} \authorName \qquad \textbf{\color{modernInk}Date:} \today}\par
+\vspace{0.7em}
+\noindent{\color{modernInk}\rule{\linewidth}{0.8pt}}
+\vspace{0.7em}
+
+\section{Graph Representations and Basic Invariants}
+
+\begin{definition}[Adjacency-List Representation]
+  Let $G = (V, E)$ be a simple undirected graph with $n = \abs{V}$ and $m = \abs{E}$. The \term{adjacency-list representation} stores an array $\mathrm{Adj}[1 \dots n]$ where $\mathrm{Adj}[v]$ lists all neighbors of $v \in V$.
+\end{definition}
+
+\begin{lemma}[Handshaking Lemma]
+  In any undirected graph $G = (V, E)$,
+  \[
+    \sum_{v \in V} \deg(v) = 2\abs{E}.
+  \]
+\end{lemma}
+
+\begin{proof}
+  Every edge $\{u, v\} \in E$ contributes $1$ to $\deg(u)$ and $1$ to $\deg(v)$, so each edge is counted exactly twice in the sum.
+\end{proof}
+
+\begin{notebox}[Space Complexity]
+  An adjacency list uses $\Theta(n + m)$ memory, whereas an adjacency matrix uses $\Theta(n^2)$ memory regardless of $m$.
+\end{notebox}
+
+\section{Linear-Time Degree Analysis}
+
+\begin{example}[Sample Input Graph]
+  Consider the $5$-vertex graph below ($n = 5$, $m = 7$):
+  \begin{center}
+    \begin{tikzpicture}[
+      thick,
+      every node/.style={circle, draw=modernInk, minimum size=20pt, inner sep=0pt, font=\small}
+    ]
+      \node (1) at (0, 1.5) {1};
+      \node (2) at (2.2, 1.7) {2};
+      \node (3) at (1.1, 0.6) {3};
+      \node (4) at (3.6, 0.8) {4};
+      \node (5) at (2.2, -0.2) {5};
+      \draw (1)--(2) (1)--(3) (2)--(3) (2)--(4) (3)--(5) (4)--(5) (2)--(5);
+    \end{tikzpicture}
+  \end{center}
+\end{example}
+
+\begin{algobox}{\textbf{Function} \texttt{Most\_Common\_Degree}($G = (V, E)$)}
+  Initialize array $C[0 \dots n-1] \leftarrow 0$\par
+  \textbf{for each} $v \in V$ \textbf{do}
+  \algblock{%
+    $d \leftarrow \abs{\mathrm{Adj}[v]}$\par
+    $C[d] \leftarrow C[d] + 1$
+  }
+  $\mathrm{best\_deg} \leftarrow 0$,\quad $\mathrm{best\_count} \leftarrow -1$\par
+  \textbf{for} $d = 0$ \textbf{to} $n - 1$ \textbf{do}
+  \algblock{%
+    \textbf{if} $C[d] \ge \mathrm{best\_count}$ \textbf{then}
+    \algblock{%
+      $\mathrm{best\_count} \leftarrow C[d]$\par
+      $\mathrm{best\_deg} \leftarrow d$
+    }
+  }
+  \textbf{return} $\mathrm{best\_deg}$
+\end{algobox}
+
+\begin{theorem}[Correctness and Running Time]
+  \texttt{Most\_Common\_Degree} returns the most frequent degree in $G$ (breaking ties in favor of the largest degree) in $O(n + m)$ time.
+\end{theorem}
+
+\begin{proof}
+  Since $G$ is simple, $0 \le \deg(v) \le n - 1$ for all $v \in V$, so $C[d]$ counts the exact number of vertices of degree $d$. Scanning $d$ in increasing order with $\ge$ breaks ties toward the larger degree. By the Handshaking Lemma, computing $\abs{\mathrm{Adj}[v]}$ across all $v \in V$ takes $O(n + m)$ time, and scanning $C$ takes $O(n)$ time.
+\end{proof}
+
+\end{document}

@@ -148,7 +148,7 @@ This workflow pairs **LaTeX-IDE-Workflow** (in VS Code / Antigravity IDE) with i
 ## Core Highlights
 
 - **One-Key Bilingual Template Launcher (`Ctrl+Alt+N`):** Open an unsaved `.tex` tab from anywhere with a searchable **22-template picker** (English `pdfLaTeX`/`XeLaTeX` + Hebrew RTL `XeLaTeX` + `polyglossia`). Hit `Ctrl+S` to save and auto-compile via per-file `%!LW recipe=...` magic comments.
-- **Smart Math Helper (`paz-local.latex-dollar-autoclose`) + Live `$$...$$` Preview:** Automatic `$` → `$|$` and `$$` → `$$|$$` delimiters, symmetric `Backspace`, **36 context-aware Greek shortcuts** (`lam` → `$\lambda$` in prose vs. `\lambda` in math), **19 math / differential-geometry / blackboard-bold wrappers** (`pard`, `lid`, `nab`, `dcov`, `norm`, `RR`, …), `F11` Full-Screen + Compact Mode sync, and live `$$...$$` Math Preview.
+- **Smart Math Helper (`paz-local.latex-dollar-autoclose`) + Live `$$...$$` Preview:** Automatic `$` → `$|$` and `$$` → `$$|$$` delimiters, symmetric `Backspace`, **36 context-aware Greek shortcuts** (`lam` → `$\lambda$` in prose vs. `\lambda` in math), **21 math / differential-geometry / blackboard-bold wrappers** (`pard`, `lid`, `nab`, `dcov`, `abs`, `abss`, `norm`, `RR`, …), `F11` Full-Screen + Compact Mode sync, and live `$$...$$` Math Preview.
 - **Enhanced LaTeX Workshop PDF Reader + Lossless Live `.xopp` Sync:** One-shot GPU-baked **6-theme** switcher auto-synced with IDE Light/Dark (`Ctrl+Alt+T`), 64-page RAM cache, true **HiDPI** `devicePixelRatio` ink canvases with **per-segment variable-width** rendering from `.xopp` pressure arrays, Okular-tuned kinetic drag, zero-delay `Space` hold-to-pan, stable Pen/Highlighter/Eraser reticles, independent persisted brush sizes, **adaptive black** default Pen, **yellow** default Highlighter, capture-phase context-menu blocking on the PDF viewport, zero-overhead **Stylus Settings…** modal inside the `>>` Tools menu, **Open in Zournal++** button (flushes strokes, spawns/focuses Zournal++, and closes the matching VS Code PDF tab cleanly), strict `pageno`-based page mapping (ignoring inserted non-PDF pages without shifting), and lossless `<layer name="PDF Reader">` merging into shared `<doc>.xopp` + clean white `<doc>_annotated.pdf`.
 - **Conflict-Free "LaTeX Mode" Shortcuts:** Every LaTeX keybinding is gated by `editorTextFocus && editorLangId == latex`, keeping Python, C++, Markdown, and global shortcuts untouched.
 - **Companion Portable Zournal++ Workflow:** Pair VS Code with **Zournal++** for multi-file tabs, 20 dynamic themes, white graph paper, screen-wide multi-monitor eyedropper, PDF graph grid overlay (`G`), pure-black Windows title bars, embedded LaTeX dialogs (`675 × 415`), and shared `.xopp` + `_annotated.pdf` files.
@@ -240,7 +240,7 @@ Full reference: **[docs/KEYBINDINGS_AND_SNIPPETS.md](docs/KEYBINDINGS_AND_SNIPPE
 ## Template Catalog (`Ctrl+Alt+N` — 22 Bilingual Templates + Previews)
 
 <details>
-<summary><strong>Browse All 22 Templates (Homework, Lecture Notes, Exams, Summaries &amp; 3-Column Formula Sheets)</strong></summary>
+<summary><strong>Browse All 24 Templates (Homework, Lecture Notes, Slides, Exams, Summaries &amp; 3-Column Formula Sheets)</strong></summary>
 
 Every template has both `.tex` source and a pre-compiled `.pdf` preview in [`templates/`](templates/):
 
@@ -261,10 +261,16 @@ Every template has both `.tex` source and a pre-compiled `.pdf` preview in [`tem
 | **`LectureNotes(English)-Boxes`** | `latexmk` | Double-rule title + TOC + violet/gray callout boxes | [`.tex`](templates/LectureNotes(English)-Boxes.tex) · [`.pdf`](templates/LectureNotes(English)-Boxes.pdf) |
 | **`LectureNotes(English)-Classic`** | `latexmk` | Classic unboxed academic notes (Title Page, TOC, shared counters) | [`.tex`](templates/LectureNotes(English)-Classic.tex) · [`.pdf`](templates/LectureNotes(English)-Classic.pdf) |
 | **`LectureNotes(English)-Modern`** | `latexmk (xelatex)` | Bold sans headings, `Georgia` body, 3D surface + 2D vector-field `pgfplots` | [`.tex`](templates/LectureNotes(English)-Modern.tex) · [`.pdf`](templates/LectureNotes(English)-Modern.pdf) |
-| **`LectureNotes(English)-Shiri`** | `latexmk` | Floating white title pills on white & gray boxes, `[1.1]` equation tags | [`.tex`](templates/LectureNotes(English)-Shiri.tex) · [`.pdf`](templates/LectureNotes(English)-Shiri.pdf) |
+| **`LectureNotes(English)-FloatingCards`** | `latexmk` | Floating white title pills on white & gray boxes, `[1.1]` equation tags | [`.tex`](templates/LectureNotes(English)-FloatingCards.tex) · [`.pdf`](templates/LectureNotes(English)-FloatingCards.pdf) |
 | **`LectureNotes(Hebrew)-Boxes`** | `latexmk (xelatex)` | Hebrew RTL double-rule title + `תוכן העניינים` + violet `keybox` | [`.tex`](templates/LectureNotes(Hebrew)-Boxes.tex) · [`.pdf`](templates/LectureNotes(Hebrew)-Boxes.pdf) |
 | **`LectureNotes(Hebrew)-Modern`** | `latexmk (xelatex)` | Hebrew RTL modern notes with 3D surface & 2D vector-field `pgfplots` | [`.tex`](templates/LectureNotes(Hebrew)-Modern.tex) · [`.pdf`](templates/LectureNotes(Hebrew)-Modern.pdf) |
-| **`LectureNotes(Hebrew)-Shiri`** | `latexmk (xelatex)` | Hebrew RTL classic unboxed `David`, centered title page, TOC, shared counters | [`.tex`](templates/LectureNotes(Hebrew)-Shiri.tex) · [`.pdf`](templates/LectureNotes(Hebrew)-Shiri.pdf) |
+| **`LectureNotes(Hebrew)-Classic`** | `latexmk (xelatex)` | Hebrew RTL classic unboxed `David`, centered title page, TOC, shared counters | [`.tex`](templates/LectureNotes(Hebrew)-Classic.tex) · [`.pdf`](templates/LectureNotes(Hebrew)-Classic.pdf) |
+
+#### Slides (2)
+| Template | Engine | Style | Files |
+| :--- | :--- | :--- | :--- |
+| **`Slides(English)`** | `pdfLaTeX` | Clean 16:9 Beamer slides, navy/teal/amber bars, `questionbox`, `watchout` | [`.tex`](templates/Slides(English).tex) · [`.pdf`](templates/Slides(English).pdf) |
+| **`Slides(Hebrew)`** | `XeLaTeX` | Hebrew RTL 16:9 Beamer slides, `Segoe UI`, teal bars, `questionbox`, `watchout` | [`.tex`](templates/Slides(Hebrew).tex) · [`.pdf`](templates/Slides(Hebrew).pdf) |
 
 #### Exams / Tests (4) & Summaries / 3-Column Formula Sheets (4)
 | Template | Engine | Style | Files |
@@ -300,7 +306,7 @@ See [TODO.md](TODO.md) for the full backlog.
 ├── fonts/                      # Bundled Middle-Earth fonts (Aniron, Elvish Ring NFI, Angerthas, Cirth)
 ├── practice/                   # Hands-on starter exercise (practice/jacobian_exercise/jacobian_exercise.tex)
 ├── scripts/                    # Installer, fonts, snippet sync, PDF Reader themes/ink, xopp-codec & Smart Math Helper
-├── templates/                  # All 22 bilingual .tex templates + 22 pre-compiled preview .pdf files
+├── templates/                  # All 24 bilingual .tex templates + 24 pre-compiled preview .pdf files
 ├── LATEX_MASTERY_PLAN.md       # 5-Level LaTeX + keybindings mastery roadmap
 ├── TODO.md                     # Roadmap & deferred workflow upgrades
 └── README.md                   # You are here

@@ -1,0 +1,7 @@
+[
+  {
+    "key": "ctrl+i",
+    "command": "paz-local.latexInlineChat",
+    "when": "editorTextFocus && editorLangId == latex && !inlineChatFocused"
+  }
+]

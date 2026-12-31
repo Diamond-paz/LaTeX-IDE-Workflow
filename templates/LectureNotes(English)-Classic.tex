@@ -4,7 +4,7 @@
 % =============================================================================
 % Template: LectureNotes(English)-Classic
 % Style: Clean unboxed academic lecture notes (Title Page, TOC, shared theorem
-%        counters, running section header) — English twin of LectureNotes(Hebrew)-Shiri
+%        counters, running section header) — English twin of unboxed Hebrew lecture notes
 % Engine: pdfLaTeX (default)
 % =============================================================================
 
@@ -20,6 +20,7 @@
 \usepackage{enumitem}
 \usepackage{booktabs}
 \usepackage{xcolor}
+\usepackage{tikz}
 \usepackage{tikz-cd}
 \usepackage[a4paper, margin=2.3cm, headheight=15pt]{geometry}
 \usepackage{fancyhdr}
@@ -29,23 +30,27 @@
 \newcommand{\term}[1]{\textcolor{noteblue}{#1}}
 
 % --- Boxed Environment for Important Theorems / Results ---
+\makeatletter
+\newif\if@innotebox
 \newsavebox{\noteboxsave}
 \newenvironment{notebox}{%
   \par\vspace{0.55em}\noindent
   \setlength{\fboxsep}{7pt}%
   \begin{lrbox}{\noteboxsave}%
   \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+  \@innoteboxtrue
 }{%
   \end{minipage}%
   \end{lrbox}%
   \fbox{\usebox{\noteboxsave}}%
-  \par\vspace{0.35em}%
+  \par\vspace{0.55em}%
 }
+\makeatother
 
 % --- Metadata ---
-\newcommand{\courseTitle}{Differential and Integral Calculus 3}
+\newcommand{\courseTitle}{Course Title}
 \newcommand{\courseSubtitle}{Lecture Notes}
-\newcommand{\lecturerName}{Prof. Shiri Artstein}
+\newcommand{\lecturerName}{Instructor Name}
 \newcommand{\scribeName}{Your Name}
 
 % --- Running Header & Footer ---
@@ -56,26 +61,39 @@
 \cfoot{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
-% --- Shared Unboxed Theorem Counters (numbered by subsection: 1.1.1, 1.1.2, ...) ---
-\newtheorem{definition}{Definition}[subsection]
-\newtheorem{theorem}[definition]{Theorem}
-\newtheorem{proposition}[definition]{Proposition}
-\newtheorem{lemma}[definition]{Lemma}
-\newtheorem{claim}[definition]{Claim}
-\newtheorem{corollary}[definition]{Corollary}
-\newtheorem{example}[definition]{Example}
+% --- Shared Unboxed Theorem Counters (Upright Body Text, Bold Headings, No amsthm Needed) ---
+\newcounter{definition}[subsection]
+\renewcommand{\thedefinition}{\thesubsection.\arabic{definition}}
 
-\newenvironment{remark}{%
+\makeatletter
+\newcommand{\classic@env}[2]{%
+  \newenvironment{#1}[1][]{%
+    \refstepcounter{definition}%
+    \if@innotebox\else\par\vspace{0.7em}\fi\noindent\textbf{#2 \thedefinition\if\relax\detokenize{##1}\relax\else\ (##1)\fi.}\quad\ignorespaces
+  }{%
+    \if@innotebox\else\par\vspace{0.6em}\fi
+  }%
+}
+\classic@env{definition}{Definition}
+\classic@env{theorem}{Theorem}
+\classic@env{proposition}{Proposition}
+\classic@env{lemma}{Lemma}
+\classic@env{claim}{Claim}
+\classic@env{corollary}{Corollary}
+\classic@env{example}{Example}
+\makeatother
+
+\newenvironment{remark}[1][]{%
   \refstepcounter{definition}%
-  \par\vspace{0.5em}\noindent\textit{Remark \thedefinition.}\quad\ignorespaces
+  \par\vspace{0.5em}\noindent\textbf{Remark \thedefinition\if\relax\detokenize{#1}\relax\else\ (#1)\fi.}\quad\ignorespaces
 }{%
-  \par\vspace{0.5em}
+  \par\vspace{0.5em}%
 }
 
 \newenvironment{proof}[1][Proof]{%
-  \par\noindent\textit{#1.}\quad\ignorespaces
+  \par\noindent\textbf{#1.}\quad\ignorespaces
 }{%
-  \par\nopagebreak\hfill$\square$\par\vspace{0.7em}
+  \par\nopagebreak\hfill$\square$\par\vspace{0.7em}%
 }
 
 % --- Math Macros ---
@@ -120,27 +138,29 @@
 \subsection{Topology Review}
 
 \begin{definition}[Closure and Closed Sets]
-  Let $(X, d)$ be a metric space, $A \subseteq X$, and $x_0 \in X$. We say that $x_0$ is a \textbf{closure point} of $A$ if for every $r > 0$,
+  Let $(X, d)$ be a metric space, $A \subseteq X$, and $x_0 \in X$. We say that $x_0$ is a \term{closure point} of $A$ if for every $r > 0$,
   \[
     B(x_0, r) \cap A \neq \emptyset.
   \]
-  We denote by $\overline{A}$ the set of all closure points of $A$. Clearly $A \subseteq \overline{A}$.
+  We denote by $\overline{A}$ the \term{closure} of $A$ (the set of all closure points of $A$). Clearly $A \subseteq \overline{A}$.
 \end{definition}
 
-\begin{theorem}
-  Let $(X, d)$ be a metric space. A subset $A \subseteq X$ is closed if and only if $A = \overline{A}$.
+\begin{notebox}
+\begin{theorem}[Characterization of Closed Sets]
+  Let $(X, d)$ be a metric space. A subset $A \subseteq X$ is \term{closed} \underline{if and only if} $A = \overline{A}$.
 \end{theorem}
+\end{notebox}
 
 \begin{proof}
   Suppose $A$ is closed and let $x \in \overline{A}$. Assume for contradiction that $x \notin A$; then $x \in X \setminus A$, which is open, so there exists $r > 0$ with $B(x, r) \subseteq X \setminus A$, i.e., $B(x, r) \cap A = \emptyset$, contradicting $x \in \overline{A}$. Conversely, if $A = \overline{A}$, then every $x \in X \setminus A$ satisfies $x \notin \overline{A}$, so there exists $r > 0$ with $B(x, r) \subseteq X \setminus A$, proving $X \setminus A$ is open.
 \end{proof}
 
 \begin{claim}
-  Let $(X, d)$ be a metric space and $f = (f_1, \dots, f_m) : X \to \R^m$. Then $f$ is continuous if and only if each coordinate function $f_i : X \to \R$ is continuous for $i = 1, \dots, m$.
+  Let $(X, d)$ be a metric space and $f = (f_1, \dots, f_m) : X \to \R^m$. Then $f$ is \term{continuous} \underline{if and only if} each coordinate function $f_i : X \to \R$ is continuous for $i = 1, \dots, m$.
 \end{claim}
 
-\begin{remark}
-  The image of an open set under a continuous map need not be open; for instance, $f(x) = x^3 - x$ on $(-1, 1)$.
+\begin{remark}[Continuous Images of Open Sets]
+  The image of an open set under a continuous map \underline{need not} be open; for instance, $f(x) = x^3 - x$ on $(-1, 1)$.
 \end{remark}
 
 \end{document}

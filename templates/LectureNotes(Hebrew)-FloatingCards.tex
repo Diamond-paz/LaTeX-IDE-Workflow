@@ -1,0 +1,249 @@
+%!LW recipe=xelatex (fast)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: LectureNotes(Hebrew)-FloatingCards
+% Style: Hebrew RTL twin of LectureNotes(English)-FloatingCards
+%   - Floating white top-right title-pill boxes (white cards for Def/Thm/Cor,
+%     high-contrast darker gray borderless cards for Example/Remark)
+%   - Bracketed per-section equation numbers [1.1]
+%   - Running section header + footer rule with email
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+% Align \coloneqq dots with the horizontal bars of '='
+\AtBeginDocument{%
+  \renewcommand{\coloneqq}{\mathrel{\vcenter{\baselineskip0.5ex \lineskiplimit0pt
+    \hbox{\scriptsize.}\hbox{\scriptsize.}}\mkern-1.2mu=}}%
+}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{tikz-cd}
+\usepackage[a4paper, margin=2.5cm, headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+
+% --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\setmainfont{David}
+\setsansfont{Arial}
+\newfontfamily\hebrewfont[Script=Hebrew,Ligatures=TeX]{David}
+\newfontfamily\hebrewfontsf[Script=Hebrew]{Arial}
+\newfontfamily\englishfont{Latin Modern Roman}
+
+% --- Hebrew Sub-item Letters (א. ב. ג. ...) ---
+\makeatletter
+\newcommand*{\hebletter}[1]{\expandafter\@hebletter\csname c@#1\endcsname}
+\newcommand*{\@hebletter}[1]{%
+  \ifcase#1\or א\or ב\or ג\or ד\or ה\or ו\or ז\or ח\or ט\or י\or כ\or ל\or מ\or נ\or ס\or ע\or פ\or צ\or ק\or ר\or ש\or ת\fi
+}
+\AddEnumerateCounter{\hebletter}{\@hebletter}{ת}
+\makeatother
+
+% --- Metadata ---
+\newcommand{\courseTitle}{שם הקורס}
+\newcommand{\courseSubtitle}{סיכומי הרצאות}
+\newcommand{\authorName}{השם שלך}
+\newcommand{\authorEmail}{your.email@university.edu}
+
+% --- Bracketed Equation Numbering: [1.1] ---
+\numberwithin{equation}{section}
+\makeatletter
+\def\tagform@#1{\maketag@@@{\bfseries[\ignorespaces#1\unskip\@@italiccorr]}}
+\makeatother
+
+% --- Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small\bfseries\nouppercase{\leftmark}}
+\rfoot{\small \thepage}
+\lfoot{\small \textenglish{\authorEmail}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.5pt}
+
+% --- Floating-Tab Box Engine (Pure TikZ, RTL Top-Right Pill) ---
+\definecolor{tabBorder}{HTML}{C6C6C6}
+\definecolor{tabGrayFill}{HTML}{DEDEDE}
+\definecolor{tabGrayBorder}{HTML}{B8B8B8}
+\definecolor{noteblue}{RGB}{27, 79, 145}
+\newcommand{\term}[1]{\textcolor{noteblue}{#1}}
+
+\newcounter{tabcnt}[subsection]
+\renewcommand{\thetabcnt}{\thesubsection.\arabic{tabcnt}}
+
+\makeatletter
+\newsavebox{\tab@box}
+\newcommand{\tab@title}{}
+\newcommand{\tab@bg}{white}
+\newcommand{\tab@bd}{tabBorder}
+
+\newenvironment{tab@card}[3]{%
+  \def\tab@title{#1}%
+  \def\tab@bg{#2}%
+  \def\tab@bd{#3}%
+  \par\vspace{1.15em}\noindent
+  \begin{lrbox}{\tab@box}%
+  \begin{minipage}{\dimexpr\linewidth-22pt\relax}%
+  \begin{RTL}%
+  \vspace{4pt}%
+}{%
+  \vspace{1pt}%
+  \end{RTL}%
+  \end{minipage}%
+  \end{lrbox}%
+  \begin{LTR}%
+  \noindent\begin{tikzpicture}
+    \node[
+      draw=\tab@bd,
+      fill=\tab@bg,
+      rounded corners=3.5pt,
+      line width=0.55pt,
+      inner xsep=10.5pt,
+      inner ysep=8.5pt
+    ] (box) {\usebox{\tab@box}};
+    \node[
+      fill=white,
+      rounded corners=2pt,
+      inner xsep=5.5pt,
+      inner ysep=2.2pt,
+      anchor=east,
+      font=\bfseries,
+      text=black
+    ] at ([xshift=-8pt]box.north east) {\texthebrew{\tab@title}};
+  \end{tikzpicture}%
+  \end{LTR}%
+  \par\vspace{0.6em}%
+}
+
+% --- White Cards: Definition, Theorem, Lemma, Proposition, Claim, Corollary ---
+\newenvironment{definition}[1][]{%
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{הגדרה \textenglish{\thetabcnt}\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{tab@card}}
+
+\newenvironment{theorem}[1][]{%
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{משפט \textenglish{\thetabcnt}\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{tab@card}}
+
+\newenvironment{lemma}[1][]{%
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{למה \textenglish{\thetabcnt}\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{tab@card}}
+
+\newenvironment{proposition}[1][]{%
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{טענה \textenglish{\thetabcnt}\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{tab@card}}
+
+\newenvironment{claim}[1][]{%
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{טענת עזר \textenglish{\thetabcnt}\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{tab@card}}
+
+\newenvironment{corollary}[1][]{%
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{מסקנה \textenglish{\thetabcnt}\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{tab@card}}
+
+% --- High-Contrast Darker Gray Cards (No outer border stroke): Example, Remark ---
+\newenvironment{example}[1][]{%
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{דוגמה \textenglish{\thetabcnt}\if\relax\detokenize{#1}\relax\else: #1\fi}{tabGrayFill}{none}%
+}{\end{tab@card}}
+
+\newenvironment{remark}[1][]{%
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{הערה \textenglish{\thetabcnt}\if\relax\detokenize{#1}\relax\else: #1\fi}{tabGrayFill}{none}%
+}{\end{tab@card}}
+
+% --- Unnumbered White Note / Key Result Box ---
+\newenvironment{notebox}[1][הערה]{%
+  \begin{tab@card}{#1}{white}{tabBorder}%
+}{\end{tab@card}}
+\makeatother
+
+\newenvironment{proof}[1][הוכחה]{%
+  \par\noindent\textbf{#1.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\square$\par\vspace{0.7em}
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\colvec}[1]{%
+  \mathord{\vcenter{\offinterlineskip\halign{\hfil$##$\hfil\cr
+    \rule{0.45pt}{2.8pt}\cr\noalign{\vskip 1.4pt}
+    \vphantom{\dot{v}()}#1\cr\noalign{\vskip 1.5pt}
+    \rule{0.45pt}{2.8pt}\cr}}}%
+}
+\newcommand{\colmat}[2]{\Bigl(\,\colvec{#1}\;\colvec{#2}\,\Bigr)}
+
+\begin{document}
+
+% --- Title Page ---
+\begin{titlepage}
+  \thispagestyle{empty}
+  \vspace*{4cm}
+  \begin{center}
+    {\Huge\bfseries \courseTitle\par}
+    \vspace{0.9em}
+    {\Large \courseSubtitle\par}
+    \vspace{2.2em}
+    {\large \authorName\par}
+    \vspace{0.4em}
+    {\normalsize \today\par}
+  \end{center}
+  \vfill
+\end{titlepage}
+
+% --- Table of Contents ---
+\pagenumbering{arabic}
+\setcounter{page}{2}
+\tableofcontents
+\newpage
+
+% --- Lecture Content ---
+\section{קיום ויחידות}
+\subsection{איטרציות פיקארד--לינדלף}
+
+\begin{corollary}[קירובים עוקבים]
+  תהי $F : U \to \R^n$ פונקציה \term{ליפשיצית} עם קבוע $K$ במשתנה השני בסביבה $U$ של $(t_0, x_0)$. נבנה סדרה $x_0(t) \equiv x_0$ וכן
+  \begin{equation}
+    x_{k+1}(t) = x_0 + \int_{t_0}^{t} F(s, x_k(s)) \dd s.
+  \end{equation}
+  קיים $\delta > 0$ כך שהסדרה $x_k : [t_0 - \delta, t_0 + \delta] \to \R^n$ מתכנסת \underline{במידה שווה} לפתרון היחיד $x$ המקיים $\dot{x}(t) = F(t, x(t))$ ו-$x(t_0) = x_0$.
+\end{corollary}
+
+\begin{example}
+  במקרה $F(x, t) = g(t)$ מתקבל כבר באיטרציה הראשונה הפתרון $x_1(t) = x_0 + \int_{t_0}^{t} g(s)\dd s$ הפותר את המשוואה $\dot{x}(t) = g(t)$.
+\end{example}
+
+\begin{example}[טור האקספוננט]
+  במקרה $F(x, t) = x$ עם תנאי התחלה $x(0) = 1$ מתקבלות האיטרציות
+  \[
+    x_k(t) = 1 + \int_0^t x_{k-1}(s)\dd s = \sum_{j=0}^{k} \frac{t^j}{j!},
+  \]
+  ולכן $x_k(t) \to e^t$ במידה שווה בכל קטע חסום.
+\end{example}
+
+ניתן לטפל גם במערכות ליניאריות לא-אוטונומיות באמצעות שיטת וריאציית הפרמטרים.
+
+\begin{remark}[גוף נופל בהתנגדות אוויר]
+  עבור $\ddot{x} = -g - c\dot{x}$ ($g, c > 0$), הצבת $v = \dot{x}$ נותנת את המשוואה הליניארית $\dot{v} = -g - cv$, שפתרונותיה שואפים אקספוננציאלית ל\term{מהירות הגבולית} $v_{\mathrm{term}} = -g/c$.
+\end{remark}
+
+\end{document}

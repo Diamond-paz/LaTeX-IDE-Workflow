@@ -3,7 +3,7 @@
 
 % =============================================================================
 % Template: Exam(English)-Modern
-% Blueprint: #exam_sample.pdf (Modern TAU ODE Final Exam)
+% Style: Modern sans-serif academic exam
 %   - Top running header with Course/Date on left & dotted ID / Examinee digit boxes on right
 %   - Bold modern sans-serif title block + golden practice/notice banner + rules
 %   - Problem pages with point tags [35 points] and faint graph-grid solution writing area
@@ -20,7 +20,7 @@
 \usepackage{fancyhdr}
 \usepackage{fontspec}
 
-% --- Modern Typography (#exam_sample: Condensed Bold Sans + Crisp Serif Body) ---
+% --- Modern Typography (Bold Sans Headings + Crisp Serif Body) ---
 \setmainfont{Georgia}
 \setsansfont{Segoe UI}
 
@@ -30,15 +30,17 @@
 \definecolor{examGoldText}{HTML}{6B4700}
 \definecolor{examGrid}{HTML}{E5E7EB}
 \definecolor{examBoxBorder}{HTML}{C4C8D0}
+\definecolor{modernBlue}{HTML}{1F5AA6}
+\newcommand{\term}[1]{\textcolor{modernBlue}{#1}}
 
 % --- Metadata ---
 \newcommand{\examType}{Final Exam}
-\newcommand{\courseName}{Ordinary Differential Equations --- 1}
-\newcommand{\courseNumber}{Course 0366.2103}
+\newcommand{\courseName}{Course Title}
+\newcommand{\courseNumber}{Course Code}
 \newcommand{\examDate}{\today}
-\newcommand{\lecturerName}{Prof. Shiri Artstein}
+\newcommand{\lecturerName}{Instructor Name}
 \newcommand{\taNames}{Course Staff}
-\newcommand{\schoolName}{Tel Aviv University, School of Mathematics}
+\newcommand{\schoolName}{Department / Institution}
 \newcommand{\totalPages}{2}
 
 % --- Dotted Digit Boxes Helper (9 boxes for ID, 3 boxes for Examinee No.) ---
@@ -89,7 +91,7 @@
   \par\vspace{0.7em}%
 }
 
-% --- Faint Graph-Grid Answer Area (Matches #exam_sample.pdf Page 2) ---
+% --- Faint Graph-Grid Answer Area ---
 \newcommand{\answergrid}[1][15.5cm]{%
   \par\vspace{0.45em}\noindent
   {\sffamily\bfseries Write your solution below}\par\vspace{0.35em}\noindent

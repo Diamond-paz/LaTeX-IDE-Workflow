@@ -88,7 +88,7 @@ Keep this table visible during Levels 0–2 until every row is pure muscle memor
     - Use the built-in Hebrew letter counter: `\begin{enumerate}[label=\hebletter*.]` (א, ב, ג, …).
     - Understand why `polyglossia`/`bidi` must load **last** in the preamble.
   - **Tables & structure:** `booktabs` (`\toprule`, `\midrule`, `\bottomrule` — never vertical grid lines!), `tabular`, `array`, `\tableofcontents`, `\section`, `\subsection`.
-  - **Theorems & callout boxes:** Compare your `Boxes`, `Shiri`, `Modern`, and `Classic` lecture note templates; learn how `tcolorbox` and custom TikZ cards (`\newsavebox` + `lrbox`) work under the hood.
+  - **Theorems & callout boxes:** Compare your `Boxes`, `FloatingCards`, `Modern`, and `Classic` lecture note templates; learn how `tcolorbox` and custom TikZ cards (`\newsavebox` + `lrbox`) work under the hood.
   - **Writing your own macros:** Turn repetitive course notation into clean `\newcommand` / `\DeclareMathOperator` definitions (e.g., `\DeclareMathOperator{\rank}{rank}`, `\DeclareMathOperator{\tr}{tr}`, `\newcommand{\seq}[1]{\{#1_n\}_{n=1}^\infty}`).
 - **Keybinding & Snippet Customization Drills:**
   - Open [`scripts/sync-snippets.py`](scripts/sync-snippets.py) and **add 5 personal inline snippets** to `INLINE_SNIPPETS` for your current courses (e.g., `int` for `\int_{$1}^{$2} $3 \dd $4`, `sum` for `\sum_{${1:n}=${2:1}}^{${3:\infty}} $0`, `case` for `\begin{cases}...\end{cases}`, `ten` for `\textenglish{$1}$0` for instant Hebrew-to-English switching!), then run `python scripts/sync-snippets.py`.
@@ -102,7 +102,7 @@ Keep this table visible during Levels 0–2 until every row is pure muscle memor
     - `texdoc tcolorbox` (custom boxes & theorem styling)
 - **Level-Up Gate:**
   1. Build a **1-page (front & back) 3-column exam formula sheet** using `FormulaSheet(English)-3Col` or `FormulaSheet(Hebrew)-3Col`.
-  2. Build a **10+ page multi-section lecture notes document** using `LectureNotes(...)-Shiri` or `-Modern` with a working TOC, cross-referenced theorems, and at least 2 `booktabs` tables.
+  2. Build a **10+ page multi-section lecture notes document** using `LectureNotes(English)-FloatingCards`, `LectureNotes(Hebrew)-Classic`, or `-Modern` with a working TOC, cross-referenced theorems, and at least 2 `booktabs` tables.
 
 ---
 
@@ -140,7 +140,7 @@ Keep this table visible during Levels 0–2 until every row is pure muscle memor
     - `dm` → `\[ ... \]`
 - **Inspiration & Deep Reading:**
   - **Gilles Castel**, *"How I'm able to take notes in mathematics lectures using LaTeX and Vim"* (`castel.dev/post/lecture-notes-1/` — read all 3 parts; the snippet design translates 1-to-1 to HyperSnips in VS Code).
-  - **Donald E. Knuth**, *The TeXbook* — Optional deep-dive into TeX's macro expansion engine (`\expandafter`, `\makeatletter`, `\ifx`, `lrbox` — the exact primitives powering your `Shiri`, `3Col`, and `MiddleEarth` templates!).
+  - **Donald E. Knuth**, *The TeXbook* — Optional deep-dive into TeX's macro expansion engine (`\expandafter`, `\makeatletter`, `\ifx`, `lrbox` — the exact primitives powering your `FloatingCards`, `3Col`, and `MiddleEarth` templates!).
 - **Level-Up Gate:** Live-typeset an entire 90-minute math lecture (or transcribe a 2-page handwritten proof) in real time using math-context snippets without falling behind.
 
 ---
@@ -169,7 +169,7 @@ Keep this table visible during Levels 0–2 until every row is pure muscle memor
 | **LaTeX Workshop Wiki & Discussions** | `github.com/James-Yu/LaTeX-Workshop/wiki` | Editor-specific questions: build recipes, `%!LW` magic comments, SyncTeX, and PDF viewer settings. |
 | **LaTeX.org Forum** | `latex.org/forum` | Friendly traditional forum great for beginner formatting questions. |
 | **TeX.SE Hebrew / BiDi Tags** | `tex.stackexchange.com/questions/tagged/hebrew` & `/bidi` | Solving Hebrew RTL edge cases (`polyglossia`, `bidi`, font selection, mixed Hebrew-English punctuation). |
-| **Israeli University LaTeX Communities** | TAU / Technion / HUJI CS & Math GitHub repos & student Discord/Telegram groups | Local Hebrew course templates, exam conventions, and peer troubleshooting in Hebrew. |
+| **University LaTeX Communities** | University CS & Math GitHub repos & student Discord/Telegram groups | Local Hebrew/RTL course templates, exam conventions, and peer troubleshooting. |
 | **CTAN & Local `texdoc`** | `ctan.org` or `texdoc <pkg>` in terminal | Official manuals for every package (`amsmath`, `enumitem`, `geometry`, `fancyhdr`, `tcolorbox`, `pgfplots`). |
 
 > **Pro Tip for Asking Questions on TeX.SE or r/LaTeX:** Always post an **MWE (Minimal Working Example)** — a 10–20 line `.tex` file that compiles standalone and reproduces the exact bug. An MWE gets you accurate answers in minutes.

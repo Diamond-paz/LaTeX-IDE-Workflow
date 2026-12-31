@@ -264,7 +264,7 @@
       <div class="nav-links">
         <a href="#quickstart">Quick Start</a>
         <a href="#themes">6 PDF Themes</a>
-        <a href="#templates">22 Templates</a>
+        <a href="#templates">24 Templates</a>
         <a href="#shortcuts">Shortcuts</a>
         <a href="REBUILD_FROM_SCRATCH.md">Rebuild Guide</a>
         <a href="../TODO.md">Roadmap</a>
@@ -277,13 +277,14 @@
 
   <main>
     <div class="hero">
-      <span class="hero-badge">VS Code &amp; Antigravity IDE · English + Hebrew RTL · 22 Templates · v1.4.4</span>
+      <span class="hero-badge">VS Code &amp; Antigravity IDE · English + Hebrew RTL · 24 Templates · v1.5.1</span>
       <h1>A Complete, Reproducible Mathematical LaTeX Environment</h1>
       <p>
-        Built on MiKTeX + Strawberry Perl + LaTeX Workshop with 22 generic, auto-personalizable bilingual templates,
-        fast single-pass &amp; multi-pass recipes, conflict-free LaTeX-mode keybindings, Smart Math Helper v1.4.4
-        (<code>$</code>/<code>$$</code> auto-close, 36 context-aware Greek letters, 19 math/diff-geo/blackboard-bold wrappers
-        &amp; <code>F11</code> Full-Screen Compact sync), live <code>$$...$$</code> Math Preview, and an
+        Built on MiKTeX + Strawberry Perl + LaTeX Workshop with 24 generic, auto-personalizable bilingual templates,
+        fast single-pass &amp; multi-pass recipes, conflict-free LaTeX-mode keybindings, Smart Math Helper v1.5.1
+        (smart single-sided <code>$</code>/<code>$$</code> auto-close, <code>Tab</code>-out / <code>Shift+Tab</code>-in delimiter navigation,
+        36 context-aware Greek letters, 56 math/set/relation/blackboard-bold/integral wrappers
+        &amp; <code>F11</code> Full-Screen Compact sync), compact <code>$$...$$</code> Math Preview, and an
         <strong>Okular-parity PDF reader</strong> featuring a 64-page RAM cache, zero-cost GPU-baked 6-theme engine,
         and a pooled GPU <code>&lt;canvas&gt;</code> Wacom/mouse ink overlay exporting directly to <code>_annotated.pdf</code>.
       </p>
@@ -306,8 +307,8 @@
         <p>English files build fast via <code>pdflatex (fast)</code> (100 ms debounce); Hebrew RTL &amp; modern templates auto-switch to <code>XeLaTeX</code> or <code>latexmk</code>. Patched GPU canvas masks eliminate reload flashes.</p>
       </div>
       <div class="card">
-        <h3>Smart Math Helper v1.4.4 &amp; <code>$$</code> Preview</h3>
-        <p>Bundled extension for <code>$</code>/<code>$$</code> auto-close, 36 Greek shortcuts, 19 math/diff-geo/blackboard-bold wrappers (<code>RR</code>, <code>PP</code>, <code>EE</code>), <kbd>F11</kbd> Full-Screen Compact sync &amp; live <code>$$...$$</code> Math Preview.</p>
+        <h3>Smart Math Helper v1.5.1 &amp; <code>$$</code> Preview</h3>
+        <p>Bundled extension for smart <code>$</code>/<code>$$</code> auto-close, <code>Tab</code>-out / <code>Shift+Tab</code>-in delimiter nav, 36 Greek shortcuts, 56 math/set/relation/integral wrappers, <kbd>F11</kbd> Full-Screen Compact sync &amp; compact 22% Math Preview.</p>
       </div>
       <div class="card">
         <h3>Okular-Parity 64-Page PDF Engine</h3>
@@ -365,16 +366,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
     </section>
 
     <section id="templates">
-      <h2>22 Bilingual Templates</h2>
+      <h2>24 Bilingual Templates</h2>
       <p class="sub">Browse all templates included in <code>templates/</code>. Every template pairs a verified <code>.tex</code> source with a pre-compiled <code>.pdf</code> preview.</p>
       <div class="filters" id="tplFilters">
-        <button class="filter-btn active" data-filter="all" type="button">All (22)</button>
+        <button class="filter-btn active" data-filter="all" type="button">All (24)</button>
         <button class="filter-btn" data-filter="Homework" type="button">Homework (7)</button>
         <button class="filter-btn" data-filter="LectureNotes" type="button">Lecture Notes (7)</button>
+        <button class="filter-btn" data-filter="Slides" type="button">Slides (2)</button>
         <button class="filter-btn" data-filter="Exam" type="button">Exams (4)</button>
         <button class="filter-btn" data-filter="SummaryFormula" type="button">Summaries &amp; 3-Col (4)</button>
-        <button class="filter-btn" data-filter="Hebrew" type="button">Hebrew RTL (11)</button>
-        <button class="filter-btn" data-filter="English" type="button">English (11)</button>
+        <button class="filter-btn" data-filter="Hebrew" type="button">Hebrew RTL (12)</button>
+        <button class="filter-btn" data-filter="English" type="button">English (12)</button>
       </div>
       <div class="tpl-grid" id="tplGrid"></div>
     </section>
@@ -387,7 +389,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
           <tr><th>Shortcut</th><th>Scope</th><th>Action</th></tr>
         </thead>
         <tbody>
-          <tr><td><kbd>Ctrl+Alt+N</kbd></td><td>Global</td><td>New unsaved <code>.tex</code> tab + 22-template picker</td></tr>
+          <tr><td><kbd>Ctrl+Alt+N</kbd></td><td>Global</td><td>Categorized 24-template QuickPick (separated from in-document snippets)</td></tr>
           <tr><td><kbd>Ctrl+Alt+T</kbd></td><td>Global</td><td>Toggle Light/Dark IDE theme (auto-syncs PDF Nord Light &harr; Nord Dark)</td></tr>
           <tr><td><kbd>F11</kbd></td><td>Floating PDF</td><td>Toggle Full-Screen (hides taskbar &amp; title bar) + Compact Mode simultaneously</td></tr>
           <tr><td><kbd>Esc</kbd></td><td>PDF</td><td>Leave full screen (after closing an open menu or the search)</td></tr>
@@ -397,11 +399,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
           <tr><td><kbd>Ctrl+Alt+C</kbd></td><td><code>.tex</code> only</td><td>Clean aux files (<code>.aux</code>, <code>.log</code>, <code>.fls</code>, &hellip;)</td></tr>
           <tr><td><kbd>Ctrl+E</kbd></td><td><code>.tex</code> only</td><td>Wrap selection in <code>\begin{...}...\end{...}</code></td></tr>
           <tr><td><kbd>Ctrl+Shift+M</kbd></td><td><code>.tex</code> only</td><td>Insert / wrap selection in inline math <code>$ ... $</code></td></tr>
-          <tr><td><kbd>Ctrl+Alt+A</kbd></td><td><code>.tex</code> only</td><td>Insert / wrap selection in <code>\left| ... \right|</code></td></tr>
+          <tr><td><kbd>Ctrl+Alt+A</kbd></td><td>Global</td><td>Toggle Explorer sidebar (works inside <code>.tex</code> too)</td></tr>
+          <tr><td><kbd>Ctrl+Alt+G</kbd></td><td>Global</td><td>Open &amp; focus Antigravity chat panel (works inside <code>.tex</code> too)</td></tr>
           <tr><td><kbd>$</kbd> / <kbd>$$</kbd></td><td><code>.tex</code> only</td><td>Smart auto-close (<code>$|$</code> &rarr; <code>$$|$$</code>), symmetric Backspace, overtype &amp; live <code>$$...$$</code> Math Preview</td></tr>
-          <tr><td><kbd>alp</kbd>, <kbd>gamm</kbd>, <kbd>lam</kbd>, <kbd>phi</kbd>, <kbd>thet</kbd>, <kbd>Gamm</kbd>, &hellip;</td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>36 context-aware Greek shortcuts (auto-wrapped in <code>$...$</code> outside math, bare inside math)</td></tr>
-          <tr><td><kbd>pard</kbd>, <kbd>lid</kbd>, <kbd>nab</kbd>, <kbd>dcov</kbd>, <kbd>bar</kbd>, <kbd>tilde</kbd>, <kbd>mfr</kbd>, <kbd>dot</kbd>, <kbd>norm</kbd>, <kbd>inn</kbd>, <kbd>RR</kbd>, <kbd>PP</kbd>, <kbd>EE</kbd>, &hellip;</td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>19 context-aware differential geometry, accent, norm, operator &amp; blackboard-bold wrappers</td></tr>
-          <tr><td><kbd>qbox</kbd>, <kbd>aln</kbd>, <kbd>frac</kbd>, <kbd>pmat</kbd>, <kbd>vmat</kbd>, <kbd>thm</kbd>, <kbd>def</kbd>, <kbd>cor</kbd>, <kbd>claim</kbd>, <kbd>prop</kbd>, <kbd>prf</kbd>, <kbd>env</kbd></td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>12 instant math, theorem &amp; proof skeletons</td></tr>
+          <tr><td><kbd>alp</kbd>, <kbd>gamm</kbd>, <kbd>kapp</kbd>, <kbd>lam</kbd>, <kbd>phi</kbd>, <kbd>thet</kbd>, <kbd>Gamm</kbd>, &hellip;</td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>36 context-aware Greek shortcuts (auto-wrapped in <code>$...$</code> outside math, bare inside math)</td></tr>
+          <tr><td><kbd>&lt;=</kbd>, <kbd>&gt;=</kbd>, <kbd>prec</kbd>, <kbd>set</kbd>, <kbd>member</kbd>, <kbd>!member</kbd>, <kbd>union</kbd>/<kbd>cup</kbd>, <kbd>cap</kbd>/<kbd>Cap</kbd>, <kbd>min</kbd>/<kbd>max</kbd>, <kbd>int</kbd>/<kbd>Int</kbd>, <kbd>RR</kbd>, <kbd>NN</kbd>, <kbd>FF</kbd>, <kbd>PP</kbd>, <kbd>EE</kbd>, &hellip;</td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>56 context-aware math, set, relation, extrema, integral, accent, abs/norm &amp; blackboard-bold wrappers</td></tr>
+          <tr><td><kbd>question</kbd>, <kbd>solution</kbd>, <kbd>wlog</kbd>, <kbd>Wlog</kbd>, <kbd>Gold</kbd>, <kbd>elf</kbd>, <kbd>gelf</kbd>, <kbd>underline</kbd>, <kbd>term</kbd>, <kbd>qbox</kbd>, <kbd>aln</kbd>, <kbd>frac</kbd>, &hellip;</td><td><code>.tex</code> + <kbd>Tab</kbd></td><td>21 instant math, environment &amp; styling skeletons (zero template leaks)</td></tr>
           <tr><td><kbd>P</kbd> / <kbd>L</kbd> / <kbd>E</kbd> / <kbd>H</kbd> / <kbd>S</kbd></td><td>PDF Viewer</td><td>GPU Canvas Ink menu (Pen, 3-size Highlighter, dashed-circle Eraser; <kbd>Shift</kbd> = straight line; <kbd>Hold Space</kbd> = 0-ms Hand pan; <kbd>H</kbd>/<kbd>S</kbd> exit)</td></tr>
           <tr><td><kbd>T</kbd> / <kbd>X</kbd> / <kbd>C</kbd> / <kbd>B</kbd> / <kbd>M</kbd> / <kbd>V</kbd> / <kbd>W</kbd></td><td>PDF Viewer</td><td>Cycle PDF Theme / Toggle Pages Sidebar / Next Color / Next Brush Size / Seamless Continuous Scroll / Cycle Spreads / Fit Width&harr;Page</td></tr>
         </tbody>
@@ -469,10 +472,12 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
       { name: 'LectureNotes(English)-Boxes', cat: 'LectureNotes', lang: 'English', engine: 'latexmk', desc: 'Double-rule title + TOC + violet/gray callout boxes.' },
       { name: 'LectureNotes(English)-Classic', cat: 'LectureNotes', lang: 'English', engine: 'latexmk', desc: 'Clean unboxed academic notes (Title Page, TOC, shared counters).' },
       { name: 'LectureNotes(English)-Modern', cat: 'LectureNotes', lang: 'English', engine: 'latexmk (Xe)', desc: 'Bold sans headings, Georgia body, 3D surface & 2D vector-field plots.' },
-      { name: 'LectureNotes(English)-Shiri', cat: 'LectureNotes', lang: 'English', engine: 'latexmk', desc: 'Floating white title pills on white & gray cards, [1.1] equations.' },
+      { name: 'LectureNotes(English)-FloatingCards', cat: 'LectureNotes', lang: 'English', engine: 'latexmk', desc: 'Floating white title pills on white & gray cards, [1.1] equations.' },
       { name: 'LectureNotes(Hebrew)-Boxes', cat: 'LectureNotes', lang: 'Hebrew', engine: 'latexmk (Xe)', desc: 'Hebrew RTL double-rule title + TOC + violet keybox.' },
       { name: 'LectureNotes(Hebrew)-Modern', cat: 'LectureNotes', lang: 'Hebrew', engine: 'latexmk (Xe)', desc: 'Hebrew RTL modern lecture notes with 3D & 2D pgfplots graphs.' },
-      { name: 'LectureNotes(Hebrew)-Shiri', cat: 'LectureNotes', lang: 'Hebrew', engine: 'latexmk (Xe)', desc: 'Classic unboxed Hebrew David lecture notes with centered title & TOC.' },
+      { name: 'LectureNotes(Hebrew)-Classic', cat: 'LectureNotes', lang: 'Hebrew', engine: 'latexmk (Xe)', desc: 'Classic unboxed Hebrew David lecture notes with centered title & TOC.' },
+      { name: 'Slides(English)', cat: 'Slides', lang: 'English', engine: 'pdfLaTeX', desc: 'Clean 16:9 Beamer slides, navy/teal/amber bars, question callout & alert blocks.' },
+      { name: 'Slides(Hebrew)', cat: 'Slides', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL 16:9 Beamer slides, Segoe UI, teal bars, question callout & alert blocks.' },
       { name: 'Exam(English)-Modern', cat: 'Exam', lang: 'English', engine: 'XeLaTeX', desc: 'Dotted ID/Seat boxes, golden banner, rules, graph-grid answer area.' },
       { name: 'Exam(English)-Classic', cat: 'Exam', lang: 'English', engine: 'pdfLaTeX', desc: 'Classic cover table, rules, double-ruled framed answer boxes.' },
       { name: 'Exam(Hebrew)-Modern', cat: 'Exam', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL dotted ID/seat boxes, banner, graph-grid answer area.' },

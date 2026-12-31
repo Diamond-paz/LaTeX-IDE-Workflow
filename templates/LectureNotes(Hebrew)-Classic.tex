@@ -2,9 +2,8 @@
 \documentclass[11pt,a4paper]{article}
 
 % =============================================================================
-% Template: LectureNotes(Hebrew)-Shiri
-% Blueprint: #Chedva3_Master2026.pdf (Shiri Artstein's Hebrew Chedva 3 Notes)
-%   - Clean centered title page + TOC
+% Template: LectureNotes(Hebrew)-Classic
+% Style: Clean centered title page + TOC + unboxed Hebrew RTL typography
 %   - Classic unboxed David Hebrew typography
 %   - Running section header with top rule + centered page number
 %   - Shared numbered הגדרה / משפט / טענה / למה / מסקנה / הערה + הוכחה
@@ -53,23 +52,23 @@
 \newfontfamily\englishfont{Latin Modern Roman}
 
 % --- Metadata ---
-\newcommand{\courseTitle}{סיכומים בחדו״א 3}
-\newcommand{\courseTerm}{תשפ״ו}
+\newcommand{\courseTitle}{סיכומי הרצאות במתמטיקה}
+\newcommand{\courseTerm}{סמסטר / שנת לימודים}
 \newcommand{\authorName}{נערך על ידי השם שלך}
-\newcommand{\universityName}{אוניברסיטת תל אביב}
+\newcommand{\universityName}{שם האוניברסיטה}
 
-% --- Running Header & Footer (Exact match to #Chedva3_Master2026.pdf) ---
+% --- Running Header & Footer ---
 \pagestyle{fancy}
 \fancyhf{}
 \rhead{\small\nouppercase{\leftmark}}
 \cfoot{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 
-% --- Shiri's Classic Unboxed Environments (shared counter within subsection) ---
+% --- Classic Unboxed Environments (shared counter within subsection) ---
 \newcounter{stmt}[subsection]
 \renewcommand{\thestmt}{\thesubsection.\arabic{stmt}}
 
-\newcommand{\newshirienv}[2]{%
+\newcommand{\newnoteenv}[2]{%
   \newenvironment{#1}[1][]{%
     \refstepcounter{stmt}%
     \par\vspace{0.65em}\noindent\textbf{#2 \thestmt%
@@ -78,11 +77,11 @@
     \par\vspace{0.35em}%
   }%
 }
-\newshirienv{definition}{הגדרה}
-\newshirienv{theorem}{משפט}
-\newshirienv{lemma}{למה}
-\newshirienv{claim}{טענה}
-\newshirienv{corollary}{מסקנה}
+\newnoteenv{definition}{הגדרה}
+\newnoteenv{theorem}{משפט}
+\newnoteenv{lemma}{למה}
+\newnoteenv{claim}{טענה}
+\newnoteenv{corollary}{מסקנה}
 
 \newenvironment{remark}[1][]{%
   \refstepcounter{stmt}%
@@ -119,7 +118,7 @@
 
 \begin{document}
 
-% --- Centered Title Page (Exact match to #Chedva3_Master2026.pdf) ---
+% --- Centered Title Page ---
 \thispagestyle{empty}
 \begin{center}
   \vspace*{5.5cm}
@@ -135,7 +134,7 @@
 
 % =============================================================================
 \section{המרחב המטרי $\R^n$}
-\subsection{חזרה על חדו״א 2 --- הגדרות וטופולוגיה}
+\subsection{חזרה --- הגדרות ומושגי יסוד}
 
 \begin{definition}[נקודת סגור, סגור]
   יהי $X$ מרחב מטרי. תהי $A \subset X$ ונקודה $x_0 \in X$. נאמר שהיא נקודת סגור של $A$ אם לכל $r > 0$ מתקיים

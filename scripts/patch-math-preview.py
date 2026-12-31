@@ -7,6 +7,10 @@
      and TeX programming macros) so one non-math helper never breaks `\\norm`, `\\abs`,
      `\\R`, etc. in Math Preview.
 
+  4. out/src/preview/math-preview-panel.js — size Math Preview panel to a
+     compact ~22% height (leaving side-by-side PDF column width untouched) and
+     tighten #math padding.
+
 Usage:
     python scripts/patch-math-preview.py
 
@@ -211,6 +215,208 @@ def patch_newcommandfinder(ncf_js: Path, label: str) -> None:
     print(f"Patched & verified -> [{label}] {ncf_js}")
 
 
+MP_MARKER = "// --- paz-patch: compactMathPreviewPanel v2 ---"
+
+MP_HELPER = f"""{MP_MARKER}
+function countLeaves(node) {{
+    if (!node || !Array.isArray(node.groups) || node.groups.length === 0) {{
+        return 1;
+    }}
+    let total = 0;
+    for (const child of node.groups) {{
+        total += countLeaves(child);
+    }}
+    return total;
+}}
+function resizeVerticalBranch(groups, targetIdx, ratio = 0.22) {{
+    if (!Array.isArray(groups) || groups.length < 2 || targetIdx < 0 || targetIdx >= groups.length) {{
+        return false;
+    }}
+    const count = groups.length;
+    const total = groups.reduce((sum, g) => sum + (typeof g.size === 'number' && g.size > 0 ? g.size : 1 / count), 0);
+    const targetCur = typeof groups[targetIdx].size === 'number' && groups[targetIdx].size > 0 ? groups[targetIdx].size : 1 / count;
+    const targetSize = total * ratio;
+    const remaining = total - targetSize;
+    const otherTotal = total - targetCur;
+    for (let i = 0; i < count; i++) {{
+        if (i === targetIdx) {{
+            groups[i].size = targetSize;
+        }} else {{
+            const cur = typeof groups[i].size === 'number' && groups[i].size > 0 ? groups[i].size : 1 / count;
+            groups[i].size = otherTotal > 0 ? remaining * (cur / otherTotal) : remaining / (count - 1);
+        }}
+    }}
+    return true;
+}}
+function computeCompactMathLayoutDiff(layoutBefore, layoutAfter, editorGroup, ratio = 0.22, fallbackColIdx = -1) {{
+    if (!layoutAfter || !Array.isArray(layoutAfter.groups)) {{
+        return false;
+    }}
+    const wantLast = editorGroup !== 'above';
+    const rootOrientation = typeof layoutAfter.orientation === 'number' ? layoutAfter.orientation : 0;
+
+    // Case 1A: Single group flipped root orientation to vertical [top, bottom]
+    if (layoutBefore && countLeaves(layoutBefore) === 1 && rootOrientation === 1 && layoutAfter.groups.length >= 2) {{
+        const targetIdx = wantLast ? layoutAfter.groups.length - 1 : 0;
+        return resizeVerticalBranch(layoutAfter.groups, targetIdx, ratio);
+    }}
+
+    // Case 1B & 1C: Parallel tree diff finds the exact vertical branch that gained a leaf
+    function diffWalk(beforeNode, afterNode, orientation) {{
+        if (!afterNode || !Array.isArray(afterNode.groups) || afterNode.groups.length === 0) {{
+            return false;
+        }}
+        const beforeHasGroups = Boolean(beforeNode && Array.isArray(beforeNode.groups) && beforeNode.groups.length > 0);
+        if (!beforeHasGroups && orientation === 1 && afterNode.groups.length >= 2) {{
+            const targetIdx = wantLast ? afterNode.groups.length - 1 : 0;
+            return resizeVerticalBranch(afterNode.groups, targetIdx, ratio);
+        }}
+        if (beforeHasGroups) {{
+            if (orientation === 1 && afterNode.groups.length === beforeNode.groups.length + 1) {{
+                const targetIdx = wantLast ? afterNode.groups.length - 1 : 0;
+                return resizeVerticalBranch(afterNode.groups, targetIdx, ratio);
+            }}
+            const pairs = Math.min(beforeNode.groups.length, afterNode.groups.length);
+            for (let i = 0; i < pairs; i++) {{
+                if (diffWalk(beforeNode.groups[i], afterNode.groups[i], 1 - orientation)) {{
+                    return true;
+                }}
+            }}
+        }}
+        return false;
+    }}
+    if (layoutBefore && diffWalk(layoutBefore, layoutAfter, rootOrientation)) {{
+        return true;
+    }}
+
+    // Case 2: Pre-existing target below/above group (leaf count unchanged)
+    if (rootOrientation === 1 && layoutAfter.groups.length >= 2) {{
+        const targetIdx = wantLast ? layoutAfter.groups.length - 1 : 0;
+        return resizeVerticalBranch(layoutAfter.groups, targetIdx, ratio);
+    }}
+    if (rootOrientation === 0 && fallbackColIdx >= 0 && fallbackColIdx < layoutAfter.groups.length) {{
+        const col = layoutAfter.groups[fallbackColIdx];
+        if (col && Array.isArray(col.groups) && col.groups.length >= 2) {{
+            const targetIdx = wantLast ? col.groups.length - 1 : 0;
+            return resizeVerticalBranch(col.groups, targetIdx, ratio);
+        }}
+    }}
+    function findFirstVertical(node, orientation) {{
+        if (!node || !Array.isArray(node.groups) || node.groups.length === 0) {{
+            return false;
+        }}
+        if (orientation === 1 && node.groups.length >= 2) {{
+            const targetIdx = wantLast ? node.groups.length - 1 : 0;
+            return resizeVerticalBranch(node.groups, targetIdx, ratio);
+        }}
+        for (const child of node.groups) {{
+            if (findFirstVertical(child, 1 - orientation)) {{
+                return true;
+            }}
+        }}
+        return false;
+    }}
+    return findFirstVertical(layoutAfter, rootOrientation);
+}}
+async function openAndResizeMathPreview(panel, editorGroup) {{
+    const grp = editorGroup || 'below';
+    if (grp !== 'below' && grp !== 'above') {{
+        await (0, webview_1.moveWebviewPanel)(panel, grp);
+        return;
+    }}
+    let layoutBefore = undefined;
+    try {{
+        layoutBefore = await vscode.commands.executeCommand('vscode.getEditorLayout');
+    }} catch (_) {{ /* ignore */ }}
+    panel.reveal(undefined, false);
+    const moveCmd = grp === 'below' ? 'workbench.action.moveEditorToBelowGroup' : 'workbench.action.moveEditorToAboveGroup';
+    const focusBackCmd = grp === 'below' ? 'workbench.action.focusAboveGroup' : 'workbench.action.focusBelowGroup';
+    await vscode.commands.executeCommand(moveCmd);
+    await new Promise((r) => setTimeout(r, 50));
+    try {{
+        const layoutAfter = await vscode.commands.executeCommand('vscode.getEditorLayout');
+        let fallbackColIdx = -1;
+        if (layoutAfter && layoutAfter.orientation === 0 && Array.isArray(layoutAfter.groups) && vscode.window.tabGroups && Array.isArray(vscode.window.tabGroups.all)) {{
+            // Map active column / Math Preview tab group index onto top-level horizontal branches
+            const groups = vscode.window.tabGroups.all;
+            const mpGroup = groups.find((g) => Array.isArray(g.tabs) && g.tabs.some((t) => t.label === 'Math Preview')) || vscode.window.tabGroups.activeTabGroup;
+            if (mpGroup) {{
+                let leafSeen = 0;
+                for (let ci = 0; ci < layoutAfter.groups.length; ci++) {{
+                    const leaves = countLeaves(layoutAfter.groups[ci]);
+                    const colIdx = groups.indexOf(mpGroup);
+                    if (colIdx >= leafSeen && colIdx < leafSeen + leaves) {{
+                        fallbackColIdx = ci;
+                        break;
+                    }}
+                    leafSeen += leaves;
+                }}
+            }}
+        }}
+        if (layoutAfter && computeCompactMathLayoutDiff(layoutBefore, layoutAfter, grp, 0.22, fallbackColIdx)) {{
+            await vscode.commands.executeCommand('vscode.setEditorLayout', layoutAfter);
+        }}
+    }} catch (_) {{ /* ignore layout resize errors */ }}
+    await vscode.commands.executeCommand(focusBackCmd);
+}}
+"""
+
+MP_OLD_OPEN = """    if (activeDocument) {
+        void (0, webview_1.moveWebviewPanel)(panel, editorGroup);
+    }"""
+
+MP_NEW_OPEN = """    if (activeDocument) {
+        void openAndResizeMathPreview(panel, editorGroup);
+    }"""
+
+MP_OLD_CSS = """            #math {
+                padding-top: 35px;
+                padding-left: 50px;
+            }"""
+
+MP_NEW_CSS = """            #mathBlock {
+                display: flex;
+                align-items: center;
+                min-height: 100vh;
+                box-sizing: border-box;
+                padding: 10px 24px;
+            }
+            #math {
+                padding: 0;
+                max-width: 100%;
+            }"""
+
+
+def patch_math_preview_panel(mp_js: Path, label: str) -> None:
+    text = mp_js.read_text(encoding="utf-8")
+    bak = mp_js.with_suffix(".js.orig.bak")
+    if not bak.exists() and MP_MARKER not in text:
+        shutil.copy2(mp_js, bak)
+
+    if MP_MARKER in text:
+        print(f"Already patched -> [{label}] {mp_js}")
+        return
+
+    # Seamlessly upgrade from v1 patch using the saved clean backup
+    if "compactMathPreviewPanel" in text and bak.exists():
+        text = bak.read_text(encoding="utf-8")
+
+    anchor = "function open() {"
+    assert anchor in text, f"Could not find open() anchor in {mp_js}"
+    assert MP_OLD_OPEN in text, f"Could not find moveWebviewPanel call in {mp_js}"
+    assert MP_OLD_CSS in text, f"Could not find #math CSS block in {mp_js}"
+
+    patched = text.replace(anchor, MP_HELPER + anchor, 1)
+    patched = patched.replace(MP_OLD_OPEN, MP_NEW_OPEN, 1)
+    patched = patched.replace(MP_OLD_CSS, MP_NEW_CSS, 1)
+    mp_js.write_text(patched, encoding="utf-8")
+    res = subprocess.run(["node", "-c", str(mp_js)], capture_output=True, text=True)
+    if res.returncode != 0:
+        shutil.copy2(bak, mp_js)
+        raise RuntimeError(f"Syntax check failed for {mp_js}: {res.stderr}")
+    print(f"Patched & verified -> [{label}] {mp_js}")
+
+
 def main() -> None:
     userprofile = Path(os.environ["USERPROFILE"])
     targets = [
@@ -232,6 +438,9 @@ def main() -> None:
             ncf_js = lw_dir / "out" / "src" / "parse" / "newcommandfinder.js"
             if ncf_js.exists():
                 patch_newcommandfinder(ncf_js, f"{label} ({lw_dir.name})")
+            mp_js = lw_dir / "out" / "src" / "preview" / "math-preview-panel.js"
+            if mp_js.exists():
+                patch_math_preview_panel(mp_js, f"{label} ({lw_dir.name})")
     assert found > 0, "No LaTeX Workshop installations found!"
 
 

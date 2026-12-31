@@ -108,10 +108,8 @@ foreach ($r in $roots) {
     if (-not (Test-Path $r.Path)) { continue }
 
     if (-not $PatchLangOnly) {
-        # 1. Remove older versions and install / update the local extension folder
-        Get-ChildItem -Path $r.Path -Directory -Filter "$($pkg.publisher).$($pkg.name)-*" -ErrorAction SilentlyContinue |
-            Where-Object { $_.Name -ne $extFolderName } |
-            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
+        # 1. Populate the new version folder FIRST, update extensions.json, THEN prune older versions
+        #    so VS Code's running sharedProcess doesn't fire onDidRemoveExtensions mid-upgrade.
         $destExt = Join-Path $r.Path $extFolderName
         New-Item -ItemType Directory -Force -Path $destExt | Out-Null
         Copy-Item -LiteralPath (Join-Path $srcDir 'package.json') -Destination (Join-Path $destExt 'package.json') -Force
@@ -121,6 +119,19 @@ foreach ($r in $roots) {
         }
         if (Test-Path (Join-Path $srcDir 'xopp-codec.js')) {
             Copy-Item -LiteralPath (Join-Path $srcDir 'xopp-codec.js') -Destination (Join-Path $destExt 'xopp-codec.js') -Force
+        }
+        if (Test-Path (Join-Path $srcDir 'block-context.js')) {
+            Copy-Item -LiteralPath (Join-Path $srcDir 'block-context.js') -Destination (Join-Path $destExt 'block-context.js') -Force
+        }
+        if (Test-Path (Join-Path $srcDir 'dollar-logic.js')) {
+            Copy-Item -LiteralPath (Join-Path $srcDir 'dollar-logic.js') -Destination (Join-Path $destExt 'dollar-logic.js') -Force
+        }
+        if (Test-Path (Join-Path $srcDir 'delimiter-nav.js')) {
+            Copy-Item -LiteralPath (Join-Path $srcDir 'delimiter-nav.js') -Destination (Join-Path $destExt 'delimiter-nav.js') -Force
+        }
+        $instSrc = Join-Path $repoRoot 'config\latex-dictation.instructions.md'
+        if (Test-Path $instSrc) {
+            Copy-Item -LiteralPath $instSrc -Destination (Join-Path $destExt 'latex-dictation.instructions.md') -Force
         }
         # Save local repo root pointer so extension.js can auto-heal after LaTeX Workshop updates
         [System.IO.File]::WriteAllText((Join-Path $destExt 'repo-root.txt'), $repoRoot, (New-Object System.Text.UTF8Encoding $false))
@@ -134,6 +145,9 @@ foreach ($r in $roots) {
         if (Test-Path $extJson) {
             $regPy | python - $extJson "$($pkg.publisher).$($pkg.name)" $pkg.version $extFolderName $destExt
         }
+        Get-ChildItem -Path $r.Path -Directory -Filter "$($pkg.publisher).$($pkg.name)-*" -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -ne $extFolderName } |
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
         Write-Output "Installed $extFolderName -> [$($r.Name)] $destExt"
     }
 
@@ -149,4 +163,11 @@ foreach ($r in $roots) {
         $patchPy | python - $langCfg
         Write-Output "Patched latex-language-configuration.json -> [$($r.Name)] $($lw.Name)"
     }
+}
+
+# Refresh separated inline snippets & templates-catalog.json in deployed extension folders
+$syncPy = Join-Path $repoRoot 'scripts\sync-snippets.py'
+if (-not $PatchLangOnly -and (Test-Path $syncPy)) {
+    python $syncPy --target both | Out-Null
+    Write-Output "Refreshed templates-catalog.json & inline-only latex.json"
 }

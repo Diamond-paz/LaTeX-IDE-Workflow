@@ -1,8 +1,12 @@
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 const { execFile, spawn } = require('child_process');
 const vscode = require('vscode');
 const { startInkServer, saveInkFiles, requestZournalForwardSearch, isPdfReaderOpen } = require('./ink-server');
+const { getInlineInsertionContext } = require('./block-context');
+const { decideDollarEdit, extractLocalParagraphLines } = require('./dollar-logic');
+const { computeTabOutOffset, computeShiftTabInOffset } = require('./delimiter-nav');
 
 // ============================================================================
 // Context-Aware Greek Letter Shortcuts (36 total)
@@ -25,7 +29,7 @@ const GREEK_LETTERS = [
   ['eta',  'eta',        'η'],
   ['thet', 'theta',      'θ'],
   ['iot',  'iota',       'ι'],
-  ['kap',  'kappa',      'κ'],
+  ['kapp', 'kappa',      'κ'],
   ['lam',  'lambda',     'λ'],
   ['mu',   'mu',         'μ'],
   ['nu',   'nu',         'ν'],
@@ -62,6 +66,8 @@ const MATH_WRAPPERS = [
   { prefix: 'ddot',   mathSnippet: '\\\\ddot{$1}$0',  textSnippet: '\\$\\\\ddot{$1}\\$$0',  detailMath: 'ẍ  \\ddot{} (math mode)',    detailText: 'ẍ  $\\ddot{}$ (auto-wrapped)' },
   { prefix: 'prime',  mathSnippet: '{$1}\'$0',        textSnippet: '\\${$1}\'\\$$0',        detailMath: "x′  {}' (math mode)",        detailText: "x′  ${}'$ (auto-wrapped)" },
   { prefix: 'pprime', mathSnippet: '{$1}\'\'$0',      textSnippet: '\\${$1}\'\'\\$$0',      detailMath: "x″  {}'' (math mode)",       detailText: "x″  ${}''$ (auto-wrapped)" },
+  { prefix: 'abs',    mathSnippet: '\\\\abs{$1}$0',   textSnippet: '\\$\\\\abs{$1}\\$$0',   detailMath: '|x|  \\abs{} (math mode)',     detailText: '|x|  $\\abs{}$ (auto-wrapped)' },
+  { prefix: 'abss',   mathSnippet: '\\\\abs{$1}_{$2}$0', textSnippet: '\\$\\\\abs{$1}_{$2}\\$$0', detailMath: '|x|_y  \\abs{}_{} (math mode)', detailText: '|x|_y  $\\abs{}_{}$ (auto-wrapped)' },
   { prefix: 'norm',   mathSnippet: '\\\\norm{$1}$0',  textSnippet: '\\$\\\\norm{$1}\\$$0',  detailMath: '‖x‖  \\norm{} (math mode)',   detailText: '‖x‖  $\\norm{}$ (auto-wrapped)' },
   { prefix: 'nnorm',  mathSnippet: '\\\\left|\\\\mkern-2mu\\\\left|\\\\mkern-2mu\\\\left|$1\\\\right|\\\\mkern-2mu\\\\right|\\\\mkern-2mu\\\\right|$0', textSnippet: '\\$\\\\left|\\\\mkern-2mu\\\\left|\\\\mkern-2mu\\\\left|$1\\\\right|\\\\mkern-2mu\\\\right|\\\\mkern-2mu\\\\right|\\$$0', detailMath: '⦀x⦀  |||x||| (math mode)', detailText: '⦀x⦀  $|||x|||$ (auto-wrapped)' },
   { prefix: 'inn',    mathSnippet: '\\\\inner{$1}{$2}$0', textSnippet: '\\$\\\\inner{$1}{$2}\\$$0', detailMath: '⟨u,v⟩  \\inner{}{} (math mode)', detailText: '⟨u,v⟩  $\\inner{}{}$ (auto-wrapped)' },
@@ -77,8 +83,47 @@ const MATH_WRAPPERS = [
   { prefix: 'mfr',    mathSnippet: '\\\\mathfrak{$1}$0',     textSnippet: '\\$\\\\mathfrak{$1}\\$$0',     detailMath: '𝔤  \\mathfrak{} (math mode)',        detailText: '𝔤  $\\mathfrak{}$ (auto-wrapped)' },
   // Blackboard-bold sets & probability operators
   { prefix: 'RR',     mathSnippet: '\\\\mathbb{R}$0',        textSnippet: '\\$\\\\mathbb{R}\\$$0',        detailMath: 'ℝ  \\mathbb{R} (math mode)',         detailText: 'ℝ  $\\mathbb{R}$ (auto-wrapped)' },
+  { prefix: 'NN',     mathSnippet: '\\\\mathbb{N}$0',        textSnippet: '\\$\\\\mathbb{N}\\$$0',        detailMath: 'ℕ  \\mathbb{N} (math mode)',         detailText: 'ℕ  $\\mathbb{N}$ (auto-wrapped)' },
+  { prefix: 'FF',     mathSnippet: '\\\\mathbb{F}$0',        textSnippet: '\\$\\\\mathbb{F}\\$$0',        detailMath: '𝔽  \\mathbb{F} (math mode)',         detailText: '𝔽  $\\mathbb{F}$ (auto-wrapped)' },
   { prefix: 'PP',     mathSnippet: '\\\\mathbb{P}$0',        textSnippet: '\\$\\\\mathbb{P}\\$$0',        detailMath: 'ℙ  \\mathbb{P} (math mode)',         detailText: 'ℙ  $\\mathbb{P}$ (auto-wrapped)' },
   { prefix: 'EE',     mathSnippet: '\\\\mathbb{E}$0',        textSnippet: '\\$\\\\mathbb{E}\\$$0',        detailMath: '𝔼  \\mathbb{E} (math mode)',         detailText: '𝔼  $\\mathbb{E}$ (auto-wrapped)' },
+  // Extrema & integrals
+  { prefix: 'min',    mathSnippet: '\\\\min$0',              textSnippet: '\\$\\\\min\\$$0',              detailMath: 'min  \\min (math mode)',             detailText: 'min  $\\min$ (auto-wrapped)' },
+  { prefix: 'Min',    mathSnippet: '\\\\min_{${1}} ${2}$0',  textSnippet: '\\$\\\\min_{${1}} ${2}\\$$0',  detailMath: 'min_x  \\min_{} (math mode)',        detailText: 'min_x  $\\min_{}$ (auto-wrapped)' },
+  { prefix: 'max',    mathSnippet: '\\\\max$0',              textSnippet: '\\$\\\\max\\$$0',              detailMath: 'max  \\max (math mode)',             detailText: 'max  $\\max$ (auto-wrapped)' },
+  { prefix: 'Max',    mathSnippet: '\\\\max_{${1}} ${2}$0',  textSnippet: '\\$\\\\max_{${1}} ${2}\\$$0',  detailMath: 'max_x  \\max_{} (math mode)',        detailText: 'max_x  $\\max_{}$ (auto-wrapped)' },
+  { prefix: 'int',    mathSnippet: '\\\\int ${1:f(x)} \\\\, d${2:x}$0',                        textSnippet: '\\$\\\\int ${1:f(x)} \\\\, d${2:x}\\$$0',                        detailMath: '∫  \\int f(x) \\, dx (math mode)',       detailText: '∫  $\\int f(x) \\, dx$ (auto-wrapped)' },
+  { prefix: 'Int',    mathSnippet: '\\\\int_{${1:a}}^{${2:b}} ${3:f(x)} \\\\, d${4:x}$0',      textSnippet: '\\$\\\\int_{${1:a}}^{${2:b}} ${3:f(x)} \\\\, d${4:x}\\$$0',      detailMath: '∫_a^b  \\int_a^b f(x) \\, dx (math mode)', detailText: '∫_a^b  $\\int_a^b f(x) \\, dx$ (auto-wrapped)' },
+  // Inequalities & order relations
+  { prefix: '<=',     mathSnippet: '\\\\leq$0',              textSnippet: '\\$\\\\leq\\$$0',              detailMath: '≤  \\leq (math mode)',               detailText: '≤  $\\leq$ (auto-wrapped)' },
+  { prefix: '>=',     mathSnippet: '\\\\geq$0',              textSnippet: '\\$\\\\geq\\$$0',              detailMath: '≥  \\geq (math mode)',               detailText: '≥  $\\geq$ (auto-wrapped)' },
+  { prefix: 'prec',   mathSnippet: '\\\\prec$0',             textSnippet: '\\$\\\\prec\\$$0',             detailMath: '≺  \\prec (math mode)',              detailText: '≺  $\\prec$ (auto-wrapped)' },
+  { prefix: 'succ',   mathSnippet: '\\\\succ$0',             textSnippet: '\\$\\\\succ\\$$0',             detailMath: '≻  \\succ (math mode)',              detailText: '≻  $\\succ$ (auto-wrapped)' },
+  { prefix: 'preceq', mathSnippet: '\\\\preccurlyeq$0',      textSnippet: '\\$\\\\preccurlyeq\\$$0',      detailMath: '≼  \\preccurlyeq (math mode)',      detailText: '≼  $\\preccurlyeq$ (auto-wrapped)' },
+  { prefix: 'succeq', mathSnippet: '\\\\succcurlyeq$0',      textSnippet: '\\$\\\\succcurlyeq\\$$0',      detailMath: '≽  \\succcurlyeq (math mode)',      detailText: '≽  $\\succcurlyeq$ (auto-wrapped)' },
+  // Sets, membership, embeddings & degree
+  { prefix: 'set',    mathSnippet: '\\\\{ $1 \\\\\\}$0',      textSnippet: '\\$\\\\{ $1 \\\\\\}\\$$0',      detailMath: '{…}  \\{ \\} (math mode)',           detailText: '{…}  $\\{ \\}$ (auto-wrapped)' },
+  { prefix: 'member', mathSnippet: '\\\\in$0',               textSnippet: '\\$\\\\in\\$$0',               detailMath: '∈  \\in (math mode)',                detailText: '∈  $\\in$ (auto-wrapped)' },
+  { prefix: '!member', mathSnippet: '\\\\notin$0',           textSnippet: '\\$\\\\notin\\$$0',           detailMath: '∉  \\notin (math mode)',             detailText: '∉  $\\notin$ (auto-wrapped)' },
+  { prefix: 'sub',    mathSnippet: '\\\\subset$0',           textSnippet: '\\$\\\\subset\\$$0',           detailMath: '⊂  \\subset (math mode)',            detailText: '⊂  $\\subset$ (auto-wrapped)' },
+  { prefix: 'subeq',  mathSnippet: '\\\\subseteq$0',         textSnippet: '\\$\\\\subseteq\\$$0',         detailMath: '⊆  \\subseteq (math mode)',          detailText: '⊆  $\\subseteq$ (auto-wrapped)' },
+  { prefix: 'Emb',    mathSnippet: '\\\\hookrightarrow$0',   textSnippet: '\\$\\\\hookrightarrow\\$$0',   detailMath: '↪  \\hookrightarrow (math mode)',    detailText: '↪  $\\hookrightarrow$ (auto-wrapped)' },
+  { prefix: 'deg',    mathSnippet: '\\\\deg_{$1}{$2}$0',     textSnippet: '\\$\\\\deg_{$1}{$2}\\$$0',     detailMath: 'deg_{G}{v}  \\deg_{}{} (math mode)', detailText: 'deg_{G}{v}  $\\deg_{}{}$ (auto-wrapped)' },
+  // Set union, intersection & related operators (lowercase = binary, Capitalized = indexed)
+  { prefix: 'union',  mathSnippet: '\\\\cup$0',              textSnippet: '\\$\\\\cup\\$$0',              detailMath: '∪  \\cup (math mode)',               detailText: '∪  $\\cup$ (auto-wrapped)' },
+  { prefix: 'Union',  mathSnippet: '\\\\bigcup_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}$0',    textSnippet: '\\$\\\\bigcup_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}\\$$0',    detailMath: '⋃  \\bigcup_{i∈I} A_i (math mode)',    detailText: '⋃  $\\bigcup_{i∈I} A_i$ (auto-wrapped)' },
+  { prefix: 'cup',    mathSnippet: '\\\\cup$0',              textSnippet: '\\$\\\\cup\\$$0',              detailMath: '∪  \\cup (math mode)',               detailText: '∪  $\\cup$ (auto-wrapped)' },
+  { prefix: 'Cup',    mathSnippet: '\\\\bigcup_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}$0',    textSnippet: '\\$\\\\bigcup_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}\\$$0',    detailMath: '⋃  \\bigcup_{i∈I} A_i (math mode)',    detailText: '⋃  $\\bigcup_{i∈I} A_i$ (auto-wrapped)' },
+  { prefix: 'cap',    mathSnippet: '\\\\cap$0',              textSnippet: '\\$\\\\cap\\$$0',              detailMath: '∩  \\cap (math mode)',               detailText: '∩  $\\cap$ (auto-wrapped)' },
+  { prefix: 'Cap',    mathSnippet: '\\\\bigcap_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}$0',    textSnippet: '\\$\\\\bigcap_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}\\$$0',    detailMath: '⋂  \\bigcap_{i∈I} A_i (math mode)',    detailText: '⋂  $\\bigcap_{i∈I} A_i$ (auto-wrapped)' },
+  { prefix: 'sunion', mathSnippet: '\\\\sqcup$0',            textSnippet: '\\$\\\\sqcup\\$$0',            detailMath: '⊔  \\sqcup (math mode)',             detailText: '⊔  $\\sqcup$ (auto-wrapped)' },
+  { prefix: 'Sunion', mathSnippet: '\\\\bigsqcup_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}$0',  textSnippet: '\\$\\\\bigsqcup_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}\\$$0',  detailMath: '⨆  \\bigsqcup_{i∈I} A_i (math mode)',  detailText: '⨆  $\\bigsqcup_{i∈I} A_i$ (auto-wrapped)' },
+  { prefix: 'scup',   mathSnippet: '\\\\sqcup$0',            textSnippet: '\\$\\\\sqcup\\$$0',            detailMath: '⊔  \\sqcup (math mode)',             detailText: '⊔  $\\sqcup$ (auto-wrapped)' },
+  { prefix: 'Scup',   mathSnippet: '\\\\bigsqcup_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}$0',  textSnippet: '\\$\\\\bigsqcup_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}\\$$0',  detailMath: '⨆  \\bigsqcup_{i∈I} A_i (math mode)',  detailText: '⨆  $\\bigsqcup_{i∈I} A_i$ (auto-wrapped)' },
+  { prefix: 'scap',   mathSnippet: '\\\\sqcap$0',            textSnippet: '\\$\\\\sqcap\\$$0',            detailMath: '⊓  \\sqcap (math mode)',             detailText: '⊓  $\\sqcap$ (auto-wrapped)' },
+  { prefix: 'Scap',   mathSnippet: '\\\\bigsqcap_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}$0',  textSnippet: '\\$\\\\bigsqcap_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}\\$$0',  detailMath: '⨅  \\bigsqcap_{i∈I} A_i (requires stmaryrd or unicode-math)', detailText: '⨅  $\\bigsqcap_{i∈I} A_i$ (requires stmaryrd or unicode-math)' },
+  { prefix: 'punion', mathSnippet: '\\\\uplus$0',            textSnippet: '\\$\\\\uplus\\$$0',            detailMath: '⊎  \\uplus (math mode)',             detailText: '⊎  $\\uplus$ (auto-wrapped)' },
+  { prefix: 'Punion', mathSnippet: '\\\\biguplus_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}$0',  textSnippet: '\\$\\\\biguplus_{${1:i} \\\\in ${2:I}} ${3:A}_{$1}\\$$0',  detailMath: '⨄  \\biguplus_{i∈I} A_i (math mode)',  detailText: '⨄  $\\biguplus_{i∈I} A_i$ (auto-wrapped)' },
 ];
 
 const MATH_ENVS = new Set([
@@ -240,6 +285,26 @@ function isInMathModeFromText(text) {
   return inMath();
 }
 
+const COMPLETION_TRIGGER_RE = /(<=|>=|![A-Za-z]+|[A-Za-z]+)$/;
+
+/**
+ * Match a context-aware completion trigger at the end of `linePrefix`.
+ * Supports alphabetic triggers, `<=`, `>=`, and `!<letters>` (e.g. `!member`).
+ * Returns `null` when preceded by `\` (so `\lam` or `\leq` are untouched).
+ * @param {string} linePrefix
+ * @returns {{ typed: string, startCol: number } | null}
+ */
+function matchCompletionTrigger(linePrefix) {
+  const m = COMPLETION_TRIGGER_RE.exec(linePrefix || '');
+  if (!m) return null;
+  const typed = m[1];
+  const startCol = linePrefix.length - typed.length;
+  if (startCol > 0 && linePrefix[startCol - 1] === '\\') {
+    return null;
+  }
+  return { typed, startCol };
+}
+
 function activate(context) {
   // --------------------------------------------------------------------------
   // Part 1: Double-dollar $$|$$ auto-close + smart symmetric Backspace
@@ -264,79 +329,119 @@ function activate(context) {
       return;
     }
 
-    // 1. Native VS Code single `$` auto-close inserts `$$` atomically
-    if (change.rangeLength === 0 && change.text === '$$') {
-      const line = change.range.start.line;
-      const col = change.range.start.character + 1;
+    // O(1) hot-path exit: skip full paragraph/document inspection on non-dollar edits
+    const isDoubleInsert = change.rangeLength === 0 && change.text === '$$';
+    const isSingleOvertype = change.rangeLength === 1 && change.text === '$';
+    const isPossibleSymBackspace =
+      change.rangeLength === 1 &&
+      change.text === '' &&
+      change.range.start.character >= 1 &&
+      doc.lineAt(change.range.start.line).text.includes('$');
+    if (!isDoubleInsert && !isSingleOvertype && !isPossibleSymBackspace) {
+      lastAutoClosedSingle = null;
+      return;
+    }
+
+    const { lines: localLines, localLine } = extractLocalParagraphLines(
+      (i) => doc.lineAt(i).text,
+      doc.lineCount,
+      change.range.start.line
+    );
+    const matchingLast = lastAutoClosedSingle && lastAutoClosedSingle.uri === doc.uri.toString()
+      ? { line: lastAutoClosedSingle.line - (change.range.start.line - localLine), col: lastAutoClosedSingle.col }
+      : null;
+
+    const decision = decideDollarEdit({
+      linesAfter: localLines,
+      line: localLine,
+      col: change.range.start.character,
+      rangeLength: change.rangeLength,
+      changeText: change.text,
+      lastAutoClosedSingle: matchingLast,
+    });
+
+    if (decision.action === 'keep-autoclose') {
       lastAutoClosedSingle = {
         uri: doc.uri.toString(),
-        line,
-        col,
+        line: change.range.start.line,
+        col: decision.trackCol,
         version: doc.version,
       };
       return;
     }
 
-    // 2. Immediate 2nd `$` at `$|$` upgrades to `$$|$$`
-    if (
-      lastAutoClosedSingle &&
-      lastAutoClosedSingle.uri === doc.uri.toString() &&
-      lastAutoClosedSingle.line === change.range.start.line &&
-      lastAutoClosedSingle.col === change.range.start.character &&
-      change.rangeLength === 1 &&
-      change.text === '$'
-    ) {
+    if (decision.action === 'collapse-to-single') {
       const targetLine = change.range.start.line;
-      const insertCol = change.range.start.character + 1;
       lastAutoClosedSingle = null;
-
-      const lineText = doc.lineAt(targetLine).text;
-      if (insertCol >= 2 && lineText.slice(insertCol - 2, insertCol) === '$$') {
-        internalEdit = true;
-        try {
-          const insertPos = new vscode.Position(targetLine, insertCol);
-          await editor.edit(
-            (eb) => eb.insert(insertPos, '$$'),
-            { undoStopBefore: false, undoStopAfter: true }
-          );
-          editor.selection = new vscode.Selection(insertPos, insertPos);
-        } finally {
-          internalEdit = false;
-        }
+      internalEdit = true;
+      try {
+        await editor.edit(
+          (eb) => eb.delete(new vscode.Range(targetLine, decision.deleteStart, targetLine, decision.deleteEnd)),
+          { undoStopBefore: false, undoStopAfter: true }
+        );
+        const pos = new vscode.Position(targetLine, decision.cursorCol);
+        editor.selection = new vscode.Selection(pos, pos);
+      } finally {
+        internalEdit = false;
       }
       return;
     }
 
-    // 3. Smart Backspace at `$$|$$` -> `$|$`
-    if (change.rangeLength === 1 && change.text === '') {
-      const delLine = change.range.start.line;
-      const delCol = change.range.start.character;
-      const lineText = doc.lineAt(delLine).text;
-      if (
-        delCol >= 1 &&
-        lineText.charAt(delCol - 1) === '$' &&
-        lineText.slice(delCol, delCol + 2) === '$$' &&
-        (delCol < 2 || lineText.charAt(delCol - 2) !== '\\')
-      ) {
-        lastAutoClosedSingle = {
-          uri: doc.uri.toString(),
-          line: delLine,
-          col: delCol,
-          version: doc.version + 1,
-        };
-        internalEdit = true;
-        try {
-          await editor.edit(
-            (eb) => eb.delete(new vscode.Range(delLine, delCol, delLine, delCol + 1)),
-            { undoStopBefore: false, undoStopAfter: true }
-          );
-          const pos = new vscode.Position(delLine, delCol);
-          editor.selection = new vscode.Selection(pos, pos);
-        } finally {
-          internalEdit = false;
-        }
-        return;
+    if (decision.action === 'upgrade-to-display') {
+      const targetLine = change.range.start.line;
+      lastAutoClosedSingle = null;
+      internalEdit = true;
+      try {
+        const insertPos = new vscode.Position(targetLine, decision.insertCol);
+        await editor.edit(
+          (eb) => eb.insert(insertPos, '$$'),
+          { undoStopBefore: false, undoStopAfter: true }
+        );
+        editor.selection = new vscode.Selection(insertPos, insertPos);
+      } finally {
+        internalEdit = false;
       }
+      return;
+    }
+
+    if (decision.action === 'insert-dollar') {
+      const targetLine = change.range.start.line;
+      lastAutoClosedSingle = null;
+      internalEdit = true;
+      try {
+        const insertPos = new vscode.Position(targetLine, decision.insertCol);
+        await editor.edit(
+          (eb) => eb.insert(insertPos, '$'),
+          { undoStopBefore: false, undoStopAfter: true }
+        );
+        const cursorPos = new vscode.Position(targetLine, decision.cursorCol);
+        editor.selection = new vscode.Selection(cursorPos, cursorPos);
+      } finally {
+        internalEdit = false;
+      }
+      return;
+    }
+
+    if (decision.action === 'symmetric-backspace') {
+      const delLine = change.range.start.line;
+      lastAutoClosedSingle = {
+        uri: doc.uri.toString(),
+        line: delLine,
+        col: decision.cursorCol,
+        version: doc.version + 1,
+      };
+      internalEdit = true;
+      try {
+        await editor.edit(
+          (eb) => eb.delete(new vscode.Range(delLine, decision.deleteStart, delLine, decision.deleteEnd)),
+          { undoStopBefore: false, undoStopAfter: true }
+        );
+        const pos = new vscode.Position(delLine, decision.cursorCol);
+        editor.selection = new vscode.Selection(pos, pos);
+      } finally {
+        internalEdit = false;
+      }
+      return;
     }
 
     lastAutoClosedSingle = null;
@@ -357,25 +462,48 @@ function activate(context) {
   });
 
   // --------------------------------------------------------------------------
-  // Part 2: Context-Aware Greek Letter Completion Provider
+  // Part 2: Context-Aware Greek Letter & Math Wrapper Completion Provider
   // --------------------------------------------------------------------------
+  let lastMathCtxKey = '';
+  let lastMathCtxVal = false;
   const greekProvider = vscode.languages.registerCompletionItemProvider('latex', {
     provideCompletionItems(document, position) {
       const linePrefix = document.lineAt(position.line).text.slice(0, position.character);
-      const wordMatch = /([A-Za-z]+)$/.exec(linePrefix);
-      if (!wordMatch) return undefined;
+      const hit = matchCompletionTrigger(linePrefix);
+      if (!hit) return undefined;
 
-      const wordStart = position.character - wordMatch[1].length;
-      // Don't interfere if the user is already typing a backslash command like `\lam`
-      if (wordStart > 0 && linePrefix[wordStart - 1] === '\\') {
-        return undefined;
+      const { typed, startCol: wordStart } = hit;
+      const replaceRange = new vscode.Range(position.line, wordStart, position.line, position.character);
+      const ctxKey = `${document.uri.toString()}@${document.version}:${position.line}:${wordStart}`;
+      let inMath;
+      if (ctxKey === lastMathCtxKey) {
+        inMath = lastMathCtxVal;
+      } else {
+        const textBeforeWord = document.getText(new vscode.Range(0, 0, position.line, wordStart));
+        inMath = isInMathModeFromText(textBeforeWord);
+        lastMathCtxKey = ctxKey;
+        lastMathCtxVal = inMath;
       }
 
-      const replaceRange = new vscode.Range(position.line, wordStart, position.line, position.character);
-      const textBeforeWord = document.getText(new vscode.Range(0, 0, position.line, wordStart));
-      const inMath = isInMathModeFromText(textBeforeWord);
+      const isSymbolic = typed.startsWith('<') || typed.startsWith('>') || typed.startsWith('!');
+      const candidateWrappers = isSymbolic
+        ? MATH_WRAPPERS.filter((w) => w.prefix.startsWith(typed[0]))
+        : MATH_WRAPPERS;
+      const wrapperItems = candidateWrappers.map((w) => {
+        const item = new vscode.CompletionItem(w.prefix, vscode.CompletionItemKind.Snippet);
+        item.range = replaceRange;
+        item.filterText = w.prefix;
+        item.sortText = `0_math_${w.prefix}`;
+        if (w.prefix === typed) item.preselect = true;
+        item.insertText = new vscode.SnippetString(inMath ? w.mathSnippet : w.textSnippet);
+        item.detail = inMath ? w.detailMath : w.detailText;
+        return item;
+      });
 
-      const typed = wordMatch[1];
+      if (isSymbolic) {
+        return wrapperItems;
+      }
+
       const greekItems = GREEK_LETTERS.map(([prefix, cmd, glyph]) => {
         const item = new vscode.CompletionItem(prefix, vscode.CompletionItemKind.Snippet);
         item.range = replaceRange;
@@ -392,20 +520,9 @@ function activate(context) {
         return item;
       });
 
-      const wrapperItems = MATH_WRAPPERS.map((w) => {
-        const item = new vscode.CompletionItem(w.prefix, vscode.CompletionItemKind.Snippet);
-        item.range = replaceRange;
-        item.filterText = w.prefix;
-        item.sortText = `0_math_${w.prefix}`;
-        if (w.prefix === typed) item.preselect = true;
-        item.insertText = new vscode.SnippetString(inMath ? w.mathSnippet : w.textSnippet);
-        item.detail = inMath ? w.detailMath : w.detailText;
-        return item;
-      });
-
       return greekItems.concat(wrapperItems);
     },
-  });
+  }, '=', '!');
 
   // --------------------------------------------------------------------------
   // Part 3: Full Screen (Hide Windows Taskbar) + Compact Mode Sync
@@ -459,6 +576,183 @@ function activate(context) {
     return vscode.commands.executeCommand(how === 'floating' ? 'paz-local.exitFullScreenCompact' : 'workbench.action.toggleFullScreen');
   });
   context.subscriptions.push(groupsClosed, escIsForReader, leaveFullScreen);
+
+  // --------------------------------------------------------------------------
+  // Part 3b: LaTeX Inline Chat (Ctrl+I) with Auto-Attached Strict Rules
+  // VS Code's Inline Chat V2 (InlineChat2Intent) does NOT load *.instructions.md
+  // files automatically; it ONLY injects files explicitly attached via `attachments`.
+  // --------------------------------------------------------------------------
+  const latexInlineChat = vscode.commands.registerCommand('paz-local.latexInlineChat', async () => {
+    const appData = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
+    const candidates = [
+      path.join(appData, 'Code', 'User', 'prompts', 'latex-dictation.instructions.md'),
+      path.join(context.extensionPath, 'latex-dictation.instructions.md'),
+    ];
+    const instPath = candidates.find((p) => fs.existsSync(p));
+    if (instPath) {
+      await vscode.commands.executeCommand('inlineChat.start', {
+        attachments: [vscode.Uri.file(instPath)],
+      });
+    } else {
+      await vscode.commands.executeCommand('inlineChat.start');
+    }
+  });
+
+  // --------------------------------------------------------------------------
+  // Part 3c: Dedicated File Template Picker (Ctrl+Alt+N / Ctrl+Alt+H)
+  // Cleanly separated from in-document snippets (User/snippets/latex.json).
+  // --------------------------------------------------------------------------
+  const loadTemplatesCatalog = () => {
+    const extCatalog = path.join(context.extensionPath, 'templates-catalog.json');
+    if (fs.existsSync(extCatalog)) {
+      try {
+        const parsed = JSON.parse(fs.readFileSync(extCatalog, 'utf8'));
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (_) { /* fall back to repo templates */ }
+    }
+    try {
+      const repoPtr = path.join(context.extensionPath, 'repo-root.txt');
+      if (!fs.existsSync(repoPtr)) return [];
+      const repoRoot = fs.readFileSync(repoPtr, 'utf8').trim();
+      const tplDir = path.join(repoRoot, 'templates');
+      if (!fs.existsSync(tplDir)) return [];
+      let localUser = {};
+      const localCfg = path.join(repoRoot, 'config', 'user.local.json');
+      if (fs.existsSync(localCfg)) {
+        try { localUser = JSON.parse(fs.readFileSync(localCfg, 'utf8')); } catch (_) { /* ignore */ }
+      }
+      const categoryOf = (n) => {
+        if (n.startsWith('Homework(')) return 'Homework';
+        if (n.startsWith('LectureNotes(')) return 'Lecture Notes';
+        if (n.startsWith('Slides(')) return 'Slides';
+        if (n.startsWith('Exam(')) return 'Exams';
+        if (n.startsWith('Summary(')) return 'Summaries';
+        if (n.startsWith('FormulaSheet(')) return 'Formula Sheets';
+        return 'Other';
+      };
+      return fs.readdirSync(tplDir)
+        .filter((f) => f.endsWith('.tex'))
+        .sort()
+        .map((f) => {
+          const name = f.slice(0, -4);
+          let content = fs.readFileSync(path.join(tplDir, f), 'utf8');
+          if (localUser.authorEn) content = content.split('Your Name').join(localUser.authorEn);
+          if (localUser.authorHe) content = content.split('השם שלך').join(localUser.authorHe);
+          if (localUser.email) content = content.split('your.email@university.edu').join(localUser.email);
+          return { name, category: categoryOf(name), description: '', content };
+        });
+    } catch (_) {
+      return [];
+    }
+  };
+
+  const pickTemplate = async (placeHolder) => {
+    const catalog = loadTemplatesCatalog();
+    if (!catalog.length) {
+      vscode.window.showWarningMessage('No LaTeX templates found. Re-run scripts/sync-snippets.py.');
+      return undefined;
+    }
+    const items = [];
+    let lastCat = null;
+    for (const tpl of catalog) {
+      const cat = tpl.category || 'Templates';
+      if (cat !== lastCat) {
+        items.push({ label: cat, kind: vscode.QuickPickItemKind.Separator });
+        lastCat = cat;
+      }
+      items.push({
+        label: tpl.name,
+        description: tpl.description || '',
+        content: tpl.content,
+      });
+    }
+    return vscode.window.showQuickPick(items, {
+      placeHolder,
+      matchOnDescription: true,
+    });
+  };
+
+  const newFromTemplate = vscode.commands.registerCommand('paz-local.newFromTemplate', async () => {
+    const picked = await pickTemplate('Create new LaTeX file from template...');
+    if (!picked || typeof picked.content !== 'string') return;
+    const doc = await vscode.workspace.openTextDocument({ language: 'latex', content: picked.content });
+    await vscode.window.showTextDocument(doc, { preview: false });
+  });
+
+  const insertTemplate = vscode.commands.registerCommand('paz-local.insertTemplate', async (templateName) => {
+    let content;
+    if (typeof templateName === 'string' && templateName.trim()) {
+      const catalog = loadTemplatesCatalog();
+      const found = catalog.find((t) => t.name === templateName.trim());
+      if (!found) {
+        vscode.window.showWarningMessage(`LaTeX template not found: ${templateName}`);
+        return;
+      }
+      content = found.content;
+    } else {
+      const picked = await pickTemplate('Insert LaTeX file template...');
+      if (!picked || typeof picked.content !== 'string') return;
+      content = picked.content;
+    }
+    const editor = vscode.window.activeTextEditor;
+    if (!editor) {
+      const doc = await vscode.workspace.openTextDocument({ language: 'latex', content });
+      await vscode.window.showTextDocument(doc, { preview: false });
+      return;
+    }
+    await editor.edit((eb) => {
+      eb.replace(editor.selection, content);
+    });
+  });
+
+  // --------------------------------------------------------------------------
+  // Part 3d: Tab-Out / Shift+Tab-In Delimiter & Math Mode Stepping
+  // --------------------------------------------------------------------------
+  const tabOutDelimiter = vscode.commands.registerCommand('paz-local.tabOutDelimiter', async () => {
+    const editor = vscode.window.activeTextEditor;
+    if (
+      !editor ||
+      editor.document.languageId !== 'latex' ||
+      editor.selections.length !== 1 ||
+      !editor.selection.isEmpty
+    ) {
+      await vscode.commands.executeCommand('tab');
+      return;
+    }
+    const doc = editor.document;
+    const offset = doc.offsetAt(editor.selection.active);
+    const nextOffset = computeTabOutOffset(doc.getText(), offset);
+    if (nextOffset === null) {
+      await vscode.commands.executeCommand('tab');
+      return;
+    }
+    const pos = doc.positionAt(nextOffset);
+    editor.selection = new vscode.Selection(pos, pos);
+    editor.revealRange(new vscode.Range(pos, pos));
+  });
+
+  const shiftTabInDelimiter = vscode.commands.registerCommand('paz-local.shiftTabInDelimiter', async () => {
+    const editor = vscode.window.activeTextEditor;
+    if (
+      !editor ||
+      editor.document.languageId !== 'latex' ||
+      editor.selections.length !== 1 ||
+      !editor.selection.isEmpty
+    ) {
+      await vscode.commands.executeCommand('outdent');
+      return;
+    }
+    const doc = editor.document;
+    const offset = doc.offsetAt(editor.selection.active);
+    const nextOffset = computeShiftTabInOffset(doc.getText(), offset);
+    if (nextOffset === null) {
+      await vscode.commands.executeCommand('outdent');
+      return;
+    }
+    const pos = doc.positionAt(nextOffset);
+    editor.selection = new vscode.Selection(pos, pos);
+    editor.revealRange(new vscode.Range(pos, pos));
+  });
 
   // --------------------------------------------------------------------------
   // Part 4: Loopback WebSocket Ink Bridge (Wacom / Stylus PDF Annotations,
@@ -686,7 +980,7 @@ function activate(context) {
     void checkAndAutoHealLatexWorkshop(context.extensionPath);
   }, 1500);
 
-  context.subscriptions.push(docDisposable, selDisposable, greekProvider, enterFsCompact, exitFsCompact, inkBridge);
+  context.subscriptions.push(docDisposable, selDisposable, greekProvider, enterFsCompact, exitFsCompact, latexInlineChat, newFromTemplate, insertTemplate, tabOutDelimiter, shiftTabInDelimiter, inkBridge);
 }
 
 function runCmdAsync(cmd, args, cwd) {
@@ -754,12 +1048,14 @@ async function checkAndAutoHealLatexWorkshop(extPath) {
     const dtPath = path.join(lwPath, 'viewer', 'doq-themes.js');
     const vmPath = path.join(lwPath, 'viewer', 'viewer.mjs');
     const fjPath = path.join(lwPath, 'out', 'src', 'parse', 'find.js');
+    const mpPath = path.join(lwPath, 'out', 'src', 'preview', 'math-preview-panel.js');
 
     const needsHeal =
       !fs.existsSync(dtPath) ||
       (fs.existsSync(vhPath) && !fs.readFileSync(vhPath, 'utf8').includes('doq-themes')) ||
       (fs.existsSync(vmPath) && !fs.readFileSync(vmPath, 'utf8').includes('okular-64-page-cache')) ||
-      (fs.existsSync(fjPath) && !fs.readFileSync(fjPath, 'utf8').includes('findDoubleDollarMath'));
+      (fs.existsSync(fjPath) && !fs.readFileSync(fjPath, 'utf8').includes('findDoubleDollarMath')) ||
+      (fs.existsSync(mpPath) && !fs.readFileSync(mpPath, 'utf8').includes('compactMathPreviewPanel v2'));
 
     if (!needsHeal) return;
 
@@ -797,4 +1093,12 @@ async function checkAndAutoHealLatexWorkshop(extPath) {
 
 function deactivate() {}
 
-module.exports = { activate, deactivate, isInMathModeFromText, GREEK_LETTERS, MATH_WRAPPERS };
+module.exports = {
+  activate,
+  deactivate,
+  isInMathModeFromText,
+  matchCompletionTrigger,
+  getInlineInsertionContext,
+  GREEK_LETTERS,
+  MATH_WRAPPERS,
+};

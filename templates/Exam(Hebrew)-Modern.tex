@@ -3,7 +3,7 @@
 
 % =============================================================================
 % Template: Exam(Hebrew)-Modern
-% Blueprint: #exam_sample.pdf in Hebrew RTL
+% Style: Modern Hebrew RTL academic exam layout
 %   - Top running header with Course/Date on left & dotted מס׳ ת.ז. / מס׳ נבחן/ת boxes on right
 %   - Bold modern Segoe UI title block + golden banner + rules
 %   - Problem pages with point tags [35 נקודות] and faint graph-grid answer area
@@ -35,15 +35,17 @@
 \definecolor{examGoldText}{HTML}{6B4700}
 \definecolor{examGrid}{HTML}{E5E7EB}
 \definecolor{examBoxBorder}{HTML}{C4C8D0}
+\definecolor{modernBlue}{HTML}{1F5AA6}
+\newcommand{\term}[1]{\textcolor{modernBlue}{#1}}
 
 % --- Metadata ---
 \newcommand{\examType}{בחינה סופית}
-\newcommand{\courseName}{משוואות דיפרנציאליות רגילות — 1}
-\newcommand{\courseNumber}{קורס 0366.2103}
+\newcommand{\courseName}{שם הקורס}
+\newcommand{\courseNumber}{מספר קורס}
 \newcommand{\examDate}{\today}
-\newcommand{\lecturerName}{פרופ׳ שירי ארטשטיין}
+\newcommand{\lecturerName}{שם המרצה}
 \newcommand{\taNames}{צוות התרגול}
-\newcommand{\schoolName}{אוניברסיטת תל־אביב, בית הספר למדעי המתמטיקה}
+\newcommand{\schoolName}{מחלקה / מוסד אקדמי}
 \newcommand{\totalPages}{2}
 
 % --- Dotted Digit Boxes Helper (LTR-wrapped for TikZ) ---

@@ -2,7 +2,7 @@
 
 % =============================================================================
 % Template: Exam(English)-Classic
-% Blueprint: #Example_Exam_B_Sem_A_2025-26.pdf (Classic Academic Exam)
+% Style: Classic academic exam layout
 %   - Classic cover page: centered title, Lecturer/TA + Student ID/Booklet table,
 %     bulleted exam rules, spaced "G o o d   L u c k ! ! !", Page X of Y footer
 %   - Question pages: ID/Booklet lines at top, numbered question + horizontal rule,
@@ -21,9 +21,13 @@
 \usepackage[a4paper, margin=2.2cm, headheight=15pt]{geometry}
 \usepackage{fancyhdr}
 
+% --- Highlighting ---
+\definecolor{noteblue}{RGB}{27, 79, 145}
+\newcommand{\term}[1]{\textcolor{noteblue}{#1}}
+
 % --- Metadata ---
-\newcommand{\examTitle}{Sample Exam B --- ``Introduction to Probability'' --- Semester B}
-\newcommand{\lecturerName}{Dr. Boaz Slomka}
+\newcommand{\examTitle}{Sample Exam --- ``Course Title'' --- Semester / Year}
+\newcommand{\lecturerName}{Instructor Name}
 \newcommand{\taName}{Course Staff}
 \newcommand{\totalPages}{2}
 
@@ -41,7 +45,7 @@
   \end{tabular}\par\vspace{0.8em}%
 }
 
-% --- Classic Double-Ruled Framed Answer Box (Matches #Example_Exam_B) ---
+% --- Classic Double-Ruled Framed Answer Box ---
 \newcommand{\answerbox}[1][7.2cm]{%
   \par\vspace{0.4em}\noindent
   \begin{tikzpicture}

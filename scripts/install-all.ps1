@@ -185,6 +185,10 @@ foreach ($ide in $ideTargets) {
     }
     # Always append LaTeX-mode bindings LAST so they override global shortcuts inside .tex only!
     $kbSources += (Join-Path $configDir 'keybindings.latex.json')
+    if ($ide.Key -eq 'vscode') {
+        $vscLatexKb = Join-Path $configDir 'keybindings.vscode-latex.json'
+        if (Test-Path $vscLatexKb) { $kbSources += $vscLatexKb }
+    }
 
     if ($DryRun) {
         Write-Host "  [DRY-RUN] Would append keybindings -> $kbFile"
@@ -194,6 +198,22 @@ foreach ($ide in $ideTargets) {
         }
         Invoke-JsonMerge -TargetPath $kbFile -SourcePaths $kbSources -Mode 'keybindings'
         Write-Host "  [OK] Updated $kbFile" -ForegroundColor Green
+    }
+}
+
+# Deploy global VS Code inline-chat LaTeX dictation instructions (applyTo: "**/*.tex")
+$instSrc = Join-Path $configDir 'latex-dictation.instructions.md'
+if (Test-Path $instSrc) {
+    $vscPromptsDir = Join-Path (Join-Path $env:APPDATA 'Code\User') 'prompts'
+    $instDest = Join-Path $vscPromptsDir 'latex-dictation.instructions.md'
+    if ($Target -in @('Both', 'VSCode')) {
+        if ($DryRun) {
+            Write-Host "  [DRY-RUN] Would install global inline-chat instructions -> $instDest"
+        } else {
+            New-Item -ItemType Directory -Force -Path $vscPromptsDir | Out-Null
+            Copy-Item -LiteralPath $instSrc -Destination $instDest -Force
+            Write-Host "  [OK] Installed global LaTeX inline-chat instructions -> $instDest" -ForegroundColor Green
+        }
     }
 }
 

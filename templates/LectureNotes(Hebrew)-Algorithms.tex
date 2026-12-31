@@ -1,0 +1,235 @@
+%!LW recipe=xelatex (fast)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: LectureNotes(Hebrew)-Algorithms
+%   - Clean modern sans-serif Hebrew RTL (Segoe UI) + crisp horizontal dividers
+%   - Built-in LTR TikZ pseudocode boxes (algobox + algblock) inside Hebrew RTL
+%   - Full TikZ + pgfplots support for graphs, trees, and complexity plots
+%   - Hebrew lecture environments: הגדרה, משפט, למה, טענה, מסקנה, הערה, דוגמה, הוכחה
+% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+% =============================================================================
+
+\usepackage{amsmath, amssymb, mathtools}
+\usepackage{amsthm}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[a4paper, margin=2.1cm, headheight=26pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+% --- Accent Colors ---
+\definecolor{modernInk}{HTML}{1A1D23}
+\definecolor{modernMuted}{HTML}{555B66}
+\definecolor{modernRule}{HTML}{D0D5DD}
+\definecolor{modernBlue}{HTML}{1F5AA6}
+\definecolor{modernTint}{HTML}{F4F6F9}
+
+% --- Algorithm Box Styling (LTR inside Hebrew RTL) ---
+\newenvironment{algobox}[1]{%
+  \begin{english}\par\vspace{0.35em}\noindent
+  \begin{tikzpicture}
+    \node[draw=black, line width=0.45pt, inner sep=0pt, anchor=north west] (box) \bgroup
+      \begin{minipage}{\dimexpr\linewidth-1.2em\relax}
+        \vspace{4pt}
+        \hspace{6pt}#1\par\vspace{3pt}
+        \hrule height 0.45pt\vspace{5pt}
+        \hspace*{6pt}\begin{minipage}{\dimexpr\linewidth-12pt\relax}
+}{%
+        \end{minipage}\vspace{5pt}
+      \end{minipage}
+    \egroup;
+  \end{tikzpicture}\par\vspace{0.35em}\end{english}%
+}
+\newcommand{\algblock}[1]{%
+  \par\vspace{2pt}\noindent
+  \begin{tikzpicture}[baseline=(content.north)]
+    \node[inner sep=0pt, outer sep=0pt, anchor=north west] (content) at (0.9em, 0) {%
+      \begin{minipage}{\dimexpr\linewidth-1.2em\relax}#1\end{minipage}%
+    };
+    \draw[line width=0.45pt] (0.25em, 0.2em) |- ([xshift=-0.35em, yshift=-0.15em]content.south west);
+  \end{tikzpicture}\par\vspace{2pt}%
+}
+
+% --- Hebrew RTL Modern Sans-Serif Setup (polyglossia/bidi MUST be loaded last) ---
+\usepackage{polyglossia}
+\setdefaultlanguage{hebrew}
+\setotherlanguage{english}
+\setmainfont[AutoFakeSlant=0.18]{Segoe UI}
+\setsansfont[AutoFakeSlant=0.18]{Segoe UI}
+\newfontfamily\hebrewfont[Script=Hebrew,Ligatures=TeX,AutoFakeSlant=0.18]{Segoe UI}
+\newfontfamily\hebrewfontsf[Script=Hebrew,Ligatures=TeX,AutoFakeSlant=0.18]{Segoe UI}
+\newfontfamily\englishfont{Segoe UI}
+
+% --- Metadata ---
+\newcommand{\lectureNum}{1}
+\newcommand{\courseTitle}{שם הקורס}
+\newcommand{\courseTitleEn}{Course Title}
+\newcommand{\institution}{מחלקה / מוסד אקדמי}
+\newcommand{\lectureTitle}{ייצוג גרפים ואלגוריתמים בזמן ליניארי}
+\newcommand{\lecturerName}{שם המרצה}
+\newcommand{\authorName}{השם שלך}
+
+% --- Modern Running Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\small\textbf{\color{modernInk}\courseTitle}\ \textenglish{\small\color{modernMuted}\courseTitleEn}\\[1pt]\footnotesize\color{modernMuted}\institution}
+\lhead{\small\textbf{\color{modernInk}\today}\\[1pt]\footnotesize\color{modernMuted}הרצאה \lectureNum}
+\cfoot{\footnotesize\color{modernMuted}עמוד \thepage}
+\rfoot{\footnotesize\color{modernMuted}\authorName}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\headrule}{{\color{modernRule}\hrule width\headwidth height\headrulewidth \vskip-\headrulewidth}}
+\renewcommand{\footrulewidth}{0pt}
+
+% --- Clean Section Styling & Horizontal Divider ---
+\titleformat{\section}{\large\bfseries\color{modernInk}}{\thesection}{0.7em}{}[\vspace{2pt}{\color{modernRule}\titlerule[0.5pt]}]
+\titleformat{\subsection}{\normalsize\bfseries\color{modernBlue}}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{1.1em}{0.5em}
+\titlespacing*{\subsection}{0pt}{0.8em}{0.35em}
+
+\newcommand{\topicdivider}{%
+  \par\vspace{0.8em}\noindent
+  {\color{modernRule}\rule{\linewidth}{0.5pt}}%
+  \par\vspace{0.8em}%
+}
+
+% --- Hebrew Lecture Theorem & Callout Environments ---
+\newtheoremstyle{algplainhe}{6pt}{6pt}{\normalfont}{}{\bfseries\color{modernInk}}{.}{0.5em}{\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+\newtheoremstyle{algaccenthe}{6pt}{6pt}{\normalfont}{}{\bfseries\color{modernBlue}}{.}{0.5em}{\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
+
+\theoremstyle{algaccenthe}
+\newtheorem{definition}{הגדרה}[section]
+\newtheorem{theorem}[definition]{משפט}
+\newtheorem{lemma}[definition]{למה}
+\newtheorem{proposition}[definition]{טענה}
+\newtheorem{corollary}[definition]{מסקנה}
+\newtheorem{claim}[definition]{טענת עזר}
+
+\theoremstyle{algplainhe}
+\newtheorem{example}[definition]{דוגמה}
+\newtheorem{remark}[definition]{הערה}
+
+\renewenvironment{proof}[1][הוכחה]{%
+  \par\noindent{\bfseries\color{modernInk}#1.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.5em}%
+}
+
+\newenvironment{notebox}[1][הערה חשובה]{%
+  \par\vspace{0.4em}\noindent
+  \begin{tikzpicture}
+    \node[fill=modernTint, draw=modernRule, line width=0.5pt, rounded corners=2pt, inner sep=7pt, anchor=north east] \bgroup
+      \begin{minipage}{\dimexpr\linewidth-16pt\relax}
+        \textbf{\color{modernBlue}#1.}\quad\ignorespaces
+}{%
+      \end{minipage}
+    \egroup;
+  \end{tikzpicture}\par\vspace{0.4em}
+}
+
+% --- Compact List & Paragraph Styling ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\emergencystretch=1.5em
+\setlist[enumerate]{itemsep=3pt, topsep=4pt}
+\setlist[enumerate,1]{label=\textbf{(\alph*)}}
+
+% --- Math & Highlighting Macros ---
+\newcommand{\term}[1]{\textcolor{modernBlue}{#1}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+
+% =============================================================================
+\begin{document}
+\color{modernInk}
+
+% --- Modern RTL Lecture Title Block ---
+{\LARGE\bfseries הרצאה \lectureNum: \lectureTitle}\par\vspace{0.35em}
+{\normalsize\color{modernMuted}\textbf{\color{modernInk}קורס:} \courseTitle \qquad \textbf{\color{modernInk}מרצה:} \lecturerName \qquad \textbf{\color{modernInk}סיכום:} \authorName \qquad \textbf{\color{modernInk}תאריך:} \today}\par\vspace{0.6em}
+\noindent{\color{modernInk}\rule{\linewidth}{0.8pt}}
+\vspace{0.6em}
+
+\section{ייצוג גרפים ושמורות בסיסיות}
+
+\begin{definition}[ייצוג רשימות שכנויות]
+  יהי $G = (V, E)$ גרף פשוט לא מכוון עם $n = \abs{V}$ ו־$m = \abs{E}$. \term{ייצוג רשימות שכנויות} שומר מערך $\mathrm{Adj}[1 \dots n]$ שבו $\mathrm{Adj}[v]$ מכילה את כל השכנים של הקודקוד $v \in V$.
+\end{definition}
+
+\begin{lemma}[למת לחיצות הידיים]
+  בכל גרף לא מכוון $G = (V, E)$ מתקיים:
+  \[
+    \sum_{v \in V} \deg(v) = 2\abs{E}.
+  \]
+\end{lemma}
+
+\begin{proof}
+  כל צלע $\{u, v\} \in E$ תורמת $1$ לדרגה $\deg(u)$ ו־$1$ לדרגה $\deg(v)$, ולכן כל צלע נספרת בדיוק פעמיים בסכום.
+\end{proof}
+
+\begin{notebox}[סיבוכיות מקום]
+  רשימת שכנויות צורכת מקום $\Theta(n + m)$, לעומת מטריצת שכנויות שצורכת $\Theta(n^2)$ ללא תלות ב־$m$.
+\end{notebox}
+
+\section{ניתוח דרגות בזמן ליניארי}
+
+\begin{example}[גרף קלט לדוגמה]
+  נתבונן בגרף בן $5$ קודקודים ו־$7$ צלעות:
+  \begin{english}
+  \begin{center}
+    \begin{tikzpicture}[
+      thick,
+      every node/.style={circle, draw=modernInk, minimum size=20pt, inner sep=0pt, font=\small}
+    ]
+      \node (1) at (0, 1.5) {1};
+      \node (2) at (2.2, 1.7) {2};
+      \node (3) at (1.1, 0.6) {3};
+      \node (4) at (3.6, 0.8) {4};
+      \node (5) at (2.2, -0.2) {5};
+      \draw (1)--(2) (1)--(3) (2)--(3) (2)--(4) (3)--(5) (4)--(5) (2)--(5);
+    \end{tikzpicture}
+  \end{center}
+  \end{english}
+\end{example}
+
+\begin{algobox}{\textbf{Function} \texttt{Most\_Common\_Degree}($G = (V, E)$)}
+  Initialize array $C[0 \dots n-1] \leftarrow 0$\par
+  \textbf{for each} $v \in V$ \textbf{do}
+  \algblock{%
+    $d \leftarrow \abs{\mathrm{Adj}[v]}$\par
+    $C[d] \leftarrow C[d] + 1$
+  }
+  $\mathrm{best\_deg} \leftarrow 0$,\quad $\mathrm{best\_count} \leftarrow -1$\par
+  \textbf{for} $d = 0$ \textbf{to} $n - 1$ \textbf{do}
+  \algblock{%
+    \textbf{if} $C[d] \ge \mathrm{best\_count}$ \textbf{then}
+    \algblock{%
+      $\mathrm{best\_count} \leftarrow C[d]$\par
+      $\mathrm{best\_deg} \leftarrow d$
+    }
+  }
+  \textbf{return} $\mathrm{best\_deg}$
+\end{algobox}
+
+\begin{theorem}[נכונות וזמן ריצה]
+  האלגוריתם \textenglish{\texttt{Most\_Common\_Degree}} מחזיר את הדרגה השכיחה ביותר בגרף (ובמקרה של שוויון, את הדרגה הגדולה ביותר) בזמן $O(n + m)$.
+\end{theorem}
+
+\begin{proof}
+  מכיוון שהגרף פשוט, $0 \le \deg(v) \le n - 1$ לכל $v \in V$, ולכן $C[d]$ סופר בדיוק את מספר הקודקודים מדרגה $d$. סריקת $d$ בסדר עולה עם השוואה לא חדה ($\ge$) מבטיחה שבירת שוויון לטובת הדרגה הגדולה יותר. לפי למת לחיצות הידיים, חישוב $\abs{\mathrm{Adj}[v]}$ על כל הקודקודים אורך $O(n + m)$, וסריקת $C$ אורכת $O(n)$.
+\end{proof}
+
+\end{document}

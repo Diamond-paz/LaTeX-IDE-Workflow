@@ -33,38 +33,14 @@
     "when": "editorTextFocus && editorLangId == latex"
   },
   {
-    "key": "ctrl+alt+a",
-    "command": "editor.action.insertSnippet",
-    "args": {
-      "snippet": "\\left|${TM_SELECTED_TEXT}$0\\right|"
-    },
-    "when": "editorTextFocus && editorLangId == latex"
-  },
-  {
     "key": "ctrl+alt+h",
-    "command": "editor.action.insertSnippet",
-    "args": {
-      "langId": "latex",
-      "name": "Homework(English)-Boxes"
-    },
+    "command": "paz-local.insertTemplate",
+    "args": "Homework(English)-Boxes",
     "when": "editorTextFocus && editorLangId == latex"
   },
   {
     "key": "ctrl+alt+n",
-    "command": "runCommands",
-    "args": {
-      "commands": [
-        {
-          "command": "workbench.action.files.newUntitledFile",
-          "args": {
-            "languageId": "latex"
-          }
-        },
-        {
-          "command": "workbench.action.populateFileFromSnippet"
-        }
-      ]
-    }
+    "command": "paz-local.newFromTemplate"
   },
   {
     "key": "f11",

@@ -3,7 +3,7 @@
 
 % =============================================================================
 % Template: Exam(Hebrew)-Classic
-% Blueprint: #Example_Exam_B_Sem_A_2025-26.pdf (Classic Israeli University Exam)
+% Style: Classic Hebrew RTL academic exam layout
 %   - Classic David Hebrew cover page: title, מרצה/מתרגל + תעודת זהות/מספר מחברת table,
 %     bulleted instructions, spaced "ב ה צ ל ח ה ! ! !", "דף X מתוך Y" footer
 %   - Question pages: ID/Booklet lines at top-left, numbered question + rule,
@@ -29,9 +29,13 @@
 \newfontfamily\hebrewfontsf[Script=Hebrew]{Arial}
 \newfontfamily\englishfont{Latin Modern Roman}
 
+% --- Highlighting ---
+\definecolor{noteblue}{RGB}{27, 79, 145}
+\newcommand{\term}[1]{\textcolor{noteblue}{#1}}
+
 % --- Metadata ---
-\newcommand{\examTitle}{בחינה לדוגמה ב״מבוא להסתברות״ --- סמסטר ב׳ תשפ״ו}
-\newcommand{\lecturerName}{ד״ר בועז סלומקה}
+\newcommand{\examTitle}{בחינה לדוגמה --- ״שם הקורס״ --- סמסטר / שנת לימודים}
+\newcommand{\lecturerName}{שם המרצה}
 \newcommand{\taName}{צוות התרגול}
 \newcommand{\totalPages}{2}
 
@@ -52,7 +56,7 @@
   \vspace{0.3em}%
 }
 
-% --- Classic Double-Ruled Framed Answer Box (Matches #Example_Exam_B) ---
+% --- Classic Double-Ruled Framed Answer Box ---
 \newcommand{\answerbox}[1][6.8cm]{%
   \par\vspace{0.4em}\noindent
   \begin{LTR}%

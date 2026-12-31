@@ -8,9 +8,10 @@ Every keyboard shortcut, `when`-clause isolation rule, tab-trigger snippet, and 
 
 | Shortcut | Command | Purpose |
 | :--- | :--- | :--- |
-| **`Ctrl+Alt+N`** | `runCommands` (`newUntitledFile` `latex` + `populateFileFromSnippet`) | Open a brand-new **unsaved** `.tex` tab and immediately pop open the **22-template picker**. Pressing `Ctrl+S` opens Save As into any subject folder and compiles automatically. |
+| **`Ctrl+Alt+N`** | `paz-local.newFromTemplate` | Open the categorized **24-template QuickPick** (strictly separated from in-document snippets). Pressing `Esc` leaves zero stray tabs; `Ctrl+S` saves into any folder. |
 | **`Ctrl+Alt+T`** | `workbench.action.toggleLightDarkThemes` | Toggle IDE Light/Dark theme (`Better Selenized Light` ↔ `Catppuccin Macchiato`). The PDF viewer detects this automatically and switches between **Nord Light** and **Nord Dark**. |
-| **`Ctrl+Alt+A`** | `workbench.action.toggleSidebarVisibility` | Toggle the Explorer sidebar (outside `.tex` files; `Ctrl+B` is unbound). |
+| **`Ctrl+Alt+A`** | `workbench.action.toggleSidebarVisibility` | Toggle the Explorer sidebar everywhere (including inside `.tex` files; `Ctrl+B` is unbound). |
+| **`Ctrl+Alt+G`** | `antigravity.toggleChatFocus` (`"focus"`) | Open and focus the Antigravity chat panel everywhere (including inside `.tex` files). |
 | **`Ctrl+Shift+A`** | `workbench.action.toggleActivityBarVisibility` | Toggle the Activity Bar for distraction-free writing. |
 | **`F11`** *(floating window)* | `paz-local.enterFullScreenCompact` / `exitFullScreenCompact` | Toggle **both** Windows-taskbar-hiding Full Screen (with title bar hidden via `window.customTitleBarVisibility: "windowed"`) and Compact Mode simultaneously in popped-out PDF windows. |
 | **`Esc`** *(in full screen)* | From the bundled extension, no entry needed | Leave the full screen of `F11`, in the main window and in popped-out windows, wherever the keyboard is: PDF Reader, text, file list, search, panels, previews. An open menu, dialog, suggestion or search, a selection, or a stroke in progress comes first; the next `Esc` then leaves full screen. In a chat press it twice. In the terminal use `F11`. |
@@ -31,8 +32,9 @@ All entries below are placed at the **bottom** of `keybindings.json` and gated b
 | **`Ctrl+Alt+C`** | Clean aux clutter (`.aux`, `.log`, `.fls`, `.fdb_latexmk`, …) | `latex-workshop.clean` | Toggles Copilot (VS Code) |
 | **`Ctrl+E`** | Wrap selection in `\begin{...}...\end{...}` | `latex-workshop.wrap-env` | Untouched |
 | **`Ctrl+Shift+M`** | Insert or wrap selection in inline math `$ ... $` | `\$ ${1:${TM_SELECTED_TEXT}} \$$0` | Untouched |
-| **`Ctrl+Alt+A`** | Insert or wrap selection in `\left\| ... \right\|` | `\left\|${TM_SELECTED_TEXT}$0\right\|` | Toggles Sidebar |
-| **`Ctrl+Alt+H`** | Insert `Homework(English)-Boxes` template into current `.tex` | `insertSnippet` (`Homework(English)-Boxes`) | Untouched |
+| **`Ctrl+Alt+H`** | Insert `Homework(English)-Boxes` template into current `.tex` | `paz-local.insertTemplate` (`Homework(English)-Boxes`) | Untouched |
+| **`Tab`** *(inside delimiters)* | Step linearly forward across the next delimiter boundary (`$`, `$$`, `\(`, `\)`, `\[`, `\]`, `()`, `{}`, `[]`, `\{...\}`, `\left...\right`, `\bigl...\bigr`, `\langle...\rangle`), skipping `[ \t]` between adjacent delimiters | `paz-local.tabOutDelimiter` (normal `Tab` outside delimited regions or on leading indentation) | Untouched |
+| **`Shift+Tab`** *(inside delimiters)* | Step linearly backward across the previous delimiter boundary (exact inverse of `Tab`) | `paz-local.shiftTabInDelimiter` (normal outdent outside delimited regions or on leading indentation) | Untouched |
 | **`Ctrl+I`** *(Antigravity IDE)* | Send selected `.tex` snippet (or whole file if no selection) to AI chat | `antigravity.insertSnippet` / `antigravity.addFileToChat` | Editor default |
 | **`Ctrl+I`** *(VS Code)* | Inline Copilot Chat (use for syntax formatting only!) | VS Code Copilot built-in | Editor default |
 
@@ -44,7 +46,7 @@ Active exclusively inside `.tex` files (`onLanguage:latex` + patched `latex-lang
 
 | Action | Result (`|` = cursor) | Notes |
 | :--- | :--- | :--- |
-| Type `$` | `$|$` | Native VS Code pair auto-close |
+| Type `$` | `$|$` (or single `$` if an unmatched lone `$` exists on left or right!) | Smart parity check prevents `$$`/`$$$$` when closing a half-deleted pair |
 | Type a 2nd `$` immediately at `$|$` | `$$|$$` | Local extension atomically upgrades to display math |
 | Press `Backspace` at `$$|$$` | `$|$` | Symmetrically removes one `$` from each side |
 | Type `x^2` then `$` inside `$x^2|$` | `$x^2$|` | Cleanly overtypes closing `$` without doubling |
@@ -56,7 +58,7 @@ Active exclusively inside `.tex` files (`onLanguage:latex` + patched `latex-lang
 
 ## 3b. Context-Aware Greek Letters & Math Wrappers (`prefix` + `Tab` inside `.tex`)
 
-Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.4.4** ([`extension.js`](../scripts/latex-dollar-autoclose/extension.js)):
+Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.5.2** ([`extension.js`](../scripts/latex-dollar-autoclose/extension.js)):
 - **Outside math mode** (normal prose or `\text{...}`): automatically wraps in dollar signs — e.g., `lam` → `$\lambda$`, `phi` → `$\varphi$`, `Gamm` → `$\Gamma$`.
 - **Inside math mode** (`$...$`, `$$...$$`, `\(...\)`, `\[...\]`, `equation`, `align*`, `cases`, `pmatrix`, …): inserts the bare LaTeX command — e.g., `lam` → `\lambda`, `phi` → `\varphi`, `Gamm` → `\Gamma`.
 - **Naming rule:** First 3 letters (4 letters for `gamm`/`Gamm` and `thet`/`Thet`; full 2 letters for `mu`, `nu`, `xi`, `pi`); capitalize the first letter for uppercase Greek. Lowercase `phi` expands to `\varphi` (`vphi` → `\phi`); `eps` expands to `\varepsilon` (`veps` → `\epsilon`).
@@ -65,7 +67,7 @@ Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.4.4** ([`extensi
 | Lowercase | Command | Lowercase | Command | Lowercase | Command | Uppercase | Command |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `alp` | `\alpha` | `iot` | `\iota` | `sig` | `\sigma` | `Gamm` | `\Gamma` |
-| `bet` | `\beta` | `kap` | `\kappa` | `tau` | `\tau` | `Del` | `\Delta` |
+| `bet` | `\beta` | `kapp` | `\kappa` | `tau` | `\tau` | `Del` | `\Delta` |
 | `gamm` | `\gamma` | `lam` | `\lambda` | `ups` | `\upsilon` | **`Thet`** | `\Theta` |
 | `del` | `\delta` | `mu` | `\mu` | **`phi`** | **`\varphi`** | `Lam` | `\Lambda` |
 | `eps` | `\varepsilon` | `nu` | `\nu` | `vphi` | `\phi` | `Xi` / `Pi` | `\Xi` / `\Pi` |
@@ -73,7 +75,7 @@ Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.4.4** ([`extensi
 | `zet` | `\zeta` | `pi` | `\pi` | `psi` | `\psi` | `Phi` / `Psi` | `\Phi` / `\Psi` |
 | `eta` / **`thet`** | `\eta` / `\theta` | `rho` | `\rho` | `ome` | `\omega` | `Ome` | `\Omega` |
 
-### Context-Aware Derivative / Accent / Norm / Differential Geometry / Blackboard-Bold Shortcuts (19 Total)
+### Context-Aware Math, Set, Relation, Derivative & Blackboard-Bold Shortcuts (56 Total)
 
 | Prefix | Outside Math Mode | Inside Math Mode | Cursor Flow |
 | :--- | :--- | :--- | :--- |
@@ -88,20 +90,40 @@ Provided dynamically by `paz-local.latex-dollar-autoclose` **v1.4.4** ([`extensi
 | **`lid`** | `$\mathcal{L}_{$1}$` | `\mathcal{L}_{$1}` | Lie derivative subscript → `Tab` exits |
 | **`nab`** | `$\nabla$` | `\nabla` | Inserts nabla / gradient operator |
 | **`dcov`** | `$\nabla_{$1} $2$` | `\nabla_{$1} $2` | Covariant derivative: `$1` direction → `$2` field |
+| **`abs`** | `$\abs{$1}$` | `\abs{$1}` | Lands inside `{}` → `Tab` exits |
+| **`abss`** | `$\abs{$1}_{$2}$` | `\abs{$1}_{$2}` | `$1` arg → `$2` subscript → `Tab` exits |
 | **`norm`** | `$\norm{$1}$` | `\norm{$1}` | Lands inside `{}` → `Tab` exits |
 | **`nnorm`** | `$\left\|\mkern-2mu\left\|\mkern-2mu\left\|$1\right\|\mkern-2mu\right\|\mkern-2mu\right\|$` | `\left\|\mkern-2mu\left\|\mkern-2mu\left\|$1\right\|\mkern-2mu\right\|\mkern-2mu\right\|` | Lands inside `\|\|\|...\|\|\|` → `Tab` exits |
 | **`inn`** | `$\inner{$1}{$2}$` | `\inner{$1}{$2}` | `$1` arg 1 → `$2` arg 2 → `Tab` exits |
 | **`times`** | `$\!\cdot\!$` | `\!\cdot\!` | Inserts tight dot product operator |
 | **`comp`** | `$\!\circ\!$` | `\!\circ\!` | Inserts tight composition operator |
 | **`RR`** | `$\mathbb{R}$` | `\mathbb{R}` | Real numbers $\mathbb{R}$ |
+| **`NN`** | `$\mathbb{N}$` | `\mathbb{N}` | Natural numbers $\mathbb{N}$ |
+| **`FF`** | `$\mathbb{F}$` | `\mathbb{F}` | Field $\mathbb{F}$ |
 | **`PP`** | `$\mathbb{P}$` | `\mathbb{P}` | Probability measure $\mathbb{P}$ |
 | **`EE`** | `$\mathbb{E}$` | `\mathbb{E}` | Expectation / mean $\mathbb{E}$ |
+| **`min`** / **`Min`** | `$\min$` / `$\min_{} $` | `\min` / `\min_{${1}} ${2}$0` | Minimum operator / indexed minimum |
+| **`max`** / **`Max`** | `$\max$` / `$\max_{} $` | `\max` / `\max_{${1}} ${2}$0` | Maximum operator / indexed maximum |
+| **`int`** / **`Int`** | `$\int f(x) \, dx$` / `$\int_a^b f(x) \, dx$` | `\int ${1:f(x)} \, d${2:x}$0` / `\int_{${1:a}}^{${2:b}} ${3:f(x)} \, d${4:x}$0` | Indefinite / definite integral |
+| **`<=`** / **`>=`** | `$\leq$` / `$\geq$` | `\leq` / `\geq` | Standard inequalities |
+| **`prec`** / **`succ`** | `$\prec$` / `$\succ$` | `\prec` / `\succ` | Precedes / succeeds |
+| **`preceq`** / **`succeq`** | `$\preccurlyeq$` / `$\succcurlyeq$` | `\preccurlyeq` / `\succcurlyeq` | Curly precedes / succeeds or equal |
+| **`set`** | `$\{ $1 \}$` | `\{ $1 \}` | Set braces with cursor inside |
+| **`member`** / **`!member`** | `$\in$` / `$\notin$` | `\in` / `\notin` | Set membership / non-membership |
+| **`sub`** / **`subeq`** | `$\subset$` / `$\subseteq$` | `\subset` / `\subseteq` | Subset / subset or equal |
+| **`Emb`** | `$\hookrightarrow$` | `\hookrightarrow` | Embedding / inclusion arrow |
+| **`deg`** | `$\deg_{$1}{$2}$` | `\deg_{$1}{$2}` | Degree with subscript and argument stops |
+| **`union`** / **`Union`** *(or `cup` / `Cup`)* | `$\cup$` / `$\bigcup_{i \in I} A_i$` | `\cup` / `\bigcup_{${1:i} \in ${2:I}} ${3:A}_{$1}$0` | Binary / indexed union (mirrored `$1` index) |
+| **`cap`** / **`Cap`** | `$\cap$` / `$\bigcap_{i \in I} A_i$` | `\cap` / `\bigcap_{${1:i} \in ${2:I}} ${3:A}_{$1}$0` | Binary / indexed intersection (mirrored `$1` index) |
+| **`sunion`** / **`Sunion`** *(or `scup` / `Scup`)* | `$\sqcup$` / `$\bigsqcup_{i \in I} A_i$` | `\sqcup` / `\bigsqcup_{${1:i} \in ${2:I}} ${3:A}_{$1}$0` | Square union / disjoint join |
+| **`scap`** / **`Scap`** | `$\sqcap$` / `$\bigsqcap_{i \in I} A_i$` | `\sqcap` / `\bigsqcap_{${1:i} \in ${2:I}} ${3:A}_{$1}$0` | Square intersection (`\bigsqcap` requires `stmaryrd` or `unicode-math`) |
+| **`punion`** / **`Punion`** | `$\uplus$` / `$\biguplus_{i \in I} A_i$` | `\uplus` / `\biguplus_{${1:i} \in ${2:I}} ${3:A}_{$1}$0` | Plus-union / multiset disjoint union |
 
 ---
 
 ## 4. Inline Math & Structure Snippets (`prefix` + `Tab` inside `.tex`)
 
-Defined in [`scripts/sync-snippets.py`](../scripts/sync-snippets.py) (12 triggers total) and synced automatically into `snippets/latex.json`:
+Defined in [`scripts/sync-snippets.py`](../scripts/sync-snippets.py) (21 triggers total) and synced automatically into `snippets/latex.json` (zero file templates leaked here!):
 
 | Prefix | Expands To | Tabstops |
 | :--- | :--- | :--- |
@@ -117,6 +139,11 @@ Defined in [`scripts/sync-snippets.py`](../scripts/sync-snippets.py) (12 trigger
 | `claim` | `\begin{claim} $0 \end{claim}` | Cursor inside claim |
 | `prop` | `\begin{proposition} $0 \end{proposition}` | Cursor inside proposition |
 | `prf` | `\begin{proof} $0 \end{proof}` | Cursor inside proof |
+| `question` | `\begin{question} $0 \end{question}` | Cursor inside question |
+| `solution` | `\begin{solution} $0 \end{solution}` | Cursor inside solution |
+| `wlog` / `Wlog` | `w.l.o.g` / `Without loss of generality` | Instant text expansion |
+| `Gold` / `elf` / `gelf` | `\gold{$1}` / `\textit{$1}` / `\gold{\textit{$1}}` | Style highlight wrappers |
+| `underline` / `term` | `\underline{$1}` / `\term{$1}` | Underline / term highlight wrappers |
 
 ---
 
@@ -137,7 +164,7 @@ Most templates pre-define these ergonomic math shortcuts in their preamble:
 | `\grad` | `\nabla` | `$\grad f(x)$` |
 | `\hebletter` *(Hebrew templates)* | Custom Hebrew counter `א, ב, ג, ..., י` | `\begin{enumerate}[label=\hebletter*.]` |
 | `\term{...}` *(All HW, LectureNotes & Summary)* | Palette-matched term highlight (`noteblue`, `modernBlue`, `violet!65!black` in Boxes LN, `\gold` in Middle-Earth) | `An \term{open ball} around $x$` |
-| `\begin{notebox}...\end{notebox}` *(All HW, LectureNotes & Summary)* | Style-matched highlight card (`\fbox`, `hw@card`/`shiri@card`, Modern accent-bar TikZ card, `tcolorbox`, or gold-stroked Middle-Earth card) | `\begin{notebox}...\end{notebox}` |
+| `\begin{notebox}...\end{notebox}` *(All HW, LectureNotes & Summary)* | Style-matched highlight card (`\fbox`, `hw@card`/`tab@card`, Modern accent-bar TikZ card, `tcolorbox`, or gold-stroked Middle-Earth card) | `\begin{notebox}...\end{notebox}` |
 | `\coloneqq` *(All HW, LectureNotes & Summary)* | Vertically centered `:=` aligned with `=` bars | `$B(x,r) \coloneqq \{...\}$` |
 | `\colmat{u}{v}` *(All HW, LectureNotes & Summary)* | Compact inline 2-column vector matrix with vertical emphasis ticks | `$\kappa(t) = \det\colmat{v(t)}{\dot{v}(t)}$` |
 | `\gold{...}` *(Middle-Earth)* | Rune-gold highlight (`#8C6D3F`) | `\gold{\textit{One Ring}}` |

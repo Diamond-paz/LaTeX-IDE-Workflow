@@ -3,7 +3,7 @@
 
 % =============================================================================
 % Template: FormulaSheet(Hebrew)-3Col
-% Blueprint: #הסתברות_דפנסח_דוצ.pdf
+% Style: Compact Hebrew RTL 3-column landscape formula sheet with alternating cards
 %   - A4 Landscape, 3 dense RTL columns with vertical dividers
 %   - Full-card rounded boxes with floating centered white header pill
 %   - Automatic checkerboard alternating Gray <-> White cards (`formulacard`)
@@ -41,6 +41,8 @@
 \definecolor{fsGrayBorder}{HTML}{D4D4D4}
 \definecolor{fsWhiteBorder}{HTML}{DCDCDC}
 \definecolor{fsPillBorder}{HTML}{CCCCCC}
+\definecolor{noteblue}{RGB}{27, 79, 145}
+\newcommand{\term}[1]{\textcolor{noteblue}{#1}}
 
 \makeatletter
 \newsavebox{\fs@box}

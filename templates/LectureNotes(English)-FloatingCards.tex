@@ -2,10 +2,9 @@
 \documentclass[11pt,a4paper]{article}
 
 % =============================================================================
-% Template: LectureNotes(English)-Shiri
-% Blueprint: #Primary_Lecture_notes_july_17.pdf (Shiri Artstein's ODE Notes)
-%   - Exact floating white title-pill boxes (white card for Def/Thm/Cor,
-%     high-contrast darker gray card for Example/Remark)
+% Template: LectureNotes(English)-FloatingCards
+% Style: Floating white title-pill boxes (white cards for Def/Thm/Cor,
+%   high-contrast darker gray cards for Example/Remark)
 %   - Bracketed per-section equation numbers [1.1]
 %   - Running section header + footer rule with email
 % Engine: pdfLaTeX (latexmk for TOC)
@@ -29,7 +28,7 @@
 \usepackage{fancyhdr}
 
 % --- Metadata ---
-\newcommand{\courseTitle}{Ordinary Differential Equations}
+\newcommand{\courseTitle}{Course Title}
 \newcommand{\courseSubtitle}{Lecture Notes}
 \newcommand{\authorName}{Your Name}
 \newcommand{\authorEmail}{your.email@university.edu}
@@ -40,7 +39,7 @@
 \def\tagform@#1{\maketag@@@{\bfseries[\ignorespaces#1\unskip\@@italiccorr]}}
 \makeatother
 
-% --- Header & Footer (Matching Shiri's ODE Notes) ---
+% --- Header & Footer ---
 \pagestyle{fancy}
 \fancyhf{}
 \lhead{\small\bfseries\nouppercase{\leftmark}}
@@ -49,28 +48,28 @@
 \renewcommand{\headrulewidth}{0.5pt}
 \renewcommand{\footrulewidth}{0.5pt}
 
-% --- Exact Shiri ODE Floating-Tab Box Engine (Pure TikZ, zero extra skins) ---
-\definecolor{shiriBorder}{HTML}{C6C6C6}
-\definecolor{shiriGrayFill}{HTML}{DEDEDE}
-\definecolor{shiriGrayBorder}{HTML}{B8B8B8}
+% --- Floating-Tab Box Engine (Pure TikZ, zero extra skins) ---
+\definecolor{tabBorder}{HTML}{C6C6C6}
+\definecolor{tabGrayFill}{HTML}{DEDEDE}
+\definecolor{tabGrayBorder}{HTML}{B8B8B8}
 \definecolor{noteblue}{RGB}{27, 79, 145}
 \newcommand{\term}[1]{\textcolor{noteblue}{#1}}
 
-\newcounter{shiricnt}[subsection]
-\renewcommand{\theshiricnt}{\thesubsection.\arabic{shiricnt}}
+\newcounter{tabcnt}[subsection]
+\renewcommand{\thetabcnt}{\thesubsection.\arabic{tabcnt}}
 
 \makeatletter
-\newsavebox{\shiri@box}
-\newcommand{\shiri@title}{}
-\newcommand{\shiri@bg}{white}
-\newcommand{\shiri@bd}{shiriBorder}
+\newsavebox{\tab@box}
+\newcommand{\tab@title}{}
+\newcommand{\tab@bg}{white}
+\newcommand{\tab@bd}{tabBorder}
 
-\newenvironment{shiri@card}[3]{%
-  \def\shiri@title{#1}%
-  \def\shiri@bg{#2}%
-  \def\shiri@bd{#3}%
+\newenvironment{tab@card}[3]{%
+  \def\tab@title{#1}%
+  \def\tab@bg{#2}%
+  \def\tab@bd{#3}%
   \par\vspace{1.15em}\noindent
-  \begin{lrbox}{\shiri@box}%
+  \begin{lrbox}{\tab@box}%
   \begin{minipage}{\dimexpr\linewidth-22pt\relax}%
   \vspace{4pt}%
 }{%
@@ -79,13 +78,13 @@
   \end{lrbox}%
   \begin{tikzpicture}
     \node[
-      draw=\shiri@bd,
-      fill=\shiri@bg,
+      draw=\tab@bd,
+      fill=\tab@bg,
       rounded corners=3.5pt,
       line width=0.55pt,
       inner xsep=10.5pt,
       inner ysep=8.5pt
-    ] (box) {\usebox{\shiri@box}};
+    ] (box) {\usebox{\tab@box}};
     \node[
       fill=white,
       rounded corners=2pt,
@@ -94,57 +93,57 @@
       anchor=west,
       font=\bfseries,
       text=black
-    ] at ([xshift=8pt]box.north west) {\shiri@title};
+    ] at ([xshift=8pt]box.north west) {\tab@title};
   \end{tikzpicture}%
   \par\vspace{0.6em}%
 }
 
 % --- White Cards: Definition, Theorem, Lemma, Proposition, Claim, Corollary ---
 \newenvironment{definition}[1][]{%
-  \refstepcounter{shiricnt}%
-  \begin{shiri@card}{Definition \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{shiriBorder}%
-}{\end{shiri@card}}
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{Definition \thetabcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{tab@card}}
 
 \newenvironment{theorem}[1][]{%
-  \refstepcounter{shiricnt}%
-  \begin{shiri@card}{Theorem \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{shiriBorder}%
-}{\end{shiri@card}}
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{Theorem \thetabcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{tab@card}}
 
 \newenvironment{lemma}[1][]{%
-  \refstepcounter{shiricnt}%
-  \begin{shiri@card}{Lemma \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{shiriBorder}%
-}{\end{shiri@card}}
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{Lemma \thetabcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{tab@card}}
 
 \newenvironment{proposition}[1][]{%
-  \refstepcounter{shiricnt}%
-  \begin{shiri@card}{Proposition \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{shiriBorder}%
-}{\end{shiri@card}}
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{Proposition \thetabcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{tab@card}}
 
 \newenvironment{claim}[1][]{%
-  \refstepcounter{shiricnt}%
-  \begin{shiri@card}{Claim \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{shiriBorder}%
-}{\end{shiri@card}}
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{Claim \thetabcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{tab@card}}
 
 \newenvironment{corollary}[1][]{%
-  \refstepcounter{shiricnt}%
-  \begin{shiri@card}{Corollary \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{shiriBorder}%
-}{\end{shiri@card}}
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{Corollary \thetabcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{tab@card}}
 
 % --- High-Contrast Darker Gray Cards (No outer border stroke): Example, Remark ---
 \newenvironment{example}[1][]{%
-  \refstepcounter{shiricnt}%
-  \begin{shiri@card}{Example \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{shiriGrayFill}{none}%
-}{\end{shiri@card}}
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{Example \thetabcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{tabGrayFill}{none}%
+}{\end{tab@card}}
 
 \newenvironment{remark}[1][]{%
-  \refstepcounter{shiricnt}%
-  \begin{shiri@card}{Remark \theshiricnt\if\relax\detokenize{#1}\relax\else: #1\fi}{shiriGrayFill}{none}%
-}{\end{shiri@card}}
+  \refstepcounter{tabcnt}%
+  \begin{tab@card}{Remark \thetabcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{tabGrayFill}{none}%
+}{\end{tab@card}}
 
-% --- Unnumbered White Note / Key Result Box (Matches Shiri floating-tab geometry) ---
+% --- Unnumbered White Note / Key Result Box ---
 \newenvironment{notebox}[1][Note]{%
-  \begin{shiri@card}{#1}{white}{shiriBorder}%
-}{\end{shiri@card}}
+  \begin{tab@card}{#1}{white}{tabBorder}%
+}{\end{tab@card}}
 \makeatother
 
 \newenvironment{proof}[1][Proof]{%

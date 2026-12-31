@@ -3,7 +3,7 @@
 
 % =============================================================================
 % Template: Summary(Hebrew)
-% Blueprint: #רשימת משפטים-שירה.pdf
+% Style: Dense Hebrew RTL exam-review theorem & definition summary
 %   - Clean centered title + date
 %   - Bold numbered Hebrew sections
 %   - Dense, scannable exam-review list of theorems/definitions/claims/lemmas
@@ -53,9 +53,9 @@
 \newfontfamily\englishfont{Latin Modern Roman}
 
 % --- Metadata ---
-\newcommand{\docTitle}{משפטים בחדו״א 3}
+\newcommand{\docTitle}{רשימת משפטים והגדרות}
 
-% --- Dense Per-Section Theorem-List Environments (Exact match to #רשימת משפטים-שירה.pdf) ---
+% --- Dense Per-Section Theorem-List Environments ---
 \newcounter{thmitem}[section]
 \renewcommand{\thethmitem}{\thesection.\arabic{thmitem}}
 
@@ -120,7 +120,7 @@
 \vspace{0.6em}
 
 % =============================================================================
-\section{חזרה על חדו״א 2 וליניארית 2}
+\section{פרק 1 --- מושגי יסוד}
 
 \begin{definition}
   נגדיר את \term{הנורמה האופרטורית} להיות $\norm{A}_{\mathrm{op}} \coloneqq \sup_{\norm{x}_2 = 1} \norm{Ax}_2$, ואת \term{נורמת הילברט־שמידט} להיות $\norm{A}_{\mathrm{HS}} \coloneqq \sqrt{\sum a_{ij}^2} = \sqrt{\tr(A^t A)}$.

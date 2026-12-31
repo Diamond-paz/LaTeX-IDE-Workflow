@@ -6,6 +6,7 @@
   "latex-workshop.view.pdf.reload.transition": "none",
   "latex-workshop.view.pdf.hand": true,
   "window.customTitleBarVisibility": "windowed",
+  "chat.includeApplyingInstructions": true,
   "latex-workshop.view.pdf.color.light.pageColorsBackground": "",
   "latex-workshop.view.pdf.color.light.pageColorsForeground": "",
   "latex-workshop.view.pdf.color.light.backgroundColor": "#2E3440",

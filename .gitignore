@@ -5,6 +5,7 @@ API_*.txt
 .env
 .env.*
 config/user.local.json
+scripts/latex-dollar-autoclose/templates-catalog.json
 
 # Private / personal reference documents & scratch files
 example LATEX documents/

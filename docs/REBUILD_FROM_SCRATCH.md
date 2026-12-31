@@ -94,7 +94,7 @@ Every package used across all 21 templates is tracked in [`config/miktex-package
 | `pgfplots` | 2D vector-field plots & 3D surface graphs in `Modern` Homework & Lecture Notes |
 | `polyglossia` | Native Hebrew RTL + bidirectional English (`\textenglish{...}`) under `XeLaTeX` |
 | `tcolorbox` | Rounded callout boxes, `keybox`, and framed theorem cards |
-| `tikz` | Custom floating-tab cards (`Shiri`, `Boxes`, `3Col`), exam grids, Middle-Earth borders |
+| `tikz` | Custom floating-tab cards (`FloatingCards`, `Boxes`, `3Col`), exam grids, Middle-Earth borders |
 | `tikz-cd` | Commutative diagrams in `Summary` & `Homework-Classic` (EN & HE) |
 | `xcolor` | Exact hex color palettes (`\definecolor{...}{HTML}{...}`) |
 
@@ -121,7 +121,7 @@ All 5 commands must resolve to valid executables.
 | Font Family | Used By | Source | macOS / Linux Substitute |
 | :--- | :--- | :--- | :--- |
 | `Latin Modern Roman` | All `pdfLaTeX` templates + Hebrew English fallback | Bundled with MiKTeX (`lmodern`) | Bundled with TeX Live |
-| `David` | Hebrew `Boxes`, `Shiri`, `Classic` Exam, `Summary`, `3Col` | Built into Windows (`C:\Windows\Fonts\david.ttf`) | `David CLM` (Culmus package) |
+| `David` | Hebrew `Boxes`, `Classic` LN/Exam, `Summary`, `3Col` | Built into Windows (`C:\Windows\Fonts\david.ttf`) | `David CLM` (Culmus package) |
 | `Arial` | Hebrew sans-serif fallback | Built into Windows | `Liberation Sans` / `Heebo` |
 | `Segoe UI` | `Homework/LectureNotes/Exam` — `Modern` (EN & HE) | Built into Windows | `Inter` / `Noto Sans` |
 | `Georgia` | `LectureNotes(English)-Modern` body text | Built into Windows | `Noto Serif` / `DejaVu Serif` |
@@ -404,7 +404,7 @@ Or create `config/user.local.json` (automatically ignored by Git):
 ```
 and every future run of `python scripts/sync-snippets.py` will automatically apply your identity!
 
-### 6.2 Complete 22-Template Technical Matrix
+### 6.2 Complete 24-Template Technical Matrix
 
 | # | Template (`Ctrl+Alt+N` Name) | Recipe (`%!LW recipe=`) | Primary Fonts | Key Visual & Structural Features |
 | :-: | :--- | :--- | :--- | :--- |
@@ -418,10 +418,10 @@ and every future run of `python scripts/sync-snippets.py` will automatically app
 | 8 | `LectureNotes(English)-Boxes` | `latexmk` | Latin Modern | Double-rule title, TOC, violet/gray `tcolorbox` callouts |
 | 9 | `LectureNotes(English)-Classic` | `latexmk` | Latin Modern | Classic unboxed academic title page, TOC, shared theorem counters |
 | 10 | `LectureNotes(English)-Modern` | `latexmk (xelatex)` | `Segoe UI`, `Georgia` | Bold sans headings, Georgia prose, 3D surface + 2D vector-field `pgfplots` |
-| 11 | `LectureNotes(English)-Shiri` | `latexmk` | Latin Modern | Floating white title pills on white & gray boxes, `[1.1]` equation tags, header/footer rules |
+| 11 | `LectureNotes(English)-FloatingCards` | `latexmk` | Latin Modern | Floating white title pills on white & gray boxes, `[1.1]` equation tags, header/footer rules |
 | 12 | `LectureNotes(Hebrew)-Boxes` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Hebrew RTL double-rule title, `תוכן העניינים`, violet `keybox` |
 | 13 | `LectureNotes(Hebrew)-Modern` | `latexmk (xelatex)` | `Segoe UI`, `David` | Modern RTL lecture notes with 3D surface & 2D vector-field `pgfplots` |
-| 14 | `LectureNotes(Hebrew)-Shiri` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Classic unboxed RTL title page, TOC, shared Hebrew counters |
+| 14 | `LectureNotes(Hebrew)-Classic` | `latexmk (xelatex)` | `David`, `Arial`, `LM Roman` | Classic unboxed RTL title page, TOC, shared Hebrew counters |
 | 15 | `Exam(English)-Modern` | `xelatex (fast)` | `Segoe UI` | Dotted ID/Seat boxes, golden banner, rules, graph-grid answer area |
 | 16 | `Exam(English)-Classic` | *(default: `pdflatex (fast)`)* | Latin Modern | Classic cover table, exam rules, double-ruled framed answer boxes |
 | 17 | `Exam(Hebrew)-Modern` | `xelatex (fast)` | `Segoe UI` | RTL dotted `מס׳ ת.ז.` / `מס׳ נבחן/ת` boxes, banner, graph-grid answer area |
@@ -430,6 +430,8 @@ and every future run of `python scripts/sync-snippets.py` will automatically app
 | 20 | `Summary(Hebrew)` | `xelatex (fast)` | `David` (`AutoFakeSlant=0.18`), `Arial`, `LM Roman` | Dense RTL theorem/def/prop/example/remark list, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, fake-slanted `David` remarks |
 | 21 | `FormulaSheet(English)-3Col` | *(default: `pdflatex (fast)`)* | Latin Modern | A4 landscape 3-col (`multicols*`) checkerboard Gray/White floating-header cards |
 | 22 | `FormulaSheet(Hebrew)-3Col` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | RTL A4 landscape 3-col checkerboard Gray/White floating-header cards |
+| 23 | `Slides(English)` | `pdflatex (fast)` | Latin Modern Sans | Clean 16:9 Beamer slides, navy/teal/amber bars, `questionbox`, `watchout` |
+| 24 | `Slides(Hebrew)` | `xelatex (fast)` | `Segoe UI` | Hebrew RTL 16:9 Beamer slides, navy/teal/amber bars, `questionbox`, `watchout` |
 
 ### 6.3 Critical Hebrew RTL Rules (When Editing Hebrew Templates)
 1. **Load `polyglossia` LAST** in the preamble — strictly after `amsmath`, `tcolorbox`, `tikz`, `geometry`, `fancyhdr`, and (if enabled) `hyperref`, because `polyglossia` loads `bidi`, which patches other packages.
@@ -502,7 +504,7 @@ After rebuilding on a fresh machine, run all 10 checks:
 4. **6 PDF Themes & IDE Sync:** Hover the toolbar icon and cycle all 6 themes. Then press **`Ctrl+Alt+T`** and confirm the PDF auto-switches between **Nord Light** and **Nord Dark**.
 5. **Bidirectional SyncTeX:** Press **`Alt+Enter`** in `.tex` (PDF scrolls to line without red flash), then **`Alt+Click`** in the PDF (cursor jumps back to `.tex`).
 6. **Hebrew RTL Auto-Switching:** Press **`Ctrl+Alt+N`** → `Homework(Hebrew)-Boxes` → save as `test_he.tex` → confirm `xelatex (fast)` compiles crisp RTL `David` typography automatically.
-7. **Multi-Pass Lecture Notes TOC:** Press **`Ctrl+Alt+N`** → `LectureNotes(English)-Shiri` → save → confirm `latexmk` resolves the Table of Contents automatically.
+7. **Multi-Pass Lecture Notes TOC:** Press **`Ctrl+Alt+N`** → `LectureNotes(English)-FloatingCards` → save → confirm `latexmk` resolves the Table of Contents automatically.
 8. **Middle-Earth Custom Fonts:** Press **`Ctrl+Alt+N`** → `Homework(English)-MiddleEarth` → save → confirm Aniron prose, Elvish italics, AMS Euler math, and Angerthas runes render cleanly.
 9. **Shortcut Isolation, Smart Math Helper & `$$...$$` Preview:** Inside `.tex`, verify `Ctrl+Shift+M`, `Ctrl+Alt+A`, `Ctrl+E`, `aln`/`def`/`prop`+`Tab`, and `Ctrl+Alt+C`. Type `$` → `$|$`, `$` → `$$|$$`, `Backspace` → `$|$`. Test `lam`+`Tab` outside math (`$\lambda$`) vs. inside math (`\lambda`), and `dot`+`Tab` (`$\dot{}$` vs. `\dot{}`). Put cursor inside `$$x^2$$` and confirm Math Preview renders it. Switch to `README.md` and confirm `Ctrl+Alt+A` still toggles the sidebar.
 10. **PDF Export Cleanliness:** Open any compiled `.pdf` in an external viewer (Edge/Chrome/Adobe) and confirm the file on disk is pure crisp black-on-white regardless of your active IDE PDF reading theme.

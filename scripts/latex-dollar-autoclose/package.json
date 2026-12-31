@@ -2,7 +2,7 @@
   "name": "latex-dollar-autoclose",
   "displayName": "LaTeX Smart Math Helper ($ / $$ Auto-Close & Context-Aware Math)",
   "description": "Upgrades $|$ + $ into $$|$$ cleanly, provides math-context-aware shortcuts, syncs Full-Screen + Compact Mode, and runs the loopback PDF ink annotation exporter.",
-  "version": "1.4.5",
+  "version": "1.5.2",
   "publisher": "paz-local",
   "engines": {
     "vscode": "^1.75.0"
@@ -14,7 +14,10 @@
     "onStartupFinished",
     "onLanguage:latex",
     "onCommand:paz-local.enterFullScreenCompact",
-    "onCommand:paz-local.exitFullScreenCompact"
+    "onCommand:paz-local.exitFullScreenCompact",
+    "onCommand:paz-local.latexInlineChat",
+    "onCommand:paz-local.newFromTemplate",
+    "onCommand:paz-local.insertTemplate"
   ],
   "main": "./extension.js",
   "scripts": {
@@ -48,6 +51,31 @@
         "title": "Turn Off Full Screen + Compact Mode",
         "category": "PDF Viewer",
         "icon": "$(screen-normal)"
+      },
+      {
+        "command": "paz-local.latexInlineChat",
+        "title": "Open Inline Chat with Strict LaTeX Dictation Rules",
+        "category": "LaTeX"
+      },
+      {
+        "command": "paz-local.newFromTemplate",
+        "title": "New LaTeX File from Template",
+        "category": "LaTeX"
+      },
+      {
+        "command": "paz-local.insertTemplate",
+        "title": "Insert LaTeX File Template",
+        "category": "LaTeX"
+      },
+      {
+        "command": "paz-local.tabOutDelimiter",
+        "title": "Step Forward Across Next LaTeX Delimiter / Math Boundary",
+        "category": "LaTeX"
+      },
+      {
+        "command": "paz-local.shiftTabInDelimiter",
+        "title": "Step Backward Across Previous LaTeX Delimiter / Math Boundary",
+        "category": "LaTeX"
       }
     ],
     "keybindings": [
@@ -112,6 +140,16 @@
         "key": "ctrl+alt+shift+f20",
         "command": "paz-local.exitFullScreenCompact",
         "when": "isAuxiliaryWindowFocusedContext && isCompactTitleBar"
+      },
+      {
+        "key": "tab",
+        "command": "paz-local.tabOutDelimiter",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == latex && !editorTabMovesFocus && !editorHasSelection && !suggestWidgetVisible && !inSnippetMode && !hasNextTabstop && !inlineSuggestionVisible && !parameterHintsVisible && !findInputFocussed && !replaceInputFocussed && !inlineChatFocused && !inQuickOpen"
+      },
+      {
+        "key": "shift+tab",
+        "command": "paz-local.shiftTabInDelimiter",
+        "when": "editorTextFocus && !editorReadonly && editorLangId == latex && !editorTabMovesFocus && !editorHasSelection && !suggestWidgetVisible && !inSnippetMode && !hasPrevTabstop && !inlineSuggestionVisible && !parameterHintsVisible && !findInputFocussed && !replaceInputFocussed && !inlineChatFocused && !inQuickOpen"
       }
     ],
     "menus": {
