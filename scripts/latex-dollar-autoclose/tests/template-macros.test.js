@@ -8,21 +8,21 @@ const test = require('node:test');
 const TEMPLATES_DIR = path.resolve(__dirname, '..', '..', '..', 'templates');
 const SLIDES_TEMPLATES = new Set(['Slides(English).tex', 'Slides(Hebrew).tex']);
 
-test('repository contains exactly 28 templates (26 non-Slides + 2 Slides)', () => {
+test('repository contains exactly 29 templates (27 non-Slides + 2 Slides)', () => {
   const all = fs.readdirSync(TEMPLATES_DIR).filter((f) => f.endsWith('.tex')).sort();
   const slides = all.filter((f) => SLIDES_TEMPLATES.has(f));
   const nonSlides = all.filter((f) => !SLIDES_TEMPLATES.has(f));
-  assert.strictEqual(all.length, 28, `expected 28 templates, found ${all.length}`);
+  assert.strictEqual(all.length, 29, `expected 29 templates, found ${all.length}`);
   assert.strictEqual(slides.length, 2, `expected 2 Slides templates, found ${slides.length}`);
-  assert.strictEqual(nonSlides.length, 26, `expected 26 non-Slides templates, found ${nonSlides.length}`);
+  assert.strictEqual(nonSlides.length, 27, `expected 27 non-Slides templates, found ${nonSlides.length}`);
 });
 
-test('all 26 non-Slide templates define \\term and do not override built-in \\underline', () => {
+test('all 27 non-Slide templates define \\term and do not override built-in \\underline', () => {
   const files = fs
     .readdirSync(TEMPLATES_DIR)
     .filter((f) => f.endsWith('.tex') && !SLIDES_TEMPLATES.has(f))
     .sort();
-  assert.strictEqual(files.length, 26, `expected 26 non-Slide templates, got ${files.length}`);
+  assert.strictEqual(files.length, 27, `expected 27 non-Slide templates, got ${files.length}`);
   for (const name of files) {
     const tex = fs.readFileSync(path.join(TEMPLATES_DIR, name), 'utf8');
     assert.match(
@@ -38,7 +38,7 @@ test('all 26 non-Slide templates define \\term and do not override built-in \\un
   }
 });
 
-test('both Slides templates also define \\term (28/28 coverage)', () => {
+test('both Slides templates also define \\term (29/29 coverage)', () => {
   for (const name of [...SLIDES_TEMPLATES].sort()) {
     const tex = fs.readFileSync(path.join(TEMPLATES_DIR, name), 'utf8');
     assert.match(

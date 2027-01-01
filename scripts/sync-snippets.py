@@ -27,7 +27,7 @@ DEFAULT_AUTHOR_EN = "Your Name"
 DEFAULT_AUTHOR_HE = "השם שלך"
 DEFAULT_EMAIL = "your.email@university.edu"
 
-# Ordered catalog of ALL 28 file templates (single clean name — no duplicate aliases!)
+# Ordered catalog of ALL 29 file templates (single clean name — no duplicate aliases!)
 CATALOG = [
     # --- Homework (7) ---
     ("Homework(English)-Boxes", "English HW — refined floating-tab darker gray & white cards (pdfLaTeX)"),
@@ -37,7 +37,7 @@ CATALOG = [
     ("Homework(Hebrew)-Boxes", "Hebrew RTL HW — David font + refined floating-tab darker gray & white cards (XeLaTeX)"),
     ("Homework(Hebrew)-Classic", "Hebrew RTL HW — clean unboxed David Problem + bold-slanted Solution, \\term{}, notebox, tikz-cd (XeLaTeX)"),
     ("Homework(Hebrew)-Modern", "Hebrew RTL HW — modern Segoe UI + rule dividers + TikZ/pgfplots graphs (XeLaTeX)"),
-    # --- Lecture Notes (11) ---
+    # --- Lecture Notes (12) ---
     ("LectureNotes(English)-Algorithms", "English Algorithms Lecture Notes — Segoe UI + Pagella math toggles, TikZ algobox pseudocode, graphs & theorems (XeLaTeX)"),
     ("LectureNotes(English)-Boxes", "English Lecture Notes — double-rule title + TOC + violet/gray callout boxes (pdfLaTeX)"),
     ("LectureNotes(English)-Classic", "English Lecture Notes — clean unboxed classic style (Title Page, TOC, shared counters, upright bodies, pdfLaTeX)"),
@@ -49,6 +49,7 @@ CATALOG = [
     ("LectureNotes(Hebrew)-Modern", "Hebrew RTL Lecture Notes — modern RTL style with 3D & 2D vector-field graphs (XeLaTeX)"),
     ("LectureNotes(Hebrew)-Classic", "Hebrew RTL Lecture Notes — classic unboxed David style, centered title & TOC (XeLaTeX)"),
     ("LectureNotes(Hebrew)-FloatingCards", "Hebrew RTL Lecture Notes — David font + floating-tab white & darker gray boxes, [1.1] eqs (XeLaTeX)"),
+    ("LectureNotes(Hebrew)-Handwritten", "Hebrew RTL Handwritten Lecture Notes — Dana Yad Hebrew + Pennstander math, fountain-pen ink, toggleable 5mm graph paper & boxes (LuaLaTeX)"),
     # --- Exams / Tests (4) ---
     ("Exam(English)-Modern", "English Modern Exam — dotted ID boxes, banner, graph-grid answer area (XeLaTeX)"),
     ("Exam(English)-Classic", "English Classic Exam — cover table, rules, double-ruled answer boxes (pdfLaTeX)"),

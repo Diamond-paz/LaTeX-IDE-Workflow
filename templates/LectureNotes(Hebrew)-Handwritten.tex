@@ -1,0 +1,402 @@
+%!LW recipe=lualatex (fast)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: LectureNotes(Hebrew)-Handwritten
+% Style: Hebrew RTL twin of LectureNotes(English)-Handwritten
+%   - Hebrew prose in Dana Yad AlefAlefAlef (download free from
+%     https://freefonts.co.il/font/dana-yad/ — falls back to David if missing)
+%   - Embedded English in Pennstander; ALL math in PennstanderMath-Light
+%   - Fountain-pen blue-black ink on toggleable 5mm squared graph paper
+%     (with right-side Hebrew notebook margin line)
+%   - Yellow marker highlights (\hl{...}), \term{...}, built-in \underline{...}
+%   - Dashed-frame Lemma boxes (`dashedbox`), solid-frame Theorem boxes (`notebox`),
+%     and starred study-reminder callouts (`\starnote{...}`)
+% Engine: LuaLaTeX (auto-selected via line 1 magic comment; requires pennstander-otf)
+% =============================================================================
+
+\usepackage{amsmath, mathtools}
+\usepackage[math-style=upright]{unicode-math}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{tikz-cd}
+\usepackage[a4paper, margin=2.0cm, top=1.9cm, bottom=1.8cm, headheight=16pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+% --- Hebrew RTL Setup for LuaLaTeX (babel bidi=basic) ---
+\usepackage[bidi=basic, layout=lists]{babel}
+\babelprovide[main, import]{hebrew}
+\babelprovide[import]{english}
+
+% --- Graph-Paper Toggle (set \gridpaperfalse for plain white paper) ---
+\newif\ifgridpaper
+\gridpapertrue
+
+% --- Hebrew Handwritten Font (Dana Yad, with safe fallback to David) ---
+% Download Dana Yad from https://freefonts.co.il/font/dana-yad/ (not redistributed here).
+\IfFontExistsTF{Dana Yad AlefAlefAlef}{%
+  \babelfont[hebrew]{rm}[
+    Script=Hebrew,
+    Scale=1.18,
+    BoldFeatures={FakeBold=1.4},
+    ItalicFeatures={FakeSlant=0.16},
+    BoldItalicFeatures={FakeBold=1.4,FakeSlant=0.16}
+  ]{Dana Yad AlefAlefAlef}%
+  \babelfont[hebrew]{sf}[
+    Script=Hebrew,
+    Scale=1.18,
+    BoldFeatures={FakeBold=1.4},
+    ItalicFeatures={FakeSlant=0.16},
+    BoldItalicFeatures={FakeBold=1.4,FakeSlant=0.16}
+  ]{Dana Yad AlefAlefAlef}%
+}{%
+  \babelfont[hebrew]{rm}[Script=Hebrew]{David}%
+  \babelfont[hebrew]{sf}[Script=Hebrew]{Arial}%
+}
+
+% --- English Text & Math Fonts (Pennstander, installed via MiKTeX `pennstander-otf`) ---
+\babelfont[english]{rm}[
+  BoldFont       = Pennstander-Medium.otf,
+  ItalicFont     = Pennstander-ItalicLight.otf,
+  BoldItalicFont = Pennstander-ItalicMedium.otf
+]{Pennstander-Light.otf}
+
+\setmathfont{PennstanderMath-Light.otf}
+
+% --- Notebook Ink & Highlighter Palette ---
+\definecolor{penInk}{HTML}{182A52}        % Fountain-pen deep blue-black ink
+\definecolor{penMuted}{HTML}{4A5B7C}      % Softer ink for headers & notes
+\definecolor{penAccent}{HTML}{1F5AA6}     % Bright blue pen accent for \term{}
+\definecolor{hlYellow}{HTML}{FFF099}      % Soft yellow highlighter marker
+\definecolor{gridLine}{HTML}{DCE5F2}      % Subtle 5mm squared graph paper
+\definecolor{marginLine}{HTML}{E9C4C4}    % Subtle Hebrew right-side margin rule
+
+% --- Highlighting & Emphasis Macros ---
+\newcommand{\term}[1]{\textcolor{penAccent}{#1}}
+\newcommand{\hl}[1]{\begingroup\setlength{\fboxsep}{1.4pt}\colorbox{hlYellow}{\strut #1}\endgroup}
+\newcommand{\starnote}[1]{%
+  \begingroup\setlength{\fboxsep}{2.2pt}\fbox{$\star$\;#1\;$\star$}\endgroup%
+}
+
+% --- Optional 5mm Graph-Paper Background (Right Margin for Hebrew RTL) ---
+\AddToHook{shipout/background}{%
+  \ifgridpaper
+    \begin{tikzpicture}[remember picture, overlay]
+      \draw[step=5mm, color=gridLine, line width=0.25pt]
+        (current page.south west) grid (current page.north east);
+      \draw[color=marginLine, line width=0.45pt]
+        ([xshift=-1.6cm]current page.north east) -- ([xshift=-1.6cm]current page.south east);
+    \end{tikzpicture}%
+  \fi
+}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{שם הקורס}
+\newcommand{\courseSubtitle}{סיכומי הרצאות בכתב יד}
+\newcommand{\lecturerName}{שם המרצה}
+\newcommand{\scribeName}{השם שלך}
+
+% --- Running Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small\color{penMuted}\courseTitle}
+\fancyhead[L]{\small\color{penMuted}\courseSubtitle}
+\fancyfoot[C]{\small\color{penMuted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{penMuted!55}\hrule width\headwidth height\headrulewidth \vskip-\headrulewidth}}
+
+% --- Underlined Notebook Section Headings ---
+\titleformat{\section}[block]
+  {\large\bfseries\color{penInk}\centering}
+  {}
+  {0pt}
+  {\underline}
+\titleformat{\subsection}[block]
+  {\normalsize\bfseries\color{penInk}\centering}
+  {}
+  {0pt}
+  {\underline}
+\titlespacing*{\section}{0pt}{1.0em}{0.6em}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.5em}
+
+% --- Notebook Box Environments (Dashed Lemma Box & Solid Theorem Box) ---
+\makeatletter
+\newif\if@inhandbox
+\newsavebox{\hand@box}
+
+\newenvironment{notebox}{%
+  \par\vspace{0.55em}\noindent
+  \begin{lrbox}{\hand@box}%
+  \begin{minipage}{\dimexpr\linewidth-18pt\relax}%
+  \@inhandboxtrue
+}{%
+  \end{minipage}%
+  \end{lrbox}%
+  \begin{tikzpicture}
+    \node[draw=penInk, line width=0.65pt, inner sep=7pt, anchor=north west] {\usebox{\hand@box}};
+  \end{tikzpicture}%
+  \par\vspace{0.55em}%
+}
+
+\newenvironment{dashedbox}{%
+  \par\vspace{0.55em}\noindent
+  \begin{lrbox}{\hand@box}%
+  \begin{minipage}{\dimexpr\linewidth-18pt\relax}%
+  \@inhandboxtrue
+}{%
+  \end{minipage}%
+  \end{lrbox}%
+  \begin{tikzpicture}
+    \node[draw=penInk, dashed, dash pattern=on 5pt off 3.5pt, line width=0.6pt, inner sep=7pt, anchor=north west] {\usebox{\hand@box}};
+  \end{tikzpicture}%
+  \par\vspace{0.55em}%
+}
+
+% --- Shared Notebook Environments (Yellow-Highlighted or Underlined Labels) ---
+\newcommand{\nb@hl@env}[2]{%
+  \newenvironment{#1}[1][]{%
+    \if@inhandbox\else\par\vspace{0.5em}\fi\noindent
+    \hl{\textbf{#2\if\relax\detokenize{##1}\relax\else\ [##1]\fi:}}\;\ignorespaces
+  }{%
+    \if@inhandbox\else\par\vspace{0.35em}\fi
+  }%
+}
+\newcommand{\nb@ul@env}[2]{%
+  \newenvironment{#1}[1][]{%
+    \if@inhandbox\else\par\vspace{0.45em}\fi\noindent
+    \underline{\textbf{#2\if\relax\detokenize{##1}\relax\else\ (##1)\fi:}}\;\ignorespaces
+  }{%
+    \if@inhandbox\else\par\vspace{0.35em}\fi
+  }%
+}
+
+\nb@hl@env{theorem}{משפט}
+\nb@hl@env{definition}{הגדרה}
+\nb@hl@env{claim}{טענה}
+\nb@hl@env{exercise}{תרגיל}
+\nb@ul@env{lemma}{למה}
+\nb@ul@env{proposition}{משפט עזר}
+\nb@ul@env{corollary}{מסקנה}
+\nb@ul@env{example}{דוגמה}
+\nb@ul@env{remark}{הערה}
+\makeatother
+
+\newenvironment{proof}[1][הוכחה]{%
+  \par\vspace{0.35em}\noindent\underline{\textbf{#1:}}\;\ignorespaces
+}{%
+  \unskip\nobreak\hfill\mbox{$\checkmark$}\par\vspace{0.45em}%
+}
+
+% --- Compact Notebook Paragraph & List Spacing ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3.5pt}
+\linespread{1.12}
+\setlist[enumerate]{itemsep=2pt, topsep=3pt, leftmargin=1.8em}
+\setlist[itemize]{itemsep=2pt, topsep=3pt, leftmargin=1.5em}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\DeclareMathOperator{\ord}{ord}
+\DeclareMathOperator{\Aut}{Aut}
+\DeclareMathOperator{\Syl}{Syl}
+\DeclareMathOperator{\id}{id}
+\DeclareMathOperator{\wrprod}{wr}
+
+% =============================================================================
+\begin{document}
+\color{penInk}
+
+% =============================================================================
+% עמוד 1: חבורות אבליות ומכפלה חצי-ישירה
+% =============================================================================
+\section{הרצאה 1 --- חבורות אבליות}
+
+\begin{theorem}
+  כל \term{חבורה אבלית} סופית איזומורפית למכפלה ישרה של חבורות ציקליות.
+\end{theorem}
+
+\begin{theorem}[מכפלה ישרה פנימית]
+  יהיו $G, H_1, \dots, H_n$ חבורות. התנאים הבאים שקולים:
+  \begin{enumerate}[label=\hl{(\arabic*)}]
+    \item $G \cong H_1 \times \cdots \times H_n$.
+    \item קיימות $N_1, \dots, N_n \trianglelefteq G$ עם $N_i \cong H_i$ כך ש-$G = N_1 \cdots N_n$ ולכל $i$:
+      \[
+        N_i \cap (N_1 \cdots \widehat{N_i} \cdots N_n) = \{e\}
+      \]
+      (ללא $N_i$).
+    \item $G = N_1 \cdots N_n$ עם $N_i \cong H_i$, ולכל $n_i \in N_i$, אם $n_1 \cdots n_n = e$ אז $n_1 = \cdots = n_n = e$ \emph{(בדומה לאי-תלות ליניארית)}.
+  \end{enumerate}
+\end{theorem}
+
+\begin{proof}
+  $(1 \Rightarrow 2)$: נגדיר $N_i = \{e\} \times \cdots \times H_i \times \cdots \times \{e\} \trianglelefteq G$. שאר הגרירות מתקבלות לפי השרשרת $(2 \Rightarrow 3)$, $(2 \Rightarrow 1)$, ו-$(3 \Rightarrow 2)$.
+\end{proof}
+
+\begin{corollary}[מסקנות]
+  \begin{enumerate}[label=(\arabic*)]
+    \item כל חבורה אבלית סופית איזומורפית למכפלה הישרה של \underline{תת-חבורות סילו} שלה.
+    \item אם כל תת-חבורות סילו של $G$ הן \underline{נורמליות}, אז $G$ איזומורפית למכפלה הישרה שלהן.
+  \end{enumerate}
+\end{corollary}
+
+\begin{center}
+  $\Downarrow$\\[2pt]
+  לכן צמצמנו את המשפט להוכחה שכל $p$-חבורה אבלית סופית היא מכפלה ישרה של חבורות ציקליות.
+\end{center}
+
+\begin{dashedbox}
+\begin{lemma}
+  תהי $G$ $p$-חבורה אבלית סופית ויהי $g \in G$ איבר מסדר מקסימלי. אזי לכל $h \in G$ קיים $h' \in G$ כך ש:
+  \[
+    \ord_G(h') = \ord_{G/\langle g \rangle}(h + \langle g \rangle). \qquad \checkmark
+  \]
+\end{lemma}
+\end{dashedbox}
+
+\subsection{תרגול --- מכפלה חצי-ישירה}
+
+בהינתן הומומורפיזם $\varphi : H \to \Aut(G)$, \term{המכפלה החצי-ישירה} היא $G \rtimes_\varphi H = (G \times H, *)$, כאשר $* : (G \times H)^2 \to G \times H$ מוגדרת על ידי
+\[
+  (g_1, h_1) * (g_2, h_2) = \bigl(g_1 \varphi_{h_1}(g_2),\, h_1 h_2\bigr).
+\]
+
+\begin{exercise}
+  הראו כי $Q_8$ \underline{אינה} מכפלה חצי-ישירה לא טריוויאלית של אף שתי חבורות. $\checkmark$
+\end{exercise}
+
+לדוגמה, בבדיקת $C_2 \rtimes C_2$ מול $C_4 = \{e, a, a^2, a^3\}$: בניסיון להכפיל $(a, a)\cdot(a, e) = (a(aa), ae) = (a^3, a) \neq (e, a)$, המבנה שונה. \quad \starnote{לסכם את ההוכחה}
+
+\newpage
+
+% =============================================================================
+% עמוד 2: פירוק פרימארי וחבורות אבליות נוצרות סופית
+% =============================================================================
+\section{הרצאה 2 --- פירוק פרימארי}
+
+בפעם הקודמת הראינו שכל חבורה אבלית סופית היא \underline{סכום ישר} של חבורות ציקליות $\implies$ למעשה הראינו טענה חזקה יותר: היא סכום ישר של $p$-חבורות ציקליות.
+
+\begin{definition}
+  פירוק של חבורה לסכום ישר של $p$-חבורות ציקליות נקרא \term{פירוק פרימארי}.
+\end{definition}
+
+\begin{lemma}
+  בחבורה $C_{p^n}$, עבור $a \in \N$, מספר האיברים המקיימים $p^a g = e$ הוא
+  \[
+    \begin{cases}
+      p^a, & a \le n, \\
+      p^n, & a > n.
+    \end{cases}
+    \qquad \starnote{לחזור על הוכחת הלמה}
+  \]
+\end{lemma}
+
+\begin{center}
+  $\Downarrow$
+\end{center}
+
+\begin{notebox}
+\begin{theorem}[פירוק פרימארי]
+  תהי $G$ חבורה אבלית סופית. אזי ל-$G$ קיים פירוק פרימארי \underline{יחיד}, הנתון על ידי
+  \[
+    G \cong \bigl(C_{p_1^{\alpha_1}} \oplus C_{p_1^{\alpha_2}} \oplus \cdots \oplus C_{p_1^{\alpha_{d_1}}}\bigr) \oplus \cdots \oplus \bigl(C_{p_r^{\beta_1}} \oplus C_{p_r^{\beta_2}} \oplus \cdots \oplus C_{p_r^{\beta_{d_r}}}\bigr),
+  \]
+  והסכום הישר של כל החזקות של אותו בסיס ראשוני $p_i$ איזומורפי לתת-חבורת $p_i$-סילו של $G$.
+\end{theorem}
+\end{notebox}
+
+\subsection{חבורות אבליות נוצרות סופית}
+
+\begin{definition}
+  איבר $g \in G$ נקרא \term{איבר פיתול} אם $\exists n \in \N$ כך ש-$g^n = e$. החבורה $G$ היא \term{חסרת פיתול} אם $e$ הוא איבר הפיתול היחיד (אינסופית), ו\term{חבורת פיתול} אם כל האיברים בה הם איברי פיתול (למשל סופית). אוסף כל איברי הפיתול מסומן ב-$G_{\mathrm{tor}}$.
+\end{definition}
+
+\begin{lemma}
+  תהי $G$ אבלית. אזי $G_{\mathrm{tor}} \le G$ והמנה $G / G_{\mathrm{tor}}$ היא \underline{חסרת פיתול}.
+\end{lemma}
+
+\begin{proof}
+  אם $my = 0 = nx$ עבור $x, y \in G_{\mathrm{tor}}$ ($n, m \in \N$), אז $nm(x \pm y) = 0 \implies x \pm y \in G_{\mathrm{tor}} \implies G_{\mathrm{tor}} \le G$ היא \underline{תת-חבורה}. כעת יהי $\bar{g} \in G / G_{\mathrm{tor}}$ כך ש-$n\bar{g} = 0$ עבור $n \in \N$ כלשהו; אזי $ng \in G_{\mathrm{tor}}$, ולכן $m(ng) = 0$ עבור $m \in \N$ כלשהו, מכאן $g \in G_{\mathrm{tor}}$ ו-$\bar{g} = 0$.
+\end{proof}
+
+\newpage
+
+% =============================================================================
+% עמוד 3: דוגמאות למכפלה חצי-ישירה, מכפלת זר וחבורות מסדר pq
+% =============================================================================
+\section{דוגמאות למכפלה חצי-ישירה, מכפלת זר וחבורות מסדר $pq$}
+
+\begin{example}[1]
+  \fbox{$C_n \rtimes C_2 \cong D_n$}\; בכל חבורה אבלית, $f(x) = x^{-1}$ היא אוטומורפיזם
+  \[
+    f(xy) = (xy)^{-1} = y^{-1}x^{-1} = x^{-1}y^{-1} = f(x)f(y)
+  \]
+  מסדר $2$. נרשום $C_n = \langle g \rangle$ ו-$C_2 = \{e, a\}$, ונגדיר את הפעולה $C_2 \curvearrowright_{\Aut} C_n$ על ידי ${}^a g = f(g) = g^{-1}$ ו-${}^e g = g$.
+
+  בחבורה $G = C_n \rtimes C_2$, הכפל נותן $(g^k, a)\cdot(g^m, e) = (g^k \cdot {}^a g^m,\, ae) = (g^{k-m}, a)$. נסמן $\sigma = (g, e)$ (מסדר $n$) ו-$\tau = (e, a)$. אזי
+  \[
+    \sigma^2 = (g, e)\cdot(g, e) = (g \cdot {}^e g,\, ee) = (g^2, e) \implies \sigma^n = (g^n, e) = (e, e),
+  \]
+  \[
+    \tau^2 = (e, a)\cdot(e, a) = (e \cdot {}^a e,\, aa) = (e, e) \implies \ord(\tau) = 2,
+  \]
+  והכי חשוב:
+  \[
+    \underline{\tau \cdot \sigma} = (e, a)\cdot(g, e) = (e \cdot {}^a g,\, ae) = (g^{-1}, a) = \underline{\sigma^{-1} \cdot \tau}.
+  \]
+  לכן נגדיר איזומורפיזם $\phi : G \xrightarrow{\sim} D_n$ על ידי $\phi(g^k, a^\ell) = \rho^k \varepsilon^\ell$, כך ש-$\phi(\sigma) = \rho$ (סיבוב) ו-$\phi(\tau) = \varepsilon$ (שיקוף), מה שמוכיח ש-$C_n \rtimes C_2 \cong D_n$.
+\end{example}
+
+\begin{dashedbox}
+\begin{definition}
+  עבור חבורות $G$ ו-$H$ עם $\abs{H} = n$, \term{מכפלת הזר} מוגדרת על ידי
+  \[
+    G \wrprod H = G^n \rtimes H \qquad (G \wr H),
+  \]
+  וסדרה הוא $\abs{G \wrprod H} = \abs{G}^n \cdot \abs{H}$. לדוגמה, $S_9$ מכילה עותק של $C_3 \wr C_3$.
+\end{definition}
+\end{dashedbox}
+
+\begin{claim}
+  תהי $G$ חבורה מסדר $pq$ (עבור ראשוניים $p < q$). אזי $G \cong C_q \rtimes C_p$, כאשר $C_p \cong \Z/p\Z$ פועלת על $C_q$ על ידי כפל ב-$b \in \Z$ כלשהו המקיים \hl{$b^p \equiv 1 \pmod{q}$}.
+\end{claim}
+
+\begin{proof}
+  לפי משפט סילו השלישי, $n_q \mid p$ וגם $n_q \equiv 1 \pmod{q}$, ולכן $n_q = 1$ (כי $p < q$), מה שנותן תת-חבורת $q$-סילו נורמלית $Q \trianglelefteq G$ מסדר $q$. תהי $P \in \Syl_p(G)$; אז $\abs{P} = p \implies P \cap Q = \{e\}$ וגם $PQ = G \implies \underline{G = Q \rtimes P}$. מכיוון שלשתי החבורות $P, Q$ סדר ראשוני, הן ציקליות.
+
+  ב-$\Z/q\Z$, כל אוטומורפיזם הוא מהצורה $\alpha(x) = kx$ עבור $k \in \Z$ זר ל-$q$. מפעולת היוצר $a \in C_p$ על ידי ${}^a h = \alpha(h)$ נקבל
+  \[
+    a^p = e \implies \alpha^p = \id \implies \underline{k^p \equiv 1 \pmod{q}}.
+  \]
+\end{proof}
+
+\begin{corollary}
+  כל חבורה מסדר $2p$ ($p$ ראשוני אי-זוגי) איזומורפית ל-$C_{2p}$ או ל-$D_p$. אכן, $G \cong C_p \rtimes C_2$ נותן $k^2 \equiv 1 \pmod{p}$ מעל $\F_p$, ולמשוואה זו בדיוק שני פתרונות:
+  \begin{center}
+    \begin{otherlanguage}{english}
+    \begin{tikzpicture}[
+      thick,
+      color=penInk,
+      level distance=1.15cm,
+      sibling distance=2.8cm
+    ]
+      \node {$k \equiv \pm 1 \pmod{p}$ in $\F_p$}
+        child { node {$C_{2p}$} edge from parent node[midway, left=6pt, font=\small] {$+1$} }
+        child { node {$D_p$} edge from parent node[midway, right=6pt, font=\small] {$-1$} };
+    \end{tikzpicture}
+    \end{otherlanguage}
+  \end{center}
+\end{corollary}
+
+\end{document}

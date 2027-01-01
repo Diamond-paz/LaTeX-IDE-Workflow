@@ -1,4 +1,4 @@
-# All 25 LaTeX packages used across the 28 templates in templates/*.tex
+# All 26 LaTeX packages used across the 29 templates in templates/*.tex
 # (Document classes used: article, beamer)
 # With MiKTeX AutoInstall=1, these install automatically on first compile.
 # To pre-install all of them manually via MiKTeX CLI:
@@ -8,6 +8,7 @@ amsmath
 amssymb
 amsthm
 array
+babel
 booktabs
 enumitem
 eulervm

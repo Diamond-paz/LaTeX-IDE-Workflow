@@ -44,8 +44,8 @@ Path(sys.argv[3]).write_text(json.dumps(mod.build_template_catalog(), ensure_asc
   }
   assert.ok(inlineKeys.length >= 12, 'expected inline snippets to be present');
 
-  // All 28 file templates present in catalog, zero inline snippet triggers inside catalog
-  assert.strictEqual(catalog.length, 28, `expected 28 templates in catalog, got ${catalog.length}`);
+  // All 29 file templates present in catalog, zero inline snippet triggers inside catalog
+  assert.strictEqual(catalog.length, 29, `expected 29 templates in catalog, got ${catalog.length}`);
   const catNames = new Set(catalog.map((c) => c.name));
   for (const ip of inlinePrefixes) {
     assert.strictEqual(catNames.has(ip), false, `inline trigger ${ip} leaked into template catalog`);
@@ -54,6 +54,7 @@ Path(sys.argv[3]).write_text(json.dumps(mod.build_template_catalog(), ensure_asc
   assert.ok(catNames.has('LectureNotes(English)-Handwritten'));
   assert.ok(catNames.has('LectureNotes(Hebrew)-Algorithms'));
   assert.ok(catNames.has('LectureNotes(Hebrew)-FloatingCards'));
+  assert.ok(catNames.has('LectureNotes(Hebrew)-Handwritten'));
   assert.ok(catNames.has('Slides(English)'));
   assert.ok(catNames.has('Slides(Hebrew)'));
 });
