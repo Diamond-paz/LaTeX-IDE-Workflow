@@ -44,6 +44,16 @@
       ]
     },
     {
+      "name": "lualatex",
+      "command": "lualatex",
+      "args": [
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "%DOC%"
+      ]
+    },
+    {
       "name": "latexmk",
       "command": "latexmk",
       "args": [
@@ -86,6 +96,12 @@
       "name": "xelatex (fast)",
       "tools": [
         "xelatex"
+      ]
+    },
+    {
+      "name": "lualatex (fast)",
+      "tools": [
+        "lualatex"
       ]
     },
     {

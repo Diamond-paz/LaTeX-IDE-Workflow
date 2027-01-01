@@ -136,9 +136,9 @@ test('this privacy test stores no reversible encoded blocklist', () => {
   assert.doesNotMatch(self, new RegExp(`Buffer\\.from\\([^)]*'${'base'}${'64'}'`));
 });
 
-test('all 27 .tex templates and their filenames are free of private metadata', () => {
+test('all 28 .tex templates and their filenames are free of private metadata', () => {
   const files = fs.readdirSync(TEMPLATES_DIR).filter((f) => f.endsWith('.tex')).sort();
-  assert.strictEqual(files.length, 27, `expected 27 templates, found ${files.length}`);
+  assert.strictEqual(files.length, 28, `expected 28 templates, found ${files.length}`);
   for (const name of files) {
     assertClean(`filename:${name}`, name, true);
     assertClean(`templates/${name}`, fs.readFileSync(path.join(TEMPLATES_DIR, name), 'utf8'), true);
@@ -185,7 +185,7 @@ test('all tracked text files in repository are free of private metadata', (t) =>
   }
 });
 
-test('all 27 tracked template preview PDFs have clean metadata, XMP, and extracted text', (t) => {
+test('all 28 tracked template preview PDFs have clean metadata, XMP, and extracted text', (t) => {
   const hasPdfInfo = !spawnSync('pdfinfo', ['-v'], { stdio: 'ignore' }).error;
   const hasPdfToText = !spawnSync('pdftotext', ['-v'], { stdio: 'ignore' }).error;
   if (!hasPdfInfo || !hasPdfToText) {
@@ -194,7 +194,7 @@ test('all 27 tracked template preview PDFs have clean metadata, XMP, and extract
   }
 
   const pdfs = fs.readdirSync(TEMPLATES_DIR).filter((f) => f.endsWith('.pdf')).sort();
-  assert.strictEqual(pdfs.length, 27, `expected 27 preview PDFs, found ${pdfs.length}`);
+  assert.strictEqual(pdfs.length, 28, `expected 28 preview PDFs, found ${pdfs.length}`);
   for (const name of pdfs) {
     assertClean(`filename:${name}`, name, true);
     const full = path.join(TEMPLATES_DIR, name);

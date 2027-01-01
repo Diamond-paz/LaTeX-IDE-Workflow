@@ -1,0 +1,366 @@
+%!LW recipe=lualatex (fast)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: LectureNotes(English)-Handwritten
+% Style: Handwritten notebook lecture notes powered by Pennstander & PennstanderMath
+%   - Authentic fountain-pen blue-black ink on toggleable 5mm squared graph paper
+%   - Yellow marker highlights (\hl{...}), \term{...}, built-in \underline{...}
+%   - Dashed-frame Lemma boxes (`dashedbox`), solid-frame Theorem boxes (`notebox`),
+%     and starred study-reminder callouts (`\starnote{...}`)
+% Engine: LuaLaTeX (auto-selected via line 1 magic comment; requires pennstander-otf)
+% =============================================================================
+
+\usepackage{amsmath, mathtools}
+\usepackage[math-style=upright]{unicode-math}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{tikz-cd}
+\usepackage[a4paper, margin=2.0cm, top=1.9cm, bottom=1.8cm, headheight=16pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+% --- Graph-Paper Toggle (set \gridpaperfalse for plain white paper) ---
+\newif\ifgridpaper
+\gridpapertrue
+
+% --- Pennstander Text & Math Fonts (installed via MiKTeX `pennstander-otf`) ---
+% Weight pairs: Thin/Light, ExtraLight/Regular, Light/Medium, Regular/SemiBold
+\setmainfont[
+  BoldFont       = Pennstander-Medium.otf,
+  ItalicFont     = Pennstander-ItalicLight.otf,
+  BoldItalicFont = Pennstander-ItalicMedium.otf
+]{Pennstander-Light.otf}
+
+\setmathfont{PennstanderMath-Light.otf}
+
+% --- Notebook Ink & Highlighter Palette ---
+\definecolor{penInk}{HTML}{182A52}        % Fountain-pen deep blue-black ink
+\definecolor{penMuted}{HTML}{4A5B7C}      % Softer ink for headers & notes
+\definecolor{penAccent}{HTML}{1F5AA6}     % Bright blue pen accent for \term{}
+\definecolor{hlYellow}{HTML}{FFF099}      % Soft yellow highlighter marker
+\definecolor{gridLine}{HTML}{DCE5F2}      % Subtle 5mm squared graph paper
+\definecolor{marginLine}{HTML}{E9C4C4}    % Subtle notebook margin rule
+
+% --- Highlighting & Emphasis Macros ---
+\newcommand{\term}[1]{\textcolor{penAccent}{#1}}
+\newcommand{\hl}[1]{\begingroup\setlength{\fboxsep}{1.4pt}\colorbox{hlYellow}{\strut #1}\endgroup}
+\newcommand{\starnote}[1]{%
+  \begingroup\setlength{\fboxsep}{2.2pt}\fbox{$\star$\;#1\;$\star$}\endgroup%
+}
+
+% --- Optional 5mm Graph-Paper Background ---
+\AddToHook{shipout/background}{%
+  \ifgridpaper
+    \begin{tikzpicture}[remember picture, overlay]
+      \draw[step=5mm, color=gridLine, line width=0.25pt]
+        (current page.south west) grid (current page.north east);
+      \draw[color=marginLine, line width=0.45pt]
+        ([xshift=1.6cm]current page.north west) -- ([xshift=1.6cm]current page.south west);
+    \end{tikzpicture}%
+  \fi
+}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{Course Title}
+\newcommand{\courseSubtitle}{Handwritten Lecture Notes}
+\newcommand{\lecturerName}{Instructor Name}
+\newcommand{\scribeName}{Your Name}
+
+% --- Running Header & Footer ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{penMuted}\courseTitle}
+\rhead{\small\color{penMuted}\courseSubtitle}
+\cfoot{\small\color{penMuted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{penMuted!55}\hrule width\headwidth height\headrulewidth \vskip-\headrulewidth}}
+
+% --- Underlined Notebook Section Headings ---
+\titleformat{\section}[block]
+  {\large\bfseries\color{penInk}\centering}
+  {}
+  {0pt}
+  {\underline}
+\titleformat{\subsection}[block]
+  {\normalsize\bfseries\color{penInk}\centering}
+  {}
+  {0pt}
+  {\underline}
+\titlespacing*{\section}{0pt}{1.0em}{0.6em}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.5em}
+
+% --- Notebook Box Environments (Dashed Lemma Box & Solid Theorem Box) ---
+\makeatletter
+\newif\if@inhandbox
+\newsavebox{\hand@box}
+
+\newenvironment{notebox}{%
+  \par\vspace{0.55em}\noindent
+  \begin{lrbox}{\hand@box}%
+  \begin{minipage}{\dimexpr\linewidth-18pt\relax}%
+  \@inhandboxtrue
+}{%
+  \end{minipage}%
+  \end{lrbox}%
+  \begin{tikzpicture}
+    \node[draw=penInk, line width=0.65pt, inner sep=7pt, anchor=north west] {\usebox{\hand@box}};
+  \end{tikzpicture}%
+  \par\vspace{0.55em}%
+}
+
+\newenvironment{dashedbox}{%
+  \par\vspace{0.55em}\noindent
+  \begin{lrbox}{\hand@box}%
+  \begin{minipage}{\dimexpr\linewidth-18pt\relax}%
+  \@inhandboxtrue
+}{%
+  \end{minipage}%
+  \end{lrbox}%
+  \begin{tikzpicture}
+    \node[draw=penInk, dashed, dash pattern=on 5pt off 3.5pt, line width=0.6pt, inner sep=7pt, anchor=north west] {\usebox{\hand@box}};
+  \end{tikzpicture}%
+  \par\vspace{0.55em}%
+}
+
+% --- Shared Notebook Environments (Yellow-Highlighted or Underlined Labels) ---
+\newcommand{\nb@hl@env}[2]{%
+  \newenvironment{#1}[1][]{%
+    \if@inhandbox\else\par\vspace{0.5em}\fi\noindent
+    \hl{\textbf{#2\if\relax\detokenize{##1}\relax\else\ [##1]\fi:}}\;\ignorespaces
+  }{%
+    \if@inhandbox\else\par\vspace{0.35em}\fi
+  }%
+}
+\newcommand{\nb@ul@env}[2]{%
+  \newenvironment{#1}[1][]{%
+    \if@inhandbox\else\par\vspace{0.45em}\fi\noindent
+    \underline{\textbf{#2\if\relax\detokenize{##1}\relax\else\ (##1)\fi:}}\;\ignorespaces
+  }{%
+    \if@inhandbox\else\par\vspace{0.35em}\fi
+  }%
+}
+
+\nb@hl@env{theorem}{Theorem}
+\nb@hl@env{definition}{def}
+\nb@hl@env{claim}{claim}
+\nb@hl@env{exercise}{ex}
+\nb@ul@env{lemma}{lemma}
+\nb@ul@env{proposition}{proposition}
+\nb@ul@env{corollary}{conclusion}
+\nb@ul@env{example}{Example}
+\nb@ul@env{remark}{remark}
+\makeatother
+
+\newenvironment{proof}[1][proof]{%
+  \par\vspace{0.35em}\noindent\underline{\textbf{#1:}}\;\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\checkmark$\par\vspace{0.45em}%
+}
+
+% --- Compact Notebook Paragraph & List Spacing ---
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3.5pt}
+\linespread{1.08}
+\setlist[enumerate]{itemsep=2pt, topsep=3pt, leftmargin=1.8em}
+\setlist[itemize]{itemsep=2pt, topsep=3pt, leftmargin=1.5em}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\DeclareMathOperator{\ord}{ord}
+\DeclareMathOperator{\Aut}{Aut}
+\DeclareMathOperator{\Syl}{Syl}
+\DeclareMathOperator{\id}{id}
+\DeclareMathOperator{\wrprod}{wr}
+
+% =============================================================================
+\begin{document}
+\color{penInk}
+
+% =============================================================================
+% Page 1 (from Notebook Page 28): Abelian Groups & Semidirect Products
+% =============================================================================
+\section{Lecture 1 --- Abelian Groups}
+
+\begin{theorem}
+  Any finite \term{Abelian group} is isomorphic to a direct product of cyclic groups.
+\end{theorem}
+
+\begin{theorem}[Internal Direct Product]
+  Let $G, H_1, \dots, H_n$ be groups. The following are equivalent:
+  \begin{enumerate}[label=\hl{(\arabic*)}]
+    \item $G \cong H_1 \times \cdots \times H_n$.
+    \item There exist $N_1, \dots, N_n \trianglelefteq G$ with $N_i \cong H_i$ such that $G = N_1 \cdots N_n$ and for all $i$,
+      \[
+        N_i \cap (N_1 \cdots \widehat{N_i} \cdots N_n) = \{e\} \qquad (\text{without } N_i).
+      \]
+    \item $G = N_1 \cdots N_n$ with $N_i \cong H_i$, and whenever $n_1 \cdots n_n = e$ ($n_i \in N_i$), we have $n_1 = \cdots = n_n = e$ \emph{(similar to linear independence)}.
+  \end{enumerate}
+\end{theorem}
+
+\begin{proof}
+  $(1 \Rightarrow 2)$: Set $N_i = \{e\} \times \cdots \times H_i \times \cdots \times \{e\} \trianglelefteq G$. The remaining implications follow the chain $(2 \Rightarrow 3)$, $(2 \Rightarrow 1)$, and $(3 \Rightarrow 2)$.
+\end{proof}
+
+\begin{corollary}[Conclusions]
+  \begin{enumerate}[label=(\arabic*)]
+    \item Every finite Abelian group is isomorphic to the direct product of its \underline{Sylow subgroups}.
+    \item If all Sylow subgroups of $G$ are \underline{normal}, then $G$ is isomorphic to their direct product.
+  \end{enumerate}
+\end{corollary}
+
+\begin{center}
+  $\Downarrow$\\[2pt]
+  So we reduced the theorem to showing that any finite Abelian $p$-group is a direct product of cyclic groups.
+\end{center}
+
+\begin{dashedbox}
+\begin{lemma}
+  Let $G$ be a finite Abelian $p$-group and let $g \in G$ be an element of maximal order. Then for every $h \in G$, there exists $h' \in G$ such that
+  \[
+    \ord_G(h') = \ord_{G/\langle g \rangle}(h + \langle g \rangle). \qquad \checkmark
+  \]
+\end{lemma}
+\end{dashedbox}
+
+\subsection{Recitation --- Semidirect Product}
+
+Given a homomorphism $\varphi : H \to \Aut(G)$, the \term{semidirect product} is $G \rtimes_\varphi H = (G \times H, *)$, where $* : (G \times H)^2 \to G \times H$ is defined by
+\[
+  (g_1, h_1) * (g_2, h_2) = \bigl(g_1 \varphi_{h_1}(g_2),\, h_1 h_2\bigr).
+\]
+
+\begin{exercise}
+  Show that $Q_8$ is \underline{not} a nontrivial semidirect product of any two groups. $\checkmark$
+\end{exercise}
+
+For instance, testing $C_2 \rtimes C_2$ vs.\ $C_4 = \{e, a, a^2, a^3\}$: in an attempted product with $(a, a)\cdot(a, e) = (a(aa), ae) = (a^3, a) \neq (e, a)$, the structure differs. \quad \starnote{summarize the proof}
+
+\newpage
+
+% =============================================================================
+% Page 2 (from Notebook Page 29): Primary Decomposition & Finitely Generated
+% =============================================================================
+\section{Lecture 2 --- Primary Decomposition}
+
+Last time we showed that any finite Abelian group is a \underline{direct sum} of cyclic groups $\implies$ in fact we showed a stronger claim: it is a direct sum of cyclic $p$-groups.
+
+\begin{definition}
+  A decomposition of a group into a direct sum of cyclic $p$-groups is called a \term{primary decomposition}.
+\end{definition}
+
+\begin{lemma}
+  In $C_{p^n}$, given $a \in \N$, the number of elements satisfying $p^a g = e$ is
+  \[
+    \begin{cases}
+      p^a, & a \le n, \\
+      p^n, & a > n.
+    \end{cases}
+    \qquad \starnote{go over lemma's proof}
+  \]
+\end{lemma}
+
+\begin{center}
+  $\Downarrow$
+\end{center}
+
+\begin{notebox}
+\begin{theorem}[primary decomposition]
+  Let $G$ be a finite Abelian group. Then $G$ has a \underline{unique} primary decomposition, given by
+  \[
+    G \cong \bigl(C_{p_1^{\alpha_1}} \oplus C_{p_1^{\alpha_2}} \oplus \cdots \oplus C_{p_1^{\alpha_{d_1}}}\bigr) \oplus \cdots \oplus \bigl(C_{p_r^{\beta_1}} \oplus C_{p_r^{\beta_2}} \oplus \cdots \oplus C_{p_r^{\beta_{d_r}}}\bigr),
+  \]
+  and the direct sum of all powers of the same prime base $p_i$ is isomorphic to the $p_i$-Sylow subgroup of $G$.
+\end{theorem}
+\end{notebox}
+
+\subsection{Finitely Generated Abelian Groups}
+
+\begin{definition}
+  An element $g \in G$ is a \term{torsion element} if $\exists n \in \N$ such that $g^n = e$. The group $G$ is \term{torsion-free} if $e$ is the only torsion element (infinite), and a \term{torsion group} if all elements are torsion (e.g.\ finite). The collection of all torsion elements is denoted by $G_{\mathrm{tor}}$.
+\end{definition}
+
+\begin{lemma}
+  Let $G$ be Abelian. Then $G_{\mathrm{tor}} \le G$ and $G / G_{\mathrm{tor}}$ is \underline{torsion-free}.
+\end{lemma}
+
+\begin{proof}
+  If $my = 0 = nx$ for $x, y \in G_{\mathrm{tor}}$ ($n, m \in \N$), then $nm(x \pm y) = 0 \implies x \pm y \in G_{\mathrm{tor}} \implies G_{\mathrm{tor}} \le G$ is a \underline{subgroup}. Now let $\bar{g} \in G / G_{\mathrm{tor}}$ satisfy $n\bar{g} = 0$ for some $n \in \N$; then $ng \in G_{\mathrm{tor}}$, so $m(ng) = 0$ for some $m \in \N$, hence $g \in G_{\mathrm{tor}}$ and $\bar{g} = 0$.
+\end{proof}
+
+\newpage
+
+% =============================================================================
+% Page 3 (from Notebook Page 27 — placed last): Semidirect Examples,
+% Wreath Product & Groups of Order pq
+% =============================================================================
+\section{Semidirect Product Examples, Wreath Products \& Order $pq$}
+
+\begin{example}[1]
+  \fbox{$C_n \rtimes C_2 \cong D_n$}\; In any Abelian group, $f(x) = x^{-1}$ is an automorphism ($f(xy) = (xy)^{-1} = y^{-1}x^{-1} = x^{-1}y^{-1} = f(x)f(y)$) of order $2$. Write $C_n = \langle g \rangle$ and $C_2 = \{e, a\}$, and define the action $C_2 \curvearrowright_{\Aut} C_n$ by ${}^a g = f(g) = g^{-1}$ and ${}^e g = g$.
+
+  In $G = C_n \rtimes C_2$, multiplication gives $(g^k, a)\cdot(g^m, e) = (g^k \cdot {}^a g^m,\, ae) = (g^{k-m}, a)$. Denote $\sigma = (g, e)$ (order $n$) and $\tau = (e, a)$. Then
+  \[
+    \sigma^2 = (g, e)\cdot(g, e) = (g \cdot {}^e g,\, ee) = (g^2, e) \implies \sigma^n = (g^n, e) = (e, e),
+  \]
+  \[
+    \tau^2 = (e, a)\cdot(e, a) = (e \cdot {}^a e,\, aa) = (e, e) \implies \ord(\tau) = 2,
+  \]
+  and most importantly,
+  \[
+    \underline{\tau \cdot \sigma} = (e, a)\cdot(g, e) = (e \cdot {}^a g,\, ae) = (g^{-1}, a) = \underline{\sigma^{-1} \cdot \tau}.
+  \]
+  Hence we define the isomorphism $\phi : G \xrightarrow{\sim} D_n$ by $\phi(g^k, a^\ell) = \rho^k \varepsilon^\ell$, mapping $\phi(\sigma) = \rho$ (rotation) and $\phi(\tau) = \varepsilon$ (reflection), proving $C_n \rtimes C_2 \cong D_n$.
+\end{example}
+
+\begin{dashedbox}
+\begin{definition}
+  For groups $G$ and $H$ with $\abs{H} = n$, the \term{wreath product} is given by
+  \[
+    G \wrprod H = G^n \rtimes H \qquad (\text{denoted } G \wr H),
+  \]
+  with order $\abs{G \wrprod H} = \abs{G}^n \cdot \abs{H}$. For example, $S_9$ contains a copy of $C_3 \wr C_3$.
+\end{definition}
+\end{dashedbox}
+
+\begin{claim}
+  Let $G$ be a group of order $pq$ (for primes $p < q$). Then $G \cong C_q \rtimes C_p$, where $C_p \cong \Z/p\Z$ acts on $C_q$ by multiplying by some $b \in \Z$ such that \hl{$b^p \equiv 1 \pmod{q}$}.
+\end{claim}
+
+\begin{proof}
+  By Sylow's Third Theorem, $n_q \mid p$ and $n_q \equiv 1 \pmod{q}$, so $n_q = 1$ (as $p < q$), giving a normal Sylow $q$-subgroup $Q \trianglelefteq G$ of order $q$. Let $P \in \Syl_p(G)$; then $\abs{P} = p \implies P \cap Q = \{e\}$ and $PQ = G \implies \underline{G = Q \rtimes P}$. Since both $P, Q$ have prime order, they are cyclic.
+
+  In $\Z/q\Z$, every automorphism has the form $\alpha(x) = kx$ for $k \in \Z$ coprime to $q$. Acting by a generator $a \in C_p$ via ${}^a h = \alpha(h)$, we obtain
+  \[
+    a^p = e \implies \alpha^p = \id \implies \underline{k^p \equiv 1 \pmod{q}}.
+  \]
+\end{proof}
+
+\begin{corollary}
+  Any group of order $2p$ ($p$ odd prime) is isomorphic to $C_{2p}$ or $D_p$. Indeed, $G \cong C_p \rtimes C_2$ gives $k^2 \equiv 1 \pmod{p}$ over $\F_p$, which has exactly two solutions:
+  \begin{center}
+    \begin{tikzpicture}[
+      thick,
+      color=penInk,
+      level distance=1.15cm,
+      sibling distance=2.8cm
+    ]
+      \node {$k \equiv \pm 1 \pmod{p}$ in $\F_p$}
+        child { node {$C_{2p}$} edge from parent node[midway, above left=2pt, font=\small] {$+1$} }
+        child { node {$D_p$} edge from parent node[midway, above right=2pt, font=\small] {$-1$} };
+    \end{tikzpicture}
+  \end{center}
+\end{corollary}
+
+\end{document}

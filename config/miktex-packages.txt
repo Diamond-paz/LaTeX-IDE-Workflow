@@ -1,4 +1,4 @@
-# All 23 LaTeX packages used across the 27 templates in templates/*.tex
+# All 25 LaTeX packages used across the 28 templates in templates/*.tex
 # (Document classes used: article, beamer)
 # With MiKTeX AutoInstall=1, these install automatically on first compile.
 # To pre-install all of them manually via MiKTeX CLI:
@@ -20,10 +20,12 @@ lmodern
 mathtools
 multicol
 newpxmath
+pennstander-otf
 pgfplots
 polyglossia
 tcolorbox
 tikz
 tikz-cd
 titlesec
+unicode-math
 xcolor
