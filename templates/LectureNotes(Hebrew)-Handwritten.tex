@@ -192,7 +192,7 @@
 \newenvironment{proof}[1][הוכחה]{%
   \par\vspace{0.35em}\noindent\underline{\textbf{#1:}}\;\ignorespaces
 }{%
-  \par\nopagebreak\vspace{0.2em}\noindent\makebox[\linewidth][c]{$\mdlgblksquare$}\par\vspace{0.45em}%
+  \unskip\nobreak\quad\hspace*{\fill}\mbox{$\mdlgblksquare$}\par\vspace{0.45em}%
 }
 
 % --- Compact Notebook Paragraph & List Spacing ---
@@ -266,7 +266,7 @@
 \begin{lemma}
   תהי $G$ $p$-חבורה אבלית סופית ויהי $g \in G$ איבר מסדר מקסימלי. אזי לכל $h \in G$ קיים $h' \in G$ כך ש:
   \[
-    \ord_G(h') = \ord_{G/\langle g \rangle}(h + \langle g \rangle). \qquad \checkmark
+    \ord_G(h') = \ord_{G/\langle g \rangle}(h + \langle g \rangle).
   \]
 \end{lemma}
 \end{dashedbox}
@@ -279,7 +279,7 @@
 \]
 
 \begin{exercise}
-  הראו כי $Q_8$ \underline{אינה} מכפלה חצי-ישירה לא טריוויאלית של אף שתי חבורות. $\checkmark$
+  הראו כי $Q_8$ \underline{אינה} מכפלה חצי-ישירה לא טריוויאלית של אף שתי חבורות.
 \end{exercise}
 
 לדוגמה, בבדיקת $C_2 \rtimes C_2$ מול $C_4 = \{e, a, a^2, a^3\}$: בניסיון להכפיל $(a, a)\cdot(a, e) = (a(aa), ae) = (a^3, a) \neq (e, a)$, המבנה שונה. \quad \starnote{לסכם את ההוכחה}
@@ -361,7 +361,7 @@
   \[
     \underline{\tau \cdot \sigma} = (e, a)\cdot(g, e) = (e \cdot {}^a g,\, ae) = (g^{-1}, a) = \underline{\sigma^{-1} \cdot \tau}.
   \]
-  לכן נגדיר איזומורפיזם $\phi : G \xrightarrow{\sim} D_n$ על ידי $\phi(g^k, a^\ell) = \rho^k \varepsilon^\ell$, כך ש-$\phi(\sigma) = \rho$ (סיבוב) ו-$\phi(\tau) = \varepsilon$ (שיקוף), מה שמוכיח ש-$C_n \rtimes C_2 \cong D_n$.
+  לכן נגדיר איזומורפיזם $\phi : G \xrightarrow{\sim} D_n$ על ידי $\phi(g^k, a^\ell) = \rho^k \varepsilon^\ell$, כך ש-$\phi(\sigma) = \rho$ (סיבוב) ו-$\phi(\tau) = \varepsilon$ (שיקוף), מה שמוכיח ש-$C_n \rtimes C_2 \cong D_n$. \quad $\checkmark$
 \end{example}
 
 \begin{dashedbox}

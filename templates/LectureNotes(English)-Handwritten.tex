@@ -156,7 +156,7 @@
 \newenvironment{proof}[1][proof]{%
   \par\vspace{0.35em}\noindent\underline{\textbf{#1:}}\;\ignorespaces
 }{%
-  \par\nopagebreak\vspace{0.2em}\noindent\makebox[\linewidth][c]{$\mdlgblksquare$}\par\vspace{0.45em}%
+  \unskip\nobreak\quad\hspace*{\fill}\mbox{$\mdlgblksquare$}\par\vspace{0.45em}%
 }
 
 % --- Compact Notebook Paragraph & List Spacing ---
@@ -229,7 +229,7 @@
 \begin{lemma}
   Let $G$ be a finite Abelian $p$-group and let $g \in G$ be an element of maximal order. Then for every $h \in G$, there exists $h' \in G$ such that
   \[
-    \ord_G(h') = \ord_{G/\langle g \rangle}(h + \langle g \rangle). \qquad \checkmark
+    \ord_G(h') = \ord_{G/\langle g \rangle}(h + \langle g \rangle).
   \]
 \end{lemma}
 \end{dashedbox}
@@ -242,7 +242,7 @@ Given a homomorphism $\varphi : H \to \Aut(G)$, the \term{semidirect product} is
 \]
 
 \begin{exercise}
-  Show that $Q_8$ is \underline{not} a nontrivial semidirect product of any two groups. $\checkmark$
+  Show that $Q_8$ is \underline{not} a nontrivial semidirect product of any two groups.
 \end{exercise}
 
 For instance, testing $C_2 \rtimes C_2$ vs.\ $C_4 = \{e, a, a^2, a^3\}$: in an attempted product with $(a, a)\cdot(a, e) = (a(aa), ae) = (a^3, a) \neq (e, a)$, the structure differs. \quad \starnote{summarize the proof}
@@ -321,7 +321,7 @@ Last time we showed that any finite Abelian group is a \underline{direct sum} of
   \[
     \underline{\tau \cdot \sigma} = (e, a)\cdot(g, e) = (e \cdot {}^a g,\, ae) = (g^{-1}, a) = \underline{\sigma^{-1} \cdot \tau}.
   \]
-  Hence we define the isomorphism $\phi : G \xrightarrow{\sim} D_n$ by $\phi(g^k, a^\ell) = \rho^k \varepsilon^\ell$, mapping $\phi(\sigma) = \rho$ (rotation) and $\phi(\tau) = \varepsilon$ (reflection), proving $C_n \rtimes C_2 \cong D_n$.
+  Hence we define the isomorphism $\phi : G \xrightarrow{\sim} D_n$ by $\phi(g^k, a^\ell) = \rho^k \varepsilon^\ell$, mapping $\phi(\sigma) = \rho$ (rotation) and $\phi(\tau) = \varepsilon$ (reflection), proving $C_n \rtimes C_2 \cong D_n$. \quad $\checkmark$
 \end{example}
 
 \begin{dashedbox}

@@ -4,11 +4,15 @@
 % =============================================================================
 % Template: LectureNotes(English)-Algorithms
 %   - Clean modern sans-serif headings (Segoe UI) + TeX Gyre Pagella math toggle
+%   - Two-line lecture header (Lecture # + blue lesson description) + clickable TOC
+%   - Balanced blue accent palette: dark theorem/definition/subsection headers,
+%     bold blue `Solution.` lead-ins, \term{...} (blue) & \bterm{...} (bold blue)
 %   - Built-in TikZ pseudocode boxes (algobox + algblock) matching algorithm2e
-%   - Full TikZ + pgfplots support for graphs, trees, and complexity plots
+%   - Ready-to-reuse TikZ patterns: unimodal plots, array shifts, merge trees
+%     with complexity braces, binary heap bubble-ups, and weighted MST graphs
 %   - Lecture environments: definition, theorem, lemma, claim, corollary,
-%     proposition, remark, example, proof, and notebox
-% Engine: XeLaTeX (auto-selected via line 1 magic comment)
+%     proposition, remark, example, proof, solution, and notebox
+% Engine: XeLaTeX (auto-selected via line 1 magic comment; 2 passes for TOC)
 % =============================================================================
 
 % --- Font Toggles ---
@@ -29,11 +33,13 @@
 \usepackage{booktabs}
 \usepackage{xcolor}
 \usepackage{tikz}
+\usetikzlibrary{arrows.meta, decorations.pathreplacing}
 \usepackage{pgfplots}
 \pgfplotsset{compat=1.18}
 \usepackage[a4paper, margin=2.1cm, headheight=28pt]{geometry}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
+\usepackage[colorlinks=true, linkcolor=modernBlue, urlcolor=modernBlue]{hyperref}
 
 % --- Algorithm Box Styling (matches algorithm2e [boxed, vlined] without extra packages) ---
 \newenvironment{algobox}[1]{%
@@ -85,13 +91,15 @@
 \definecolor{modernMuted}{HTML}{555B66}
 \definecolor{modernRule}{HTML}{D0D5DD}
 \definecolor{modernBlue}{HTML}{1F5AA6}
+\definecolor{modernBlueTint}{HTML}{DCE7F7}
+\definecolor{modernRed}{HTML}{A83838}
 \definecolor{modernTint}{HTML}{F4F6F9}
 
 % --- Metadata ---
 \newcommand{\lectureNum}{1}
-\newcommand{\courseTitle}{Course Title}
+\newcommand{\courseTitle}{Data Structures and Algorithms}
 \newcommand{\institution}{Department / Institution}
-\newcommand{\lectureTitle}{Graph Representation \& Linear-Time Algorithms}
+\newcommand{\lectureTitle}{Searching, Sorting, Heaps \& Graph Algorithms}
 \newcommand{\lecturerName}{Instructor Name}
 \newcommand{\authorName}{Your Name}
 
@@ -99,18 +107,18 @@
 \pagestyle{fancy}
 \fancyhf{}
 \lhead{\footnotesize\color{modernMuted}\textbf{\color{modernInk}\courseTitle}\\\institution}
-\rhead{\footnotesize\color{modernMuted}\textbf{\color{modernInk}\today}\\Lecture \lectureNum}
+\rhead{\footnotesize\color{modernMuted}\textbf{\color{modernInk}Lecture \lectureNum}\\\nouppercase{\leftmark}}
 \lfoot{\footnotesize\color{modernMuted}\authorName}
 \cfoot{\footnotesize\color{modernMuted}Page \thepage}
 \renewcommand{\headrulewidth}{0.5pt}
 \renewcommand{\headrule}{{\color{modernRule}\hrule width\headwidth height\headrulewidth \vskip-\headrulewidth}}
 \renewcommand{\footrulewidth}{0pt}
 
-% --- Clean Section Styling & Horizontal Divider ---
+% --- Clean Section Styling (Dark Ink, Subtle Horizontal Divider) ---
 \titleformat{\section}{\large\bfseries\color{modernInk}}{\thesection}{0.7em}{}[\vspace{2pt}{\color{modernRule}\titlerule[0.5pt]}]
-\titleformat{\subsection}{\normalsize\bfseries\color{modernBlue}}{\thesubsection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{modernInk}}{\thesubsection}{0.6em}{}
 \titlespacing*{\section}{0pt}{1.1em}{0.5em}
-\titlespacing*{\subsection}{0pt}{0.8em}{0.35em}
+\titlespacing*{\subsection}{0pt}{0.85em}{0.35em}
 
 \newcommand{\topicdivider}{%
   \par\vspace{0.8em}\noindent
@@ -118,26 +126,29 @@
   \par\vspace{0.8em}%
 }
 
-% --- Lecture Theorem & Callout Environments ---
+% --- Lecture Theorem, Solution & Callout Environments ---
 \newtheoremstyle{algplain}{6pt}{6pt}{\normalfont}{}{\bfseries\color{modernInk}}{.}{0.5em}{\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
-\newtheoremstyle{algaccent}{6pt}{6pt}{\normalfont}{}{\bfseries\color{modernBlue}}{.}{0.5em}{\thmname{#1}\thmnumber{ #2}\thmnote{ (#3)}}
 
-\theoremstyle{algaccent}
+\theoremstyle{algplain}
 \newtheorem{definition}{Definition}[section]
 \newtheorem{theorem}[definition]{Theorem}
 \newtheorem{lemma}[definition]{Lemma}
 \newtheorem{proposition}[definition]{Proposition}
 \newtheorem{corollary}[definition]{Corollary}
 \newtheorem{claim}[definition]{Claim}
-
-\theoremstyle{algplain}
 \newtheorem{example}[definition]{Example}
 \newtheorem{remark}[definition]{Remark}
 
 \renewcommand{\qedsymbol}{$\blacksquare$}
 
+\newenvironment{solution}[1][Solution]{%
+  \par\vspace{0.35em}\noindent{\bfseries\color{modernBlue}#1.}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.55em}%
+}
+
 \newenvironment{notebox}[1][Note]{%
-  \par\vspace{0.4em}\noindent
+  \par\vspace{0.45em}\noindent
   \begin{tikzpicture}
     \node[fill=modernTint, draw=modernRule, line width=0.5pt, rounded corners=2pt, inner sep=7pt, anchor=north west] \bgroup
       \begin{minipage}{\dimexpr\linewidth-16pt\relax}
@@ -145,19 +156,20 @@
 }{%
       \end{minipage}
     \egroup;
-  \end{tikzpicture}\par\vspace{0.4em}
+  \end{tikzpicture}\par\vspace{0.45em}
 }
 
 % --- List & Paragraph Styling ---
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{4pt}
 \setlist[enumerate]{itemsep=0.25em, topsep=0.35em}
-\setlist[enumerate,1]{label=\textbf{(\arabic*)}}
+\setlist[enumerate,1]{label=\textbf{(\alph*)}}
 \setlist[itemize]{itemsep=0.25em, topsep=0.35em}
 \setlist[itemize,1]{label=\textbullet}
 
 % --- Math & Highlighting Macros ---
-\newcommand{\term}[1]{\textcolor{modernBlue}{#1}}
+\newcommand{\term}[1]{\textcolor{modernBlue}{#1}}              % Regular-weight blue term
+\newcommand{\bterm}[1]{\textbf{\textcolor{modernBlue}{#1}}}    % Bold blue key term / algorithm
 \newcommand{\R}{\mathbb{R}}
 \newcommand{\N}{\mathbb{N}}
 \newcommand{\Z}{\mathbb{Z}}
@@ -175,24 +187,169 @@
 \begin{document}
 \color{modernInk}
 
-% --- Modern Left-Aligned Lecture Title Block ---
-\noindent{\LARGE\bfseries Lecture \lectureNum: \lectureTitle}\par\vspace{0.35em}
-\noindent{\normalsize\color{modernMuted}\textbf{\color{modernInk}Course:} \courseTitle \qquad \textbf{\color{modernInk}Lecturer:} \lecturerName \qquad \textbf{\color{modernInk}Scribe:} \authorName \qquad \textbf{\color{modernInk}Date:} \today}\par
+% --- Two-Line Lecture Header (Lecture # + Blue Lesson Description) & Contents ---
+\noindent{\LARGE\bfseries Lecture \lectureNum}\par\vspace{0.25em}
+\noindent{\large\bfseries\color{modernBlue}\lectureTitle}\par\vspace{0.45em}
+\noindent{\normalsize\color{modernMuted}\textbf{\color{modernInk}Course:} \courseTitle \quad \textbf{\color{modernInk}Lecturer:} \lecturerName \quad \textbf{\color{modernInk}Scribe:} \authorName \quad \textbf{\color{modernInk}Date:} \today}\par
 \vspace{0.7em}
 \noindent{\color{modernInk}\rule{\linewidth}{0.8pt}}
-\vspace{0.7em}
+\vspace{0.5em}
 
-\section{Graph Representations and Basic Invariants}
+\begin{notebox}[Lecture Overview]
+  This lecture develops four core algorithmic techniques: binary search on \term{unimodal} arrays, inversion-based analysis of \term{Insertion Sort} and multi-way merging, priority-queue maintenance in \term{Binary Min-Heaps}, and linear-time graph algorithms covering degree histograms via \term{Counting Sort} and \term{MST Uniqueness}.
+\end{notebox}
+
+\vspace{0.4em}
+{\color{modernBlue}\tableofcontents}
+\vspace{0.4em}
+\noindent{\color{modernRule}\rule{\linewidth}{0.5pt}}
+\newpage
+
+% =============================================================================
+\section{Searching, Sorting, and Array Visuals}
+% =============================================================================
+
+\begin{definition}[Unimodal Array]
+  An array $A[1 \dots n]$ of $n$ numbers is \bterm{unimodal} if there exists a unique peak index $s(A) \in \{1, \dots, n\}$ such that $A[i] < A[i+1]$ for all $1 \le i < s(A)$ and $A[i] > A[i+1]$ for all $s(A) \le i < n$.
+\end{definition}
+
+In a unimodal array, comparing any adjacent pair $A[m]$ and $A[m+1]$ tells us which side of the peak $s(A)$ we are on: if $A[m] < A[m+1]$ we are on the strictly increasing slope, so $s(A) \in [m+1, h]$; if $A[m] > A[m+1]$ we are at or past the peak, so $s(A) \in [\ell, m]$.
+
+\begin{center}
+  \begin{tikzpicture}[>=Stealth, scale=0.88]
+    \draw[->, modernMuted, line width=0.6pt] (0,0) -- (7.6,0) node[right, font=\small] {index $i$};
+    \draw[->, modernMuted, line width=0.6pt] (0,0) -- (0,2.7) node[above, font=\small] {$A[i]$};
+    \draw[modernInk, line width=1.1pt]
+      (0.7,0.35) -- (1.6,0.85) -- (2.5,1.65) -- (3.4,2.35) -- (4.3,1.85) -- (5.2,1.25) -- (6.1,0.75);
+    \foreach \x/\y/\val in {0.7/0.35/1, 1.6/0.85/3, 2.5/1.65/7, 4.3/1.85/8, 5.2/1.25/5, 6.1/0.75/3} {
+      \fill[modernInk] (\x,\y) circle (2.1pt) node[above=3pt, font=\footnotesize] {\val};
+    }
+    \fill[modernBlue] (3.4,2.35) circle (2.8pt) node[above=3pt, font=\footnotesize\bfseries, modernBlue] {10};
+    \draw[dashed, modernBlue, line width=0.7pt] (3.4,2.35) -- (3.4,0) node[below=2pt, font=\footnotesize, modernBlue] {$s(A)=4$};
+    \node[font=\footnotesize, modernMuted] at (1.05, 2.22) {$A[i] < A[i+1]$};
+    \node[font=\footnotesize, modernMuted] at (5.95, 2.22) {$A[i] > A[i+1]$};
+  \end{tikzpicture}
+\end{center}
+
+\begin{algobox}{\textbf{Function} \texttt{Find\_Unimodal\_Peak}($A, n$)}
+  $\ell \leftarrow 1, \quad h \leftarrow n$\par
+  \textbf{while} $\ell < h$ \textbf{do}
+  \algblock{%
+    $m \leftarrow \lfloor (\ell + h)/2 \rfloor$\par
+    \textbf{if} $A[m] < A[m + 1]$ \textbf{then}
+    \algblock{$\ell \leftarrow m + 1$}
+    \textbf{else}
+    \algblock{$h \leftarrow m$}
+  }
+  \textbf{return} $\ell$
+\end{algobox}
+
+\textbf{Correctness \& Running Time.} We maintain the loop invariant $s(A) \in [\ell, h]$. Initially $[\ell, h] = [1, n]$ contains $s(A)$. Whenever $\ell < h$, we have $\ell \le m < h$, so both $m$ and $m+1$ are valid indices in $[1, n]$ — cleanly handling boundary peaks ($s(A) = 1$ or $s(A) = n$) without out-of-bounds accesses. Each iteration halves the interval length $h - \ell + 1$ with a single comparison, so the loop executes at most $\lceil \log_2 n \rceil$ times and runs in $O(\log n)$ worst-case time and $O(1)$ auxiliary space.
+
+\subsection{Insertion Sort and Inversions}
+
+For an array $A[1 \dots n]$ of size $n$, let $V_A(j) = \abs{\{1 \le i < j : A[i] > A[j]\}}$ denote the number of elements before index $j$ that are strictly greater than $A[j]$. In iteration $j$ of \bterm{Insertion Sort}, the prefix $A[1 \dots j-1]$ is already sorted, so all $V_A(j)$ elements strictly greater than $\mathrm{key} = A[j]$ occupy the contiguous suffix $A[j - V_A(j) \dots j-1]$:
+
+\begin{center}
+  \begin{tikzpicture}[>=Stealth]
+    \draw[modernInk, line width=0.65pt, fill=modernTint] (0,0) rectangle (3.4,0.82);
+    \draw[modernInk, line width=0.65pt, fill=modernTint] (3.4,0) rectangle (8.4,0.82);
+    \draw[modernInk, line width=0.65pt, fill=modernBlueTint] (8.4,0) rectangle (9.8,0.82);
+    \node[font=\small] at (1.7, 0.41) {elements $\le \mathrm{key}$};
+    \node[font=\small, modernBlue] at (5.9, 0.41) {elements $> \mathrm{key}$ ($V_A(j)$ items)};
+    \node[font=\small] at (9.1, 0.41) {$\mathrm{key}$};
+    \node[font=\footnotesize, modernMuted, below=4pt] at (0.35, 0) {$1$};
+    \node[font=\footnotesize, modernMuted, below=4pt] at (3.4, 0) {$j - V_A(j)$};
+    \node[font=\footnotesize, modernMuted, below=4pt] at (8.05, 0) {$j - 1$};
+    \node[font=\footnotesize, modernMuted, below=4pt] at (9.1, 0) {$j$};
+    \draw[->, modernBlue, line width=0.9pt] (9.1, 0.92) to[bend right=18]
+      node[above=3pt, font=\small, modernBlue] {$V_A(j)$ right-shifts} (3.45, 0.92);
+  \end{tikzpicture}
+\end{center}
+
+Summing over $j = 2, \dots, n$, the total number of inner-loop shifts equals the total inversion count $I(A) = \sum_{j=2}^{n} V_A(j)$, so the running time of \bterm{Insertion Sort} is $\Theta(n + I(A))$. In particular, on a sorted array $I(A) = 0$ gives $\Theta(n)$, whereas on a reverse-sorted array $I(A) = \binom{n}{2}$ gives $\Theta(n^2)$.
+
+\subsection{Multi-Way Merge Tree}
+
+Suppose we are given $k$ sorted subarrays $A_1, \dots, A_k$ of total size $n$. Merging them pairwise in a balanced binary tree requires $\lceil \log_2 k \rceil$ levels. Since every element participates in exactly one linear-time two-way merge per level, the total work per level is $\Theta(n)$, yielding $O(n \log k)$ overall time (for example, $O(n \log\log n)$ when $k = \Theta(\log n)$):
+
+\begin{center}
+  \begin{tikzpicture}[
+    box/.style={draw=modernInk, fill=modernTint, rounded corners=2.5pt, line width=0.6pt,
+                minimum height=20pt, inner xsep=8pt, font=\small}
+  ]
+    \node[box] (root) at (0, 2.1) {Sorted array ($n$ elements)};
+    \node[box] (ml)   at (-1.8, 1.05) {merged left};
+    \node[box] (mr)   at (1.8, 1.05) {merged right};
+    \node[box] (a1)   at (-2.85, 0) {$A_1$};
+    \node[box] (a2)   at (-1.45, 0) {$A_2$};
+    \node[font=\small, modernMuted] at (-0.3, 0) {$\cdots$};
+    \node[box] (akm)  at (1.15, 0) {$A_{k-1}$};
+    \node[box] (ak)   at (2.65, 0) {$A_k$};
+    \draw[modernInk, line width=0.65pt]
+      (root.south) -- (ml.north) (root.south) -- (mr.north)
+      (ml.south) -- (a1.north) (ml.south) -- (a2.north)
+      (mr.south) -- (akm.north) (mr.south) -- (ak.north);
+    \draw[decorate, decoration={brace, amplitude=6pt, mirror}, modernBlue, line width=0.8pt]
+      (3.55, -0.35) -- (3.55, 2.45)
+      node[midway, right=9pt, align=left, font=\small, modernBlue] {%
+        $\lceil \log_2 k \rceil = O(\log\log n)$ levels\\
+        $O(n)$ work per level
+      };
+  \end{tikzpicture}
+\end{center}
+
+% =============================================================================
+\section{Binary Min-Heaps}
+% =============================================================================
+
+\begin{definition}[Binary Min-Heap]
+  A \term{binary min-heap} is a nearly complete binary tree stored in an array $H[1 \dots n]$ such that for every non-root node $i \ge 2$, the parent satisfies $H[\lfloor i/2 \rfloor] \le H[i]$. Consequently, the minimum key always resides at the root $H[1]$.
+\end{definition}
+
+\begin{example}[Bubble-Up via \bterm{Decrease-Key}]
+  Consider the $7$-element min-heap below. Trace the effect of executing $\texttt{Decrease-Key}(H, 6, 0)$ and bound the worst-case running time.
+\end{example}
+
+\begin{solution}
+  Replacing key $6$ by $0$ may violate the heap invariant only between the updated node and its parent. Repeatedly swapping the node with its parent until either the parent is smaller or the root is reached restores the heap property along a single root-to-leaf path:
+  \begin{center}
+    \begin{tikzpicture}[
+      >=Stealth,
+      hnode/.style={circle, draw=modernInk, fill=modernTint, line width=0.65pt,
+                    minimum size=22pt, inner sep=0pt, font=\small},
+      hl/.style={circle, draw=modernBlue, fill=modernBlueTint, line width=0.9pt,
+                 minimum size=22pt, inner sep=0pt, font=\small, text=modernBlue}
+    ]
+      \node[hnode] (n1) at (0, 2.2) {1};
+      \node[hnode] (n2) at (-1.8, 1.1) {2};
+      \node[hnode] (n3) at (1.8, 1.1) {3};
+      \node[hnode] (n4) at (-2.7, 0) {4};
+      \node[hnode] (n5) at (-0.9, 0) {5};
+      \node[hl]    (n6) at (0.9, 0) {6};
+      \node[hnode] (n7) at (2.7, 0) {7};
+      \draw[modernInk, line width=0.65pt]
+        (n1)--(n2) (n1)--(n3) (n2)--(n4) (n2)--(n5) (n3)--(n6) (n3)--(n7);
+      \draw[->, dashed, modernBlue, line width=0.8pt]
+        (n6.north) to[bend left=22] node[left=2pt, font=\footnotesize, modernBlue] {swap 1} (n3.west);
+      \draw[->, dashed, modernBlue, line width=0.8pt]
+        (n3.north) to[bend right=25] node[above right=1pt, font=\footnotesize, modernBlue] {swap 2} (n1.east);
+      \node[font=\small, modernBlue] at (0.9, -0.78) {decrease $6 \to 0$};
+    \end{tikzpicture}
+  \end{center}
+  Here $0$ swaps with $3$ (swap 1) and then with $1$ (swap 2) to become the new root. Since a binary heap on $n$ elements has height $\lfloor \log_2 n \rfloor$, \bterm{Decrease-Key} performs at most $\lfloor \log_2 n \rfloor$ swaps and runs in $O(\log n)$ worst-case time.
+\end{solution}
+
+% =============================================================================
+\section{Graph Representations, Degree Histograms, and MST Uniqueness}
+% =============================================================================
 
 \begin{definition}[Adjacency-List Representation]
   Let $G = (V, E)$ be a simple undirected graph with $n = \abs{V}$ and $m = \abs{E}$. The \term{adjacency-list representation} stores an array $\mathrm{Adj}[1 \dots n]$ where $\mathrm{Adj}[v]$ lists all neighbors of $v \in V$.
 \end{definition}
 
 \begin{lemma}[Handshaking Lemma]
-  In any undirected graph $G = (V, E)$,
-  \[
-    \sum_{v \in V} \deg(v) = 2\abs{E}.
-  \]
+  In any undirected graph $G = (V, E)$, $\sum_{v \in V} \deg(v) = 2\abs{E}$.
 \end{lemma}
 
 \begin{proof}
@@ -203,24 +360,7 @@
   An adjacency list uses $\Theta(n + m)$ memory, whereas an adjacency matrix uses $\Theta(n^2)$ memory regardless of $m$.
 \end{notebox}
 
-\section{Linear-Time Degree Analysis}
-
-\begin{example}[Sample Input Graph]
-  Consider the $5$-vertex graph below ($n = 5$, $m = 7$):
-  \begin{center}
-    \begin{tikzpicture}[
-      thick,
-      every node/.style={circle, draw=modernInk, minimum size=20pt, inner sep=0pt, font=\small}
-    ]
-      \node (1) at (0, 1.5) {1};
-      \node (2) at (2.2, 1.7) {2};
-      \node (3) at (1.1, 0.6) {3};
-      \node (4) at (3.6, 0.8) {4};
-      \node (5) at (2.2, -0.2) {5};
-      \draw (1)--(2) (1)--(3) (2)--(3) (2)--(4) (3)--(5) (4)--(5) (2)--(5);
-    \end{tikzpicture}
-  \end{center}
-\end{example}
+To find the most frequent vertex degree in $O(n + m)$ time, we compute each vertex's degree by traversing its adjacency list and record frequencies in a histogram array $C[0 \dots n-1]$, analogous to \bterm{Counting Sort} over the bounded range $\{0, \dots, n-1\}$:
 
 \begin{algobox}{\textbf{Function} \texttt{Most\_Common\_Degree}($G = (V, E)$)}
   Initialize array $C[0 \dots n-1] \leftarrow 0$\par
@@ -248,5 +388,38 @@
 \begin{proof}
   Since $G$ is simple, $0 \le \deg(v) \le n - 1$ for all $v \in V$, so $C[d]$ counts the exact number of vertices of degree $d$. Scanning $d$ in increasing order with $\ge$ breaks ties toward the larger degree. By the Handshaking Lemma, computing $\abs{\mathrm{Adj}[v]}$ across all $v \in V$ takes $O(n + m)$ time, and scanning $C$ takes $O(n)$ time.
 \end{proof}
+
+\subsection{Checking Minimum Spanning Tree Uniqueness}
+
+Given a connected weighted undirected graph $G = (V, E, w)$ and an initial \term{minimum spanning tree} $T$ of $G$, how can we decide whether $T$ is the \emph{unique} MST of $G$? Run \bterm{Kruskal's Algorithm} a second time while breaking equal-weight ties in favor of non-tree edges $e \in E \setminus T$ before tree edges $e' \in T$. If $G$ admits any alternative MST $T' \neq T$, there exists an edge $e \in E \setminus T$ whose weight equals the maximum edge weight on the unique path between its endpoints in $T$; the tie-breaking order picks $e$ first and produces a tree $T' \neq T$ of the same total weight.
+
+\begin{center}
+  \begin{tikzpicture}[
+    vnode/.style={circle, draw=modernInk, fill=modernTint, line width=0.7pt,
+                  minimum size=22pt, inner sep=0pt, font=\small}
+  ]
+    \node[vnode] (a) at (0, 0) {$a$};
+    \node[vnode] (b) at (2.1, 1.15) {$b$};
+    \node[vnode] (c) at (2.1, -1.15) {$c$};
+    \node[vnode] (d) at (4.2, 0) {$d$};
+
+    \draw[modernBlue, line width=1.25pt] (a) -- node[above left=1pt, font=\small, modernBlue] {$2$} (b);
+    \draw[modernBlue, line width=1.25pt] (b) -- node[right=2pt, font=\small, modernBlue] {$3$} (c);
+    \draw[modernBlue, line width=1.25pt] (c) -- node[below right=1pt, font=\small, modernBlue] {$4$} (d);
+    \draw[modernRed, dashed, line width=1.1pt] (a) -- node[below left=1pt, font=\small, modernRed] {$3$} (c);
+    \draw[modernRed, dashed, line width=1.1pt] (b) -- node[above right=1pt, font=\small, modernRed] {$5$} (d);
+
+    \node[anchor=west, align=left, font=\small, modernMuted] at (5.1, 0) {%
+      Blue solid: initial MST $T$ (weight $9$)\\
+      Red dashed: $E \setminus T$\\
+      On tie $w = 3$, red $(a,c)$ precedes blue $(b,c)$,\\
+      yielding $T' = \{(a,b), (a,c), (c,d)\} \neq T$.
+    };
+  \end{tikzpicture}
+\end{center}
+
+\begin{notebox}[Complexity Summary]
+  Sorting $E$ by $(w(e), \mathbf{1}_{e \in T})$ and running Kruskal's Union-Find pass decides MST uniqueness in $O(m \log n)$ time and $O(n + m)$ space.
+\end{notebox}
 
 \end{document}
