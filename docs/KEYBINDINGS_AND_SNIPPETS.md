@@ -32,7 +32,7 @@ All entries below are placed at the **bottom** of `keybindings.json` and gated b
 | **`Ctrl+Alt+C`** | Clean aux clutter (`.aux`, `.log`, `.fls`, `.fdb_latexmk`, …) | `latex-workshop.clean` | Toggles Copilot (VS Code) |
 | **`Ctrl+E`** | Wrap selection in `\begin{...}...\end{...}` | `latex-workshop.wrap-env` | Untouched |
 | **`Ctrl+Shift+M`** | Insert or wrap selection in inline math `$ ... $` | `\$ ${1:${TM_SELECTED_TEXT}} \$$0` | Untouched |
-| **`Ctrl+Alt+H`** | Insert `Homework(English)-Boxes` template into current `.tex` | `paz-local.insertTemplate` (`Homework(English)-Boxes`) | Untouched |
+| **`Ctrl+Alt+H`** | Insert `Homework(English)-FloatingCards` template into current `.tex` | `paz-local.insertTemplate` (`Homework(English)-FloatingCards`) | Untouched |
 | **`Tab`** *(inside delimiters)* | Step linearly forward across the next delimiter boundary (`$`, `$$`, `\(`, `\)`, `\[`, `\]`, `()`, `{}`, `[]`, `\{...\}`, `\left...\right`, `\bigl...\bigr`, `\langle...\rangle`), skipping `[ \t]` between adjacent delimiters | `paz-local.tabOutDelimiter` (normal `Tab` outside delimited regions or on leading indentation) | Untouched |
 | **`Shift+Tab`** *(inside delimiters)* | Step linearly backward across the previous delimiter boundary (exact inverse of `Tab`) | `paz-local.shiftTabInDelimiter` (normal outdent outside delimited regions or on leading indentation) | Untouched |
 | **`Ctrl+I`** *(Antigravity IDE)* | Send selected `.tex` snippet (or whole file if no selection) to AI chat | `antigravity.insertSnippet` / `antigravity.addFileToChat` | Editor default |

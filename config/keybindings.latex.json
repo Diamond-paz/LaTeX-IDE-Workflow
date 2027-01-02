@@ -35,7 +35,7 @@
   {
     "key": "ctrl+alt+h",
     "command": "paz-local.insertTemplate",
-    "args": "Homework(English)-Boxes",
+    "args": "Homework(English)-FloatingCards",
     "when": "editorTextFocus && editorLangId == latex"
   },
   {

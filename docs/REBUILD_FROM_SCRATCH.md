@@ -406,11 +406,11 @@ and every future run of `python scripts/sync-snippets.py` will automatically app
 
 | # | Template (`Ctrl+Alt+N` Name) | Recipe (`%!LW recipe=`) | Primary Fonts | Key Visual & Structural Features |
 | :-: | :--- | :--- | :--- | :--- |
-| 1 | `Homework(English)-Boxes` | *(default: `pdflatex (fast)`)* | Latin Modern | Floating-tab darker gray `question` + white `questionwhite` / `notebox` TikZ cards |
+| 1 | `Homework(English)-FloatingCards` | `pdflatex (fast)` | Latin Modern | Floating-tab darker gray `question` + white `questionwhite` / `notebox` TikZ cards, clickable TOC, `(a)(b)(c)` indexing, `[1.1]` eqs |
 | 2 | `Homework(English)-Classic` | *(default: `pdflatex (fast)`)* | Latin Modern | Clean unboxed Problem + bold-slanted `Solution.`, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, `\colmat`, slanted remarks |
 | 3 | `Homework(English)-Modern` | `xelatex (fast)` | `Segoe UI` | Sans-serif headers, rule dividers, `TikZ`/`pgfplots` graph support |
 | 4 | `Homework(English)-MiddleEarth` | `xelatex (fast)` | `Aniron`, `Elvish Ring NFI`, `Angerthas`, `eulervm` | Parchment cards, rune-gold `\gold{}`, AMS Euler math, 60 auto-cycling Angerthas QED runes |
-| 5 | `Homework(Hebrew)-Boxes` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | Hebrew RTL floating-tab cards + `\hebletter` (א–ת) enumerator |
+| 5 | `Homework(Hebrew)-FloatingCards` | `xelatex (fast)` | `David`, `Arial`, `LM Roman` | Hebrew RTL floating-tab cards, clickable TOC, `\hebletter` (א–ת) enumerator, `[1.1]` eqs |
 | 6 | `Homework(Hebrew)-Classic` | `xelatex (fast)` | `David` (`AutoFakeSlant=0.18`), `Arial`, `LM Roman` | Clean unboxed RTL `שאלה` + bold-slanted `פתרון.`, `tikz-cd`, centered `\coloneqq`, blue `\term{}`, `notebox`, `\colmat`, `\hebletter` |
 | 7 | `Homework(Hebrew)-Modern` | `xelatex (fast)` | `Segoe UI` | Modern Hebrew RTL sans-serif + dividers + `TikZ`/`pgfplots` graphs |
 | 8 | `LectureNotes(English)-Algorithms` | `xelatex (fast)` | `Segoe UI`, `TeX Gyre Pagella` math toggle | Built-in TikZ `algobox` pseudocode boxes, graphs, trees, complexity plots & theorems |

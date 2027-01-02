@@ -30,11 +30,11 @@ DEFAULT_EMAIL = "your.email@university.edu"
 # Ordered catalog of ALL 29 file templates (single clean name — no duplicate aliases!)
 CATALOG = [
     # --- Homework (7) ---
-    ("Homework(English)-Boxes", "English HW — refined floating-tab darker gray & white cards (pdfLaTeX)"),
+    ("Homework(English)-FloatingCards", "English HW — floating-tab darker gray & white cards, clickable TOC, (a)(b)(c) indexing & [1.1] eqs (pdfLaTeX)"),
     ("Homework(English)-Classic", "English HW — clean unboxed Problem + bold-slanted Solution, \\term{}, notebox, tikz-cd (pdfLaTeX)"),
     ("Homework(English)-Modern", "English HW — modern sans-serif Segoe UI + rule dividers + TikZ/pgfplots graphs (XeLaTeX)"),
     ("Homework(English)-MiddleEarth", "English HW — Aniron text, AMS Euler math, Elvish italics & Angerthas of Moria runes (XeLaTeX)"),
-    ("Homework(Hebrew)-Boxes", "Hebrew RTL HW — David font + refined floating-tab darker gray & white cards (XeLaTeX)"),
+    ("Homework(Hebrew)-FloatingCards", "Hebrew RTL HW — David font + floating-tab darker gray & white cards, clickable TOC & [1.1] eqs (XeLaTeX)"),
     ("Homework(Hebrew)-Classic", "Hebrew RTL HW — clean unboxed David Problem + bold-slanted Solution, \\term{}, notebox, tikz-cd (XeLaTeX)"),
     ("Homework(Hebrew)-Modern", "Hebrew RTL HW — modern Segoe UI + rule dividers + TikZ/pgfplots graphs (XeLaTeX)"),
     # --- Lecture Notes (12) ---

@@ -1,0 +1,224 @@
+%!LW recipe=pdflatex (fast)
+\documentclass[11pt,a4paper]{article}
+
+% =============================================================================
+% Template: Homework(English)-FloatingCards
+% Style: Floating white title-pill rounded cards (merged Homework + FloatingCards)
+%   - Primary `question`: high-contrast darker gray card + floating white title pill
+%   - Optional `questionwhite` / `notebox`: crisp white card + floating white pill
+%   - Compact cover header + clickable Table of Contents (auto-lists Questions)
+%   - Default (a), (b), (c) sub-item indexing via `enumitem`
+%   - Bracketed per-section equation numbers [1.1] + running header/footer rules
+% Engine: pdfLaTeX (2 passes or latexmk for TOC)
+% =============================================================================
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath, amssymb, mathtools}
+% Align \coloneqq dots with the horizontal bars of '='
+\AtBeginDocument{%
+  \renewcommand{\coloneqq}{\mathrel{\vcenter{\baselineskip0.5ex \lineskiplimit0pt
+    \hbox{\scriptsize.}\hbox{\scriptsize.}}\mkern-1.2mu=}}%
+}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{tikz-cd}
+\usepackage[a4paper, margin=2.5cm, headheight=15pt]{geometry}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true, linkcolor=noteblue, urlcolor=noteblue]{hyperref}
+
+% --- Default Sub-item Indexing: (a), (b), (c) ---
+\setlist[enumerate,1]{label=(\alph*), itemsep=3pt}
+
+% --- Metadata ---
+\newcommand{\courseTitle}{Course Title}
+\newcommand{\hwSubtitle}{Homework 1}
+\newcommand{\studentName}{Your Name}
+\newcommand{\authorEmail}{your.email@university.edu}
+
+% --- Bracketed Equation Numbering: [1.1] ---
+\numberwithin{equation}{section}
+\makeatletter
+\def\tagform@#1{\maketag@@@{\bfseries[\ignorespaces#1\unskip\@@italiccorr]}}
+\makeatother
+
+% --- Header & Footer (FloatingCards style) ---
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\bfseries\nouppercase{\leftmark}}
+\rhead{\small \hwSubtitle}
+\lfoot{\small \thepage}
+\rfoot{\small \authorEmail}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.5pt}
+
+% --- Floating-Tab Card Engine (Pure TikZ, zero extra skins) ---
+\definecolor{tabBorder}{HTML}{C6C6C6}
+\definecolor{tabGrayFill}{HTML}{DEDEDE}
+\definecolor{tabGrayBorder}{HTML}{B8B8B8}
+\definecolor{noteblue}{RGB}{27, 79, 145}
+\newcommand{\term}[1]{\textcolor{noteblue}{#1}}
+
+\newcounter{qcnt}[section]
+
+\makeatletter
+\newsavebox{\hw@box}
+\newcommand{\hw@title}{}
+\newcommand{\hw@bg}{tabGrayFill}
+\newcommand{\hw@bd}{tabGrayBorder}
+
+\newenvironment{hw@card}[3]{%
+  \def\hw@title{#1}%
+  \def\hw@bg{#2}%
+  \def\hw@bd{#3}%
+  \par\vspace{1.15em}\noindent
+  \begin{lrbox}{\hw@box}%
+  \begin{minipage}{\dimexpr\linewidth-22pt\relax}%
+  \vspace{4pt}%
+}{%
+  \vspace{1pt}%
+  \end{minipage}%
+  \end{lrbox}%
+  \begin{tikzpicture}
+    \node[
+      draw=\hw@bd,
+      fill=\hw@bg,
+      rounded corners=3.5pt,
+      line width=0.55pt,
+      inner xsep=10.5pt,
+      inner ysep=8.5pt
+    ] (box) {\usebox{\hw@box}};
+    \node[
+      fill=white,
+      rounded corners=2pt,
+      inner xsep=5.5pt,
+      inner ysep=2.2pt,
+      anchor=west,
+      font=\bfseries,
+      text=black
+    ] at ([xshift=8pt]box.north west) {\hw@title};
+  \end{tikzpicture}%
+  \par\vspace{0.55em}%
+}
+
+% Primary Question Card (Darker Gray fill, NO outer stroke + floating white title pill)
+\newenvironment{question}[1][]{%
+  \refstepcounter{qcnt}%
+  \phantomsection
+  \addcontentsline{toc}{subsection}{Question \theqcnt\if\relax\detokenize{#1}\relax\else: #1\fi}%
+  \begin{hw@card}{Question \theqcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{tabGrayFill}{none}%
+}{\end{hw@card}}
+
+% Optional White Question Card (White fill + subtle border + floating white title pill)
+\newenvironment{questionwhite}[1][]{%
+  \refstepcounter{qcnt}%
+  \phantomsection
+  \addcontentsline{toc}{subsection}{Question \theqcnt\if\relax\detokenize{#1}\relax\else: #1\fi}%
+  \begin{hw@card}{Question \theqcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
+}{\end{hw@card}}
+
+% Optional White Note / Final Answer Card (unnumbered)
+\newenvironment{notebox}[1][Note]{%
+  \begin{hw@card}{#1}{white}{tabBorder}%
+}{\end{hw@card}}
+\makeatother
+
+% --- Solution Environment ---
+\newenvironment{solution}{%
+  \par\noindent\textbf{\textit{Solution.}}\quad\ignorespaces
+}{%
+  \par\nopagebreak\hfill$\blacksquare$\par\vspace{0.9em}
+}
+
+% --- Math Macros ---
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\eps}{\varepsilon}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\pdv}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\grad}{\nabla}
+\newcommand{\colvec}[1]{%
+  \mathord{\vcenter{\offinterlineskip\halign{\hfil$##$\hfil\cr
+    \rule{0.45pt}{2.8pt}\cr\noalign{\vskip 1.4pt}
+    \vphantom{\dot{v}()}#1\cr\noalign{\vskip 1.5pt}
+    \rule{0.45pt}{2.8pt}\cr}}}%
+}
+\newcommand{\colmat}[2]{\Bigl(\,\colvec{#1}\;\colvec{#2}\,\Bigr)}
+
+\begin{document}
+
+% --- Cover Header & Table of Contents ---
+\thispagestyle{empty}
+\begin{center}
+  \vspace*{1.2cm}
+  {\Huge\bfseries \courseTitle\par}
+  \vspace{0.6em}
+  {\Large \hwSubtitle\par}
+  \vspace{1.0em}
+  {\large \studentName\par}
+  \vspace{0.3em}
+  {\normalsize \today\par}
+\end{center}
+\vspace{0.8em}
+\noindent\rule{\linewidth}{0.5pt}
+\vspace{0.6em}
+
+\tableofcontents
+\newpage
+
+% --- Homework Content ---
+\section{Limits and Continuity in $\R^2$}
+
+\begin{question}[Path-Dependent Limit]
+  Consider the function
+  \begin{equation}
+    f(x,y) \coloneqq \frac{x^2 y^2}{x^2 y^2 + (x^2 - y^2)^2}, \qquad (x,y) \neq (0,0).
+  \end{equation}
+  \begin{enumerate}
+    \item Compute the limit of $f$ along the diagonal $\gamma_1(t) = (t,t)$ as $t \to 0$.
+    \item Compute the limit of $f$ along the axis $\gamma_2(t) = (t,0)$ as $t \to 0$.
+    \item Conclude whether $\lim_{(x,y)\to(0,0)} f(x,y)$ exists.
+  \end{enumerate}
+\end{question}
+
+\begin{solution}
+  \begin{enumerate}
+    \item Along $\gamma_1(t) = (t,t)$ for $t \neq 0$:
+      \[
+        (f \circ \gamma_1)(t) = \frac{t^4}{t^4 + 0} = 1 \xrightarrow{t \to 0} 1.
+      \]
+    \item Along $\gamma_2(t) = (t,0)$ for $t \neq 0$:
+      \[
+        (f \circ \gamma_2)(t) = \frac{0}{t^4} = 0 \xrightarrow{t \to 0} 0.
+      \]
+    \item Since the limits along $\gamma_1$ and $\gamma_2$ disagree ($1 \neq 0$), the \term{multivariable limit} does not exist.
+  \end{enumerate}
+\end{solution}
+
+\begin{questionwhite}[Continuity at the Origin]
+  Let $g : \R^2 \to \R$ be defined by $g(x,y) = \frac{\abs{x}^\alpha \abs{y}^\beta}{\sqrt{x^2 + y^2}}$ for $(x,y) \neq (0,0)$ and $g(0,0) = 0$ ($\alpha, \beta > 0$). Show that $g$ is continuous at $(0,0)$ whenever $\alpha + \beta > 1$.
+\end{questionwhite}
+
+\begin{solution}
+  Switching to polar coordinates $x = r\cos\theta$, $y = r\sin\theta$ ($r > 0$):
+  \begin{align*}
+    0 \le \abs{g(r\cos\theta, r\sin\theta)} &= \frac{r^{\alpha+\beta}\,\abs{\cos\theta}^\alpha\,\abs{\sin\theta}^\beta}{r} \\
+    &\le r^{\alpha+\beta-1} \xrightarrow{r \to 0^+} 0.
+  \end{align*}
+  By the \term{Squeeze Theorem}, $\lim_{(x,y)\to(0,0)} g(x,y) = 0 = g(0,0)$, so $g$ is continuous at the origin.
+\end{solution}
+
+\begin{notebox}[Key Takeaway]
+  To disprove a multivariable limit, find two paths giving different limits; to prove existence, bound $\abs{g(x,y) - L}$ uniformly in $\theta$ via polar coordinates.
+\end{notebox}
+
+\end{document}

@@ -44,7 +44,7 @@ A hands-on, **beginning-to-end practice walkthrough** covering the entire mathem
 Practice these drills inside [`practice/jacobian_exercise/jacobian_exercise.tex`](../practice/jacobian_exercise/jacobian_exercise.tex) (or press **`Ctrl+Alt+N`** from any tab to spawn a fresh document from the **22-template picker**):
 
 ### Drill 2A — Template Launch, Save & Live Preview
-1. Press **`Ctrl+Alt+N`** → pick **`Homework(English)-Boxes`** (or **`Homework(Hebrew)-Boxes`** for RTL `XeLaTeX`).
+1. Press **`Ctrl+Alt+N`** → pick **`Homework(English)-FloatingCards`** (or **`Homework(Hebrew)-FloatingCards`** for RTL `XeLaTeX`).
 2. Save it (`Ctrl+S`) as `practice_demo.tex` in a scratch folder — LaTeX Workshop automatically compiles it on save (300 ms debounce).
 3. Press **`Ctrl+Alt+V`** to open the live split **LaTeX Workshop PDF Reader** beside your code.
 4. Press **`Alt+Enter`** inside your `.tex` file to jump to that exact equation in the PDF (**Forward SyncTeX**), then **`Alt+Click`** any line in the PDF to jump back to your `.tex` code (**Inverse SyncTeX**). Only viewers that are open jump: the PDF Reader, Zournal++ or both. `Alt+Click` works the same way in Zournal++, and the target line is outlined for a moment.

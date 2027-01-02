@@ -509,11 +509,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\install-all.ps1 -Inc
     setPdfTheme('nord-light');
 
     const TEMPLATES = [
-      { name: 'Homework(English)-Boxes', cat: 'Homework', lang: 'English', engine: 'pdfLaTeX', desc: 'Floating-tab darker gray question + white notebox cards.' },
+      { name: 'Homework(English)-FloatingCards', cat: 'Homework', lang: 'English', engine: 'pdfLaTeX', desc: 'Floating-tab darker gray question + white notebox cards, clickable TOC, (a)(b)(c) indexing & [1.1] eqs.' },
       { name: 'Homework(English)-Classic', cat: 'Homework', lang: 'English', engine: 'pdfLaTeX', desc: 'Clean unboxed Problem + bold-slanted Solution, tikz-cd, centered :=, blue \\term{}, notebox & \\colmat.' },
       { name: 'Homework(English)-Modern', cat: 'Homework', lang: 'English', engine: 'XeLaTeX', desc: 'Modern Segoe UI sans-serif + dividers + TikZ/pgfplots graphs.' },
       { name: 'Homework(English)-MiddleEarth', cat: 'Homework', lang: 'English', engine: 'XeLaTeX', desc: 'Aniron text, AMS Euler math, Elvish italics & 60 cycling Angerthas runes.' },
-      { name: 'Homework(Hebrew)-Boxes', cat: 'Homework', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL David + floating-tab cards + Hebrew letter counter.' },
+      { name: 'Homework(Hebrew)-FloatingCards', cat: 'Homework', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL David + floating-tab cards, clickable TOC, Hebrew letter counter & [1.1] eqs.' },
       { name: 'Homework(Hebrew)-Classic', cat: 'Homework', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Clean unboxed RTL David Problem + bold-slanted Solution, tikz-cd, centered :=, blue \\term{}, notebox & \\colmat.' },
       { name: 'Homework(Hebrew)-Modern', cat: 'Homework', lang: 'Hebrew', engine: 'XeLaTeX', desc: 'Hebrew RTL Segoe UI + dividers + TikZ/pgfplots graphs.' },
       { name: 'LectureNotes(English)-Algorithms', cat: 'LectureNotes', lang: 'English', engine: 'XeLaTeX', desc: 'Segoe UI + TeX Gyre Pagella math toggle, TikZ algobox pseudocode, graphs & theorems.' },

@@ -4,9 +4,8 @@
 % =============================================================================
 % Template: LectureNotes(Hebrew)-Handwritten
 % Style: Hebrew RTL twin of LectureNotes(English)-Handwritten
-%   - Hebrew prose in Dana Yad AlefAlefAlef (download free from
-%     https://freefonts.co.il/font/dana-yad/ — falls back to David if missing)
-%   - Embedded English in Pennstander; ALL math in PennstanderMath-Light
+%   - Hebrew & English prose in Varela Round (Google Fonts, SIL OFL —
+%     falls back to David if missing); ALL math in PennstanderMath-Light
 %   - Fountain-pen blue-black ink on toggleable 5mm squared graph paper
 %     (with right-side Hebrew notebook margin line)
 %   - Yellow marker highlights (\hl{...}), \term{...}, built-in \underline{...}
@@ -34,35 +33,42 @@
 \newif\ifgridpaper
 \gridpapertrue
 
-% --- Hebrew Handwritten Font (Dana Yad, with safe fallback to David) ---
-% Download Dana Yad from https://freefonts.co.il/font/dana-yad/ (not redistributed here).
-\IfFontExistsTF{Dana Yad AlefAlefAlef}{%
+% --- Text Font (Varela Round, with safe fallback to David) ---
+% Download from https://fonts.google.com/specimen/Varela+Round (SIL OFL).
+\IfFontExistsTF{Varela Round}{%
   \babelfont[hebrew]{rm}[
     Script=Hebrew,
-    Scale=1.18,
     BoldFeatures={FakeBold=1.4},
-    ItalicFeatures={FakeSlant=0.16},
-    BoldItalicFeatures={FakeBold=1.4,FakeSlant=0.16}
-  ]{Dana Yad AlefAlefAlef}%
+    ItalicFeatures={FakeSlant=0.15},
+    BoldItalicFeatures={FakeBold=1.4,FakeSlant=0.15}
+  ]{Varela Round}%
   \babelfont[hebrew]{sf}[
     Script=Hebrew,
-    Scale=1.18,
     BoldFeatures={FakeBold=1.4},
-    ItalicFeatures={FakeSlant=0.16},
-    BoldItalicFeatures={FakeBold=1.4,FakeSlant=0.16}
-  ]{Dana Yad AlefAlefAlef}%
+    ItalicFeatures={FakeSlant=0.15},
+    BoldItalicFeatures={FakeBold=1.4,FakeSlant=0.15}
+  ]{Varela Round}%
+  \babelfont[english]{rm}[
+    BoldFeatures={FakeBold=1.4},
+    ItalicFeatures={FakeSlant=0.15},
+    BoldItalicFeatures={FakeBold=1.4,FakeSlant=0.15}
+  ]{Varela Round}%
+  \babelfont[english]{sf}[
+    BoldFeatures={FakeBold=1.4},
+    ItalicFeatures={FakeSlant=0.15},
+    BoldItalicFeatures={FakeBold=1.4,FakeSlant=0.15}
+  ]{Varela Round}%
 }{%
   \babelfont[hebrew]{rm}[Script=Hebrew]{David}%
   \babelfont[hebrew]{sf}[Script=Hebrew]{Arial}%
+  \babelfont[english]{rm}[
+    BoldFont       = Pennstander-Medium.otf,
+    ItalicFont     = Pennstander-ItalicLight.otf,
+    BoldItalicFont = Pennstander-ItalicMedium.otf
+  ]{Pennstander-Light.otf}%
 }
 
-% --- English Text & Math Fonts (Pennstander, installed via MiKTeX `pennstander-otf`) ---
-\babelfont[english]{rm}[
-  BoldFont       = Pennstander-Medium.otf,
-  ItalicFont     = Pennstander-ItalicLight.otf,
-  BoldItalicFont = Pennstander-ItalicMedium.otf
-]{Pennstander-Light.otf}
-
+% --- Math Font (Pennstander, installed via MiKTeX `pennstander-otf`) ---
 \setmathfont{PennstanderMath-Light.otf}
 
 % --- Notebook Ink & Highlighter Palette ---

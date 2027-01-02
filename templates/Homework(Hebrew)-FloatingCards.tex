@@ -2,10 +2,13 @@
 \documentclass[11pt,a4paper]{article}
 
 % =============================================================================
-% Template: Homework(Hebrew)-Boxes
-% Style: Refined floating-tab rounded cards in Hebrew RTL
-%   - Primary `question`: darker gray rounded box + floating white top-right tab
-%   - Optional `questionwhite` / `notebox`: crisp white box + floating white tab
+% Template: Homework(Hebrew)-FloatingCards
+% Style: Hebrew RTL twin of Homework(English)-FloatingCards
+%   - Primary `question`: darker gray borderless card + floating white top-right pill
+%   - Optional `questionwhite` / `notebox`: crisp white card + floating white pill
+%   - Compact cover header + clickable Table of Contents (auto-lists Questions)
+%   - Default Hebrew sub-item indexing (א. ב. ג.) via `\hebletter`
+%   - Bracketed per-section equation numbers [1.1] + running header/footer rules
 % Engine: XeLaTeX (auto-selected via line 1 magic comment)
 % =============================================================================
 
@@ -20,8 +23,9 @@
 \usepackage{xcolor}
 \usepackage{tikz}
 \usepackage{tikz-cd}
-\usepackage[a4paper, margin=1in, headheight=15pt]{geometry}
+\usepackage[a4paper, margin=2.5cm, headheight=15pt]{geometry}
 \usepackage{fancyhdr}
+\usepackage[colorlinks=true, linkcolor=noteblue, urlcolor=noteblue]{hyperref}
 
 % --- Hebrew RTL Setup (polyglossia/bidi MUST be loaded last) ---
 \usepackage{polyglossia}
@@ -41,40 +45,50 @@
 }
 \AddEnumerateCounter{\hebletter}{\@hebletter}{ת}
 \makeatother
+\setlist[enumerate,1]{label=\textbf{\hebletter*.}, itemsep=3pt}
 
 % --- Metadata ---
 \newcommand{\courseTitle}{שם הקורס}
 \newcommand{\hwSubtitle}{תרגיל בית 1}
 \newcommand{\studentName}{השם שלך}
+\newcommand{\authorEmail}{your.email@university.edu}
 
-% --- Header & Footer ---
+% --- Bracketed Equation Numbering: [1.1] ---
+\numberwithin{equation}{section}
+\makeatletter
+\def\tagform@#1{\maketag@@@{\bfseries[\ignorespaces#1\unskip\@@italiccorr]}}
+\makeatother
+
+% --- Header & Footer (FloatingCards RTL style) ---
 \pagestyle{fancy}
 \fancyhf{}
-\rhead{\courseTitle}
-\lhead{\hwSubtitle}
-\cfoot{עמוד \thepage}
-\renewcommand{\headrulewidth}{0.4pt}
+\rhead{\small\bfseries\nouppercase{\leftmark}}
+\lhead{\small \hwSubtitle}
+\rfoot{\small \thepage}
+\lfoot{\small \textenglish{\authorEmail}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0.5pt}
 
-% --- Refined RTL Floating-Tab Boxes (Darker Gray default + White option) ---
-\definecolor{hwGrayFill}{HTML}{DEDEDE}
-\definecolor{hwGrayBorder}{HTML}{B8B8B8}
-\definecolor{hwWhiteBorder}{HTML}{C6C6C6}
+% --- Floating-Tab Card Engine (Pure TikZ, RTL Top-Right Pill) ---
+\definecolor{tabBorder}{HTML}{C6C6C6}
+\definecolor{tabGrayFill}{HTML}{DEDEDE}
+\definecolor{tabGrayBorder}{HTML}{B8B8B8}
 \definecolor{noteblue}{RGB}{27, 79, 145}
 \newcommand{\term}[1]{\textcolor{noteblue}{#1}}
 
-\newcounter{qcnt}
+\newcounter{qcnt}[section]
 
 \makeatletter
 \newsavebox{\hw@box}
 \newcommand{\hw@title}{}
-\newcommand{\hw@bg}{hwGrayFill}
-\newcommand{\hw@bd}{hwGrayBorder}
+\newcommand{\hw@bg}{tabGrayFill}
+\newcommand{\hw@bd}{tabGrayBorder}
 
 \newenvironment{hw@card}[3]{%
   \def\hw@title{#1}%
   \def\hw@bg{#2}%
   \def\hw@bd{#3}%
-  \par\vspace{1.2em}\noindent
+  \par\vspace{1.15em}\noindent
   \begin{lrbox}{\hw@box}%
   \begin{minipage}{\dimexpr\linewidth-22pt\relax}%
   \begin{RTL}%
@@ -108,21 +122,25 @@
   \par\vspace{0.55em}%
 }
 
-% Primary Question Box (Darker Gray fill, NO outer stroke + floating white top-right tab)
+% Primary Question Card (Darker Gray fill, NO outer stroke + floating white top-right pill)
 \newenvironment{question}[1][]{%
   \refstepcounter{qcnt}%
-  \begin{hw@card}{שאלה \theqcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{hwGrayFill}{none}%
+  \phantomsection
+  \addcontentsline{toc}{subsection}{שאלה \textenglish{\theqcnt}\if\relax\detokenize{#1}\relax\else: #1\fi}%
+  \begin{hw@card}{שאלה \textenglish{\theqcnt}\if\relax\detokenize{#1}\relax\else: #1\fi}{tabGrayFill}{none}%
 }{\end{hw@card}}
 
-% Optional White Question Box
+% Optional White Question Card
 \newenvironment{questionwhite}[1][]{%
   \refstepcounter{qcnt}%
-  \begin{hw@card}{שאלה \theqcnt\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{hwWhiteBorder}%
+  \phantomsection
+  \addcontentsline{toc}{subsection}{שאלה \textenglish{\theqcnt}\if\relax\detokenize{#1}\relax\else: #1\fi}%
+  \begin{hw@card}{שאלה \textenglish{\theqcnt}\if\relax\detokenize{#1}\relax\else: #1\fi}{white}{tabBorder}%
 }{\end{hw@card}}
 
-% Optional White Note Box (unnumbered)
+% Optional White Note Card (unnumbered)
 \newenvironment{notebox}[1][הערה]{%
-  \begin{hw@card}{#1}{white}{hwWhiteBorder}%
+  \begin{hw@card}{#1}{white}{tabBorder}%
 }{\end{hw@card}}
 \makeatother
 
@@ -157,30 +175,43 @@
 
 \begin{document}
 
+% --- Cover Header & Table of Contents ---
+\thispagestyle{empty}
 \begin{center}
-  {\LARGE\bfseries \courseTitle{} --- \hwSubtitle}\par\vspace{0.45em}
-  {\large \studentName}\par\vspace{0.25em}
-  {\normalsize \today}
+  \vspace*{1.2cm}
+  {\Huge\bfseries \courseTitle\par}
+  \vspace{0.6em}
+  {\Large \hwSubtitle\par}
+  \vspace{1.0em}
+  {\large \studentName\par}
+  \vspace{0.3em}
+  {\normalsize \today\par}
 \end{center}
-\vspace{0.2em}
+\vspace{0.8em}
 \noindent\rule{\linewidth}{0.5pt}
-\vspace{0.3em}
+\vspace{0.6em}
 
-\begin{question}
+\tableofcontents
+\newpage
+
+% --- Homework Content ---
+\section{הסתברות ומאורעות}
+
+\begin{question}[הכלה והדחה]
   נתונים מאורעות $A, B$ המקיימים
-  \[
+  \begin{equation}
     \Prob(A) = 0.6, \qquad \Prob(B) = 0.5, \qquad \Prob(A \cap B) = 0.2.
-  \]
+  \end{equation}
   חשבו את:
-  \begin{enumerate}[label=\textbf{\hebletter*.}]
+  \begin{enumerate}
     \item $\Prob(A \cup B)$.
     \item $\Prob\bigl((A \setminus B) \cup (B \setminus A)\bigr)$.
   \end{enumerate}
 \end{question}
 
 \begin{solution}
-  \begin{enumerate}[label=\textbf{\hebletter*.}]
-    \item לפי נוסחת ההכלה וההדחה:
+  \begin{enumerate}
+    \item לפי \term{נוסחת ההכלה וההדחה}:
       \[
         \Prob(A \cup B) = \Prob(A) + \Prob(B) - \Prob(A \cap B) = 0.6 + 0.5 - 0.2 = 0.9.
       \]
